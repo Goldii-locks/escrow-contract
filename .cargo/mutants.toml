@@ -1,0 +1,23 @@
+# cargo-mutants configuration, read by the nightly Mutants workflow.
+#
+# Each exclusion below was checked by hand. Patterns are anchored on the
+# column and function, not the line, so they survive edits elsewhere in the
+# file; if the code they describe changes, they stop matching and the mutant
+# is tested again (the job fails loudly rather than silently skipping it).
+
+exclude_re = [
+    # math.rs, `while remaining > 0` in allocate_platform_fee_shares, mutated
+    # to `while remaining < 0`. Caught: allocate_platform_fee_shares_gives_
+    # leftover_units_by_remainder fails at once. But for shares over 100%
+    # (`remaining` is negative, covered by ..._rejects_invalid_input) the
+    # mutated loop counts down from -20 towards i128::MIN and never ends, so
+    # cargo-mutants reports a TIMEOUT (exit 3) instead of "caught".
+    # The `>` at column 34 (remainder comparison) is NOT excluded.
+    'math\.rs:\d+:21: replace > with < in allocate_platform_fee_shares$',
+
+    # lib.rs, `if remaining > 0` and `if yield_accrued > 0` in
+    # outstanding_escrow_obligations, mutated to `>= 0`. Equivalent mutants:
+    # the only extra case is adding 0 to `outstanding`, which changes nothing,
+    # so no test can tell them apart. `== 0` and `< 0` are still tested.
+    'lib\.rs:\d+:26: replace > with >= in MilestoneEscrow::outstanding_escrow_obligations$',
+]
