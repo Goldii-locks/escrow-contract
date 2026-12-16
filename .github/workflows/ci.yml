@@ -57,6 +57,12 @@ jobs:
       - name: Clippy
         run: cargo clippy --manifest-path contracts/milestone-escrow/Cargo.toml --all-targets -- -D warnings
 
+      - name: Rustdoc (milestone-escrow)
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --manifest-path contracts/milestone-escrow/Cargo.toml
+
+      - name: Rustdoc (escrow-factory)
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --manifest-path contracts/escrow-factory/Cargo.toml
+
       - name: Main entry-point resource costs
         run: cargo test --manifest-path contracts/milestone-escrow/Cargo.toml cost_tests::main_entrypoint_cost_baselines -- --nocapture
 
