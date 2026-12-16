@@ -12,9 +12,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -175,6 +180,7 @@ jobs:
     # disallowed licenses and unknown sources in Cargo.lock fail CI. Policy
     # and accepted exceptions live in deny.toml.
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -191,6 +197,7 @@ jobs:
     # are exactly what shellcheck finds, and a mistake in a deploy script can
     # write the wrong contract id or skip a failed step.
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -217,6 +224,7 @@ jobs:
     # The bindings carry no contract id; consumers pass the deployed escrow's
     # id when instantiating the client (see docs/typescript-bindings.md).
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -287,6 +295,7 @@ jobs:
     # GitHub Packages so client repos can depend on it (issue #744).
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: typescript-bindings
     permissions:
       contents: read
@@ -314,6 +323,7 @@ jobs:
     # it with its SHA-256 for every commit, so a deployed contract's wasm hash
     # can be traced back to the commit that produced it.
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
