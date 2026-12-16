@@ -6028,10 +6028,11 @@ impl MilestoneEscrow {
         Self::raise_dispute_inner(&env, caller, milestone_index, reason_hash, meta)
     }
 
-    /// Core dispute logic extracted so that the lock guard in
-    /// `raise_dispute` wraps every path uniformly.  This function
-    /// is never called directly — it exists only to keep the
-    /// lock/release pairing in one place.
+    /// Core dispute logic separated from `raise_dispute`.
+    ///
+    /// Previously extracted so a lock guard in `raise_dispute` could wrap
+    /// every path uniformly; that lock has been removed, so the helper split
+    /// no longer serves a lock-guard purpose (kept as-is to avoid refactoring).
     ///
     /// `meta` is pre-validated by `raise_dispute` (zero-address check and
     /// `require_auth` already performed) so this function can proceed

@@ -1,6 +1,5 @@
 //! Branch coverage for the dispute resolution paths (issue #751):
-//! `resolve_dispute`, `apply_dispute_arbitration_split`, and the
-//! `DisputeAlreadyRaised` guard in `raise_dispute`.
+//! `resolve_dispute` and `apply_dispute_arbitration_split`.
 //!
 //! The shortfall tests move tokens out of the escrow before resolving so the
 //! contract balance is below the milestone's remaining amount, and pin the
