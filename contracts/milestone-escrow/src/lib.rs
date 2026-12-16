@@ -149,14 +149,17 @@ pub enum Error {
     /// unfunded escrow.  Kept at `25` so off-chain decoders of the existing
     /// code space stay valid.
     MultiSigEmptyBalance = 25,
-    /// A guarded endpoint was called while `tax_withholding_deductions` is
-    /// mid-execution and holds `the former reentrancy guard`.
+    /// Retained for error-code stability — no longer emitted. The former
+    /// reentrancy guard for `tax_withholding_deductions` was removed. Kept at
+    /// `26` so off-chain decoders stay valid.
     TaxWithholdingInProgress = 26,
-    /// A guarded endpoint was called while a platform-fee allocation is
-    /// mid-execution and holds `the former reentrancy guard`.
+    /// Retained for error-code stability — no longer emitted. The former
+    /// reentrancy guard for platform-fee allocation was removed. Kept at `27`
+    /// so off-chain decoders stay valid.
     PlatformFeeAllocationInProgress = 27,
-    /// A guarded endpoint was called while an emergency pause transition is
-    /// mid-execution and holds `the former reentrancy guard`.
+    /// Retained for error-code stability — no longer emitted. The former
+    /// reentrancy guard for emergency pause transitions was removed. Kept at
+    /// `28` so off-chain decoders stay valid.
     EmergencyPauseInProgress = 28,
     /// `emergency_pause` was called while the contract is already paused.
     /// Re-pausing is rejected rather than silently no-opping so an operator
@@ -173,11 +176,13 @@ pub enum Error {
     /// An emergency refund / pause-gated endpoint was called while the
     /// contract holds zero token balance, so there is nothing to settle.
     EmptyBalance = 32,
-    /// A guarded endpoint was called while `milestone_time_extensions` is
-    /// mid-execution and holds `the former reentrancy guard`.
+    /// Retained for error-code stability — no longer emitted. The former
+    /// reentrancy guard for `milestone_time_extensions` was removed. Kept at
+    /// `33` so off-chain decoders stay valid.
     TimeExtInProgress = 33,
-    /// A guarded endpoint was called while `payment_streaming_milestones` is
-    /// mid-execution and holds `the former reentrancy guard`.
+    /// Retained for error-code stability — no longer emitted. The former
+    /// reentrancy guard for `payment_streaming_milestones` was removed. Kept at
+    /// `34` so off-chain decoders stay valid.
     PaymentStreamingInProgress = 34,
     /// A platform-fee allocation exceeded its per-party cap: treasury above
     /// `MAX_TREASURY_FEE_BPS` or client above `MAX_CLIENT_FEE_BPS`.
