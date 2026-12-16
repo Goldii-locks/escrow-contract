@@ -139,8 +139,9 @@ pub enum Error {
     /// `execute_admin_transfer` was called before the proposal's multisig
     /// approval threshold was reached.
     MultiSigThresholdNotMet = 23,
-    /// `raise_dispute` was re-entered for a milestone whose dispute lock is
-    /// still held, i.e. a dispute is already being raised in this transaction.
+    /// Retained for error-code stability — no longer emitted. Calling
+    /// `raise_dispute` on an already `Disputed` milestone returns
+    /// `InvalidStatus`. Kept at `24` so off-chain decoders stay valid.
     DisputeAlreadyRaised = 24,
     /// Retained for error-code stability — no longer emitted.  The guard it
     /// named (issue #787) was removed from `multisig_approve`: an approval
