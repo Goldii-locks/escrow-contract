@@ -7622,7 +7622,7 @@ impl MilestoneEscrow {
     ///
     /// # Effects
     /// Updates the `PlatformFeeAllocation` stored at `DataKey::PlatformFeeAllocation`.
-    /// Sets the `the former reentrancy guard` to prevent re-entrant or concurrent updates.
+    /// Takes no reentrancy lock.
     /// Emits a `PlatformFeeAllocationSetEvent`.
     ///
     /// ## Storage-footprint note
@@ -7630,7 +7630,7 @@ impl MilestoneEscrow {
     /// This function uses `require_admin_from_instance` rather than the
     /// standard `require_admin` helper so that the admin verification read
     /// (`DataKey::Admin`, instance) and all subsequent instance reads/writes
-    /// (the former reentrancy guard, `PlatformFeeAllocation`, the former reentrancy guard) touch
+    /// (`DataKey::PlatformFeeAllocation`) touch
     /// the **same single ledger entry** (instance storage) instead of two
     /// (persistent + instance).
     ///
