@@ -270,7 +270,7 @@ action — never a caller-supplied calculation.
 | 21 | `AdminTransferPending` | A new `propose_admin_transfer` was attempted while one was already pending execution or cancellation |
 | 22 | `NoPendingAdminTransfer` | `execute_admin_transfer` / `cancel_admin_transfer_proposal` was called with no proposal currently pending |
 | 23 | `MultiSigThresholdNotMet` | `execute_admin_transfer` was called before the proposal's multisig approval threshold was reached |
-| 24 | `DisputeAlreadyRaised` | `raise_dispute` was re-entered for a milestone whose dispute lock is still held, i.e |
+| 24 | `DisputeAlreadyRaised` | Retained for error-code stability — no longer emitted (calling `raise_dispute` on an already `Disputed` milestone returns `InvalidStatus`) |
 | 25 | `MultiSigEmptyBalance` | Retained for error-code stability — no longer emitted |
 | 26 | `TaxWithholdingInProgress` | A guarded endpoint was called while `tax_withholding_deductions` is mid-execution and holds `DataKey::TaxWithholdingExecutionLock` |
 | 27 | `PlatformFeeAllocationInProgress` | A guarded endpoint was called while a platform-fee allocation is mid-execution and holds `DataKey::PlatformFeeAllocationLock` |

@@ -139,8 +139,9 @@ pub enum Error {
     /// `execute_admin_transfer` was called before the proposal's multisig
     /// approval threshold was reached.
     MultiSigThresholdNotMet = 23,
-    /// `raise_dispute` was re-entered for a milestone whose dispute lock is
-    /// still held, i.e. a dispute is already being raised in this transaction.
+    /// Retained for error-code stability — no longer emitted. Calling
+    /// `raise_dispute` on an already `Disputed` milestone returns
+    /// `InvalidStatus`. Kept at `24` so off-chain decoders stay valid.
     DisputeAlreadyRaised = 24,
     /// Retained for error-code stability — no longer emitted.  The guard it
     /// named (issue #787) was removed from `multisig_approve`: an approval
@@ -148,14 +149,17 @@ pub enum Error {
     /// unfunded escrow.  Kept at `25` so off-chain decoders of the existing
     /// code space stay valid.
     MultiSigEmptyBalance = 25,
-    /// A guarded endpoint was called while `tax_withholding_deductions` is
-    /// mid-execution and holds `the former reentrancy guard`.
+    /// Retained for error-code stability — no longer emitted. The former
+    /// reentrancy guard for `tax_withholding_deductions` was removed. Kept at
+    /// `26` so off-chain decoders stay valid.
     TaxWithholdingInProgress = 26,
-    /// A guarded endpoint was called while a platform-fee allocation is
-    /// mid-execution and holds `the former reentrancy guard`.
+    /// Retained for error-code stability — no longer emitted. The former
+    /// reentrancy guard for platform-fee allocation was removed. Kept at `27`
+    /// so off-chain decoders stay valid.
     PlatformFeeAllocationInProgress = 27,
-    /// A guarded endpoint was called while an emergency pause transition is
-    /// mid-execution and holds `the former reentrancy guard`.
+    /// Retained for error-code stability — no longer emitted. The former
+    /// reentrancy guard for emergency pause transitions was removed. Kept at
+    /// `28` so off-chain decoders stay valid.
     EmergencyPauseInProgress = 28,
     /// `emergency_pause` was called while the contract is already paused.
     /// Re-pausing is rejected rather than silently no-opping so an operator
@@ -172,11 +176,13 @@ pub enum Error {
     /// An emergency refund / pause-gated endpoint was called while the
     /// contract holds zero token balance, so there is nothing to settle.
     EmptyBalance = 32,
-    /// A guarded endpoint was called while `milestone_time_extensions` is
-    /// mid-execution and holds `the former reentrancy guard`.
+    /// Retained for error-code stability — no longer emitted. The former
+    /// reentrancy guard for `milestone_time_extensions` was removed. Kept at
+    /// `33` so off-chain decoders stay valid.
     TimeExtInProgress = 33,
-    /// A guarded endpoint was called while `payment_streaming_milestones` is
-    /// mid-execution and holds `the former reentrancy guard`.
+    /// Retained for error-code stability — no longer emitted. The former
+    /// reentrancy guard for `payment_streaming_milestones` was removed. Kept at
+    /// `34` so off-chain decoders stay valid.
     PaymentStreamingInProgress = 34,
     /// A platform-fee allocation exceeded its per-party cap: treasury above
     /// `MAX_TREASURY_FEE_BPS` or client above `MAX_CLIENT_FEE_BPS`.
@@ -6028,10 +6034,11 @@ impl MilestoneEscrow {
         Self::raise_dispute_inner(&env, caller, milestone_index, reason_hash, meta)
     }
 
-    /// Core dispute logic extracted so that the lock guard in
-    /// `raise_dispute` wraps every path uniformly.  This function
-    /// is never called directly — it exists only to keep the
-    /// lock/release pairing in one place.
+    /// Core dispute logic separated from `raise_dispute`.
+    ///
+    /// Previously extracted so a lock guard in `raise_dispute` could wrap
+    /// every path uniformly; that lock has been removed, so the helper split
+    /// no longer serves a lock-guard purpose (kept as-is to avoid refactoring).
     ///
     /// `meta` is pre-validated by `raise_dispute` (zero-address check and
     /// `require_auth` already performed) so this function can proceed
