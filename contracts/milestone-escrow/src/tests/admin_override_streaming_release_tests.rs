@@ -136,6 +136,36 @@ fn test_admin_override_streaming_release_full_elapsed_pays_freelancer() {
 }
 
 #[test]
+fn test_admin_override_streaming_release_insufficient_balance_leaves_state_unchanged() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (client_addr, freelancer_addr, admin_addr, token_id, client) =
+        setup_disputed(&env, 1_000_i128);
+    let token_client = token::Client::new(&env, &token_id);
+    token_client.transfer(&client.address, Address::generate(&env), &700_i128);
+
+    let client_before = token_client.balance(&client_addr);
+    let freelancer_before = token_client.balance(&freelancer_addr);
+    let milestone_before = client.get_job().milestones.get(0).unwrap();
+
+    assert_eq!(
+        client.try_admin_override_streaming_release(&admin_addr, &0u32, &50_i128, &100_i128),
+        Err(Ok(Error::InsufficientBalance))
+    );
+
+    assert_eq!(token_client.balance(&client_addr), client_before);
+    assert_eq!(token_client.balance(&freelancer_addr), freelancer_before);
+    assert_eq!(token_client.balance(&client.address), 300);
+    let milestone_after = client.get_job().milestones.get(0).unwrap();
+    assert_eq!(milestone_after.status, MilestoneStatus::Disputed);
+    assert_eq!(
+        milestone_after.released_amount,
+        milestone_before.released_amount
+    );
+}
+
+#[test]
 fn test_admin_override_streaming_release_requires_disputed_status() {
     let env = Env::default();
     env.mock_all_auths();

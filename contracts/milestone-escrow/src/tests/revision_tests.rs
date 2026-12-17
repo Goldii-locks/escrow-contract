@@ -22,6 +22,23 @@ fn valid_revision_request() {
 }
 
 #[test]
+fn revision_count_rejects_out_of_range_milestones() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (_, _, _, _, _, _, escrow) = setup_funded_escrow(&env, vec![&env, 100_i128, 200_i128]);
+
+    assert_eq!(escrow.try_get_revision_count(&1u32), Ok(Ok(0)));
+    assert_eq!(
+        escrow.try_get_revision_count(&2u32),
+        Err(Ok(Error::InvalidMilestone))
+    );
+    assert_eq!(
+        escrow.try_get_revision_count(&u32::MAX),
+        Err(Ok(Error::InvalidMilestone))
+    );
+}
+
+#[test]
 fn delivery_clock_reset() {
     let env = Env::default();
     env.mock_all_auths();

@@ -115,6 +115,38 @@ fn test_cancel_release_skips_terminal_milestones_no_flag() {
     }
 }
 
+#[test]
+fn test_cancel_release_settles_only_funded_per_milestones() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (client_addr, freelancer_addr, _, admin_addr, token_id, client) =
+        super::funding_mode_tests::setup_unfunded(
+            &env,
+            vec![&env, 100_i128, 200_i128, 300_i128],
+            crate::FundingMode::PerMilestone,
+        );
+    client.fund_milestone(&client_addr, &0u32);
+    client.fund_milestone(&client_addr, &2u32);
+    client.cancel_escrow(&client_addr);
+    client.cancel_escrow(&freelancer_addr);
+
+    let token = token::Client::new(&env, &token_id);
+    let freelancer_before = token.balance(&freelancer_addr);
+    let client_before = token.balance(&client_addr);
+    let contract_before = token.balance(&client.address);
+
+    client.admin_override_cancel_release(&admin_addr);
+
+    assert_eq!(token.balance(&freelancer_addr), freelancer_before + 400);
+    assert_eq!(token.balance(&client_addr), client_before);
+    assert_eq!(token.balance(&client.address), contract_before - 400);
+
+    let unfunded = client.get_job().milestones.get(1).unwrap();
+    assert_eq!(unfunded.status, MilestoneStatus::Pending);
+    assert!(!unfunded.funded);
+}
+
 /// admin_override_cancel_release must fail with InvalidStatus when no cancel
 /// lock is active.
 #[test]
@@ -223,6 +255,38 @@ fn test_cancel_refund_skips_terminal_milestones() {
 
     // Only milestones 1 and 2 refunded.
     assert_eq!(token.balance(&client_addr), client_before + 9_000);
+}
+
+#[test]
+fn test_cancel_refund_settles_only_funded_per_milestones() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (client_addr, freelancer_addr, _, admin_addr, token_id, client) =
+        super::funding_mode_tests::setup_unfunded(
+            &env,
+            vec![&env, 100_i128, 200_i128, 300_i128],
+            crate::FundingMode::PerMilestone,
+        );
+    client.fund_milestone(&client_addr, &0u32);
+    client.fund_milestone(&client_addr, &2u32);
+    client.cancel_escrow(&client_addr);
+    client.cancel_escrow(&freelancer_addr);
+
+    let token = token::Client::new(&env, &token_id);
+    let client_before = token.balance(&client_addr);
+    let freelancer_before = token.balance(&freelancer_addr);
+    let contract_before = token.balance(&client.address);
+
+    client.admin_override_cancel_refund(&admin_addr);
+
+    assert_eq!(token.balance(&client_addr), client_before + 400);
+    assert_eq!(token.balance(&freelancer_addr), freelancer_before);
+    assert_eq!(token.balance(&client.address), contract_before - 400);
+
+    let unfunded = client.get_job().milestones.get(1).unwrap();
+    assert_eq!(unfunded.status, MilestoneStatus::Pending);
+    assert!(!unfunded.funded);
 }
 
 /// admin_override_cancel_refund must fail with InvalidStatus when no cancel
