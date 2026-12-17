@@ -8136,10 +8136,6 @@ impl MilestoneEscrow {
     /// share rather than always the floor, preventing systematic value loss
     /// through repeated rounding.  The two halves always sum to `amount` exactly.
     ///
-    /// While the split runs, the former reentrancy guard is held so
-    /// concurrent state-modifying endpoints observe the in-progress status and
-    /// reject rather than interleave mutations.
-    ///
     /// # Parameters
     /// * `amount`           – Total escrowed amount to split.  Must be ≥ 0.
     ///                        Zero is allowed (returns two zeros).
