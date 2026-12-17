@@ -324,7 +324,7 @@ Roles, trust assumptions, admin powers and known risks are described in [`THREAT
 ## Prerequisites
 
 - https://rustup.rs/ (the toolchain is pinned to 1.96.0 by `rust-toolchain.toml`)
-- https://developers.stellar.org/docs/smart-contracts/getting-started/setup (stellar-cli 28.0.0)
+- https://developers.stellar.org/docs/smart-contracts/getting-started/setup (stellar-cli 30.0.1)
 - wasm32 target: `rustup target add wasm32v1-none`
 - Docker, for reproducible builds
 
@@ -344,7 +344,7 @@ scripts/build-reproducible.sh
 
 It compiles a clean export of `HEAD` (or of the commit given as an argument)
 inside a pinned container (`build/reproducible.Dockerfile`: Rust 1.96.0 by image
-digest, stellar-cli 28.0.0 by release checksum, linux/amd64) and writes both
+digest, stellar-cli 30.0.1 by release checksum, linux/amd64) and writes both
 `dist/milestone_escrow.wasm` and `dist/escrow_factory.wasm`, a `.sha256` file
 for each, and `dist/build-info.json`. That file records `source_commit`,
 `wasm_sha256`, `factory_wasm`, `factory_sha256` and the pinned tool versions;

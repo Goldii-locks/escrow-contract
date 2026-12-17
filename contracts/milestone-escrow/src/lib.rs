@@ -6488,7 +6488,7 @@ impl MilestoneEscrow {
     ///
     /// # Returns
     /// A [`RefundAllocation`]. Rounding direction is documented once on
-    /// [`Self::allocate_refund_by_bps`].
+    /// `Self::allocate_refund_by_bps`.
     ///
     /// # Errors
     /// * `InvalidAmount` – `total_amount` is negative, or an intermediate
@@ -12073,7 +12073,7 @@ impl MilestoneEscrow {
     ///
     /// `client_refund + freelancer_payout == total_amount` for every positive
     /// `total_amount` up to `i128::MAX` and every ratio summing to
-    /// `BPS_SCALE`.  See [`Self::emergency_split_exact`].
+    /// `BPS_SCALE`.  See `Self::emergency_split_exact`.
     ///
     /// # Parameters
     /// * `caller`               – Admin, client or freelancer. Must authorize.

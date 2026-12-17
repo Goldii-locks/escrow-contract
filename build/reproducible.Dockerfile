@@ -13,8 +13,8 @@
 
 FROM --platform=linux/amd64 rust:1.96.0-slim-bookworm@sha256:4732ca96fd086cb9be682050c3f0176288eebaac2b80aa2bcefccfaf198e1950
 
-ARG STELLAR_CLI_VERSION=28.0.0
-ARG STELLAR_CLI_SHA256=207544486734fccb4df1afc4a7745478f9f1e21688b2f9506f0ef36f60ce3fdc
+ARG STELLAR_CLI_VERSION=30.0.1
+ARG STELLAR_CLI_SHA256=48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl libdbus-1-3 libudev1 \

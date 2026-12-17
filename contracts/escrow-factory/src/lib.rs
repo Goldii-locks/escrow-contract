@@ -5,7 +5,10 @@
 //! admin.
 
 #![no_std]
-#![warn(missing_docs)]
+// The soroban `contracttype`/`contracterror`/`contract` macros generate public
+// `spec_xdr_*` functions that cannot carry docs, so `missing_docs` stays at
+// `allow`; hand-written items are documented.
+#![allow(missing_docs)]
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, symbol_short, xdr::ToXdr, Address, Bytes,
     BytesN, ContractExecutable, Env, Vec,
@@ -101,6 +104,7 @@ enum DataKey {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TokenAllowedEvent {
+    /// Token that was added to the allowlist.
     pub token: Address,
 }
 
@@ -109,7 +113,9 @@ pub struct TokenAllowedEvent {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PendingWasmHash {
+    /// Escrow WASM hash this record refers to.
     pub hash: BytesN<32>,
+    /// Ledger timestamp from which the hash may be activated.
     pub effective_at: u64,
 }
 
@@ -117,7 +123,9 @@ pub struct PendingWasmHash {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WasmHashProposedEvent {
+    /// Escrow WASM hash this record refers to.
     pub hash: BytesN<32>,
+    /// Ledger timestamp from which the hash may be activated.
     pub effective_at: u64,
 }
 
@@ -125,7 +133,9 @@ pub struct WasmHashProposedEvent {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WasmHashCancelledEvent {
+    /// Escrow WASM hash this record refers to.
     pub hash: BytesN<32>,
+    /// Ledger timestamp from which the hash may be activated.
     pub effective_at: u64,
 }
 
@@ -134,7 +144,9 @@ pub struct WasmHashCancelledEvent {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WasmHashActivatedEvent {
+    /// Escrow WASM hash this record refers to.
     pub hash: BytesN<32>,
+    /// Ledger timestamp from which the hash may be activated.
     pub effective_at: u64,
 }
 
@@ -146,21 +158,27 @@ pub struct WasmHashActivatedEvent {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EscrowCreatedEvent {
+    /// Address of the deployed escrow.
     pub escrow: Address,
     /// Zero-based registry index of this escrow; `escrow_at(index)` returns
     /// the address, and a gap between consecutive indexes means a creation
     /// reverted mid-transaction (#934).
     pub index: u64,
+    /// Token the escrow is denominated in.
     pub token: Address,
     /// Sum of all milestone amounts, in the token's smallest unit.
     pub total_amount: i128,
+    /// Number of milestones in the escrow.
     pub milestone_count: u32,
+    /// Auto-release window in seconds.
     pub auto_release_seconds: u64,
+    /// Settings the escrow was constructed with.
     pub settings: EscrowSettings,
     /// Escrow WASM hash the factory held when it deployed this escrow.
     pub wasm_hash: BytesN<32>,
 }
 
+/// The escrow factory contract.
 #[contract]
 pub struct EscrowFactory;
 
