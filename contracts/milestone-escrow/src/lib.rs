@@ -7525,10 +7525,7 @@ impl MilestoneEscrow {
     ///   both.
     ///
     /// No other error is possible: the function takes no arguments, touches no
-    /// token balance, and does not inspect the pause-transition lock
-    /// (`the former reentrancy guard`) — a pause transition that is mid-execution in the
-    /// same transaction is still reported by whatever value is currently
-    /// stored.
+    /// token balance, and reads only the stored `DataKey::Ep` pause flag.
     ///
     /// Read-only: it reads only the instance entry; the whole ledger is
     /// byte-identical before and after the call (enforced by
