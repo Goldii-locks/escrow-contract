@@ -68,3 +68,13 @@ If you find a bug or have a feature request, please open an issue on GitHub with
 ## Code of Conduct
 
 We expect all contributors to be respectful and inclusive in their interactions.
+
+
+## Toolchain Bumps
+
+The pinned Rust and `stellar-cli` versions are checked by `scripts/check-toolchain-versions.py` in CI. Any toolchain bump must update all of:
+- `rust-toolchain.toml`
+- `.github/workflows/ci.yml`
+- `.github/workflows/e2e.yml`
+- `build/reproducible.Dockerfile` (including image digest / `STELLAR_CLI_SHA256`)
+- `README.md`

@@ -1,4 +1,11 @@
+//! Escrow factory contract for deterministic deployment of milestone escrows.
+//!
+//! Deploys one `milestone-escrow` contract per job deterministically from a
+//! caller-supplied salt, with the platform admin configured as each escrow's
+//! admin.
+
 #![no_std]
+#![warn(missing_docs)]
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, symbol_short, xdr::ToXdr, Address, Bytes,
     BytesN, ContractExecutable, Env, Vec,
@@ -14,14 +21,23 @@ pub const ERROR_CODE_BASE: u32 = 1000;
 // The escrow's constructor ABI lives in one crate so it cannot drift here.
 pub use escrow_types::{EscrowSettings, FundingMode};
 
+/// Errors returned by the escrow factory contract.
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum Error {
+    /// The factory has not been initialized yet; returned by all entry points
+    /// and getters called before `initialize`.
     NotInitialized = 1001,
+    /// `initialize` was called on an already-initialized factory.
     AlreadyInitialized = 1002,
+    /// The caller is not the factory admin.
     Unauthorized = 1003,
+    /// `create_escrow` was called with a token not on the factory's allow-list.
     TokenNotAllowed = 1004,
+    /// `create_escrow` was called with a non-positive or invalid milestone amount.
     InvalidAmount = 1005,
+    /// `create_escrow` was called with a dispute timeout outside
+    /// `MIN_DISPUTE_TIMEOUT_SECONDS..=MAX_DISPUTE_TIMEOUT_SECONDS`.
     InvalidDisputeTimeout = 1006,
     /// The address passed to `allow_token` is not a token contract (#1084).
     InvalidToken = 1007,
@@ -29,9 +45,14 @@ pub enum Error {
     EscrowNotFound = 1008,
     /// `allow_token` would grow the allow-list past `MAX_ALLOWED_TOKENS` (#1085).
     TooManyTokens = 1009,
+    /// An arithmetic operation overflowed (for example, `escrow_count`).
     ArithmeticOverflow = 1010,
+    /// `activate_wasm_hash` or `cancel_wasm_hash` was called with no pending
+    /// WASM hash proposal.
     NoPendingWasmHash = 1011,
+    /// `propose_wasm_hash` or `set_wasm_hash` was called with an invalid WASM hash.
     InvalidWasmHash = 1012,
+    /// `create_escrow` was called while the factory is paused.
     Paused = 1013,
 }
 
@@ -490,6 +511,9 @@ impl EscrowFactory {
         env.crypto().sha256(&preimage).to_bytes()
     }
 
+    /// Returns the factory's platform admin address.
+    ///
+    /// Returns [`Error::NotInitialized`] if the constructor has not run.
     pub fn get_admin(env: Env) -> Result<Address, Error> {
         env.storage()
             .instance()
@@ -497,6 +521,9 @@ impl EscrowFactory {
             .ok_or(Error::NotInitialized)
     }
 
+    /// Returns the currently active `milestone-escrow` WASM hash.
+    ///
+    /// Returns [`Error::NotInitialized`] if the constructor has not run.
     pub fn get_wasm_hash(env: Env) -> Result<BytesN<32>, Error> {
         env.storage()
             .instance()
@@ -504,6 +531,9 @@ impl EscrowFactory {
             .ok_or(Error::NotInitialized)
     }
 
+    /// Returns the list of token contracts currently allowed by the factory.
+    ///
+    /// Returns [`Error::NotInitialized`] if the constructor has not run.
     pub fn get_allowed_tokens(env: Env) -> Result<Vec<Address>, Error> {
         Self::load_tokens(&env)
     }
