@@ -7532,10 +7532,7 @@ impl MilestoneEscrow {
     ///   both.
     ///
     /// No other error is possible: the function takes no arguments, touches no
-    /// token balance, and does not inspect the pause-transition lock
-    /// (`the former reentrancy guard`) — a pause transition that is mid-execution in the
-    /// same transaction is still reported by whatever value is currently
-    /// stored.
+    /// token balance, and reads only the stored `DataKey::Ep` pause flag.
     ///
     /// Read-only: it reads only the instance entry; the whole ledger is
     /// byte-identical before and after the call (enforced by
@@ -7632,7 +7629,7 @@ impl MilestoneEscrow {
     ///
     /// # Effects
     /// Updates the `PlatformFeeAllocation` stored at `DataKey::PlatformFeeAllocation`.
-    /// Sets the `the former reentrancy guard` to prevent re-entrant or concurrent updates.
+    /// Takes no reentrancy lock.
     /// Emits a `PlatformFeeAllocationSetEvent`.
     ///
     /// ## Storage-footprint note
@@ -7640,7 +7637,7 @@ impl MilestoneEscrow {
     /// This function uses `require_admin_from_instance` rather than the
     /// standard `require_admin` helper so that the admin verification read
     /// (`DataKey::Admin`, instance) and all subsequent instance reads/writes
-    /// (the former reentrancy guard, `PlatformFeeAllocation`, the former reentrancy guard) touch
+    /// (`DataKey::PlatformFeeAllocation`) touch
     /// the **same single ledger entry** (instance storage) instead of two
     /// (persistent + instance).
     ///
@@ -8145,10 +8142,6 @@ impl MilestoneEscrow {
     /// before the final division so that the freelancer receives the rounded
     /// share rather than always the floor, preventing systematic value loss
     /// through repeated rounding.  The two halves always sum to `amount` exactly.
-    ///
-    /// While the split runs, the former reentrancy guard is held so
-    /// concurrent state-modifying endpoints observe the in-progress status and
-    /// reject rather than interleave mutations.
     ///
     /// # Parameters
     /// * `amount`           – Total escrowed amount to split.  Must be ≥ 0.
