@@ -26,7 +26,7 @@ jobs:
       - name: Install Rust
         # Pinned to match rust-toolchain.toml. stellar-cli rejects 1.81, 1.82,
         # 1.83 and 1.91.0 outright, so this cannot float on @stable.
-        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # toolchain version set via `with:`
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # toolchain version set via `with:`
         with:
           toolchain: "1.96.0"
           targets: wasm32v1-none
@@ -234,7 +234,7 @@ jobs:
 
       - name: Install Rust
         # Pinned to match rust-toolchain.toml; see the note in the test job.
-        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # toolchain version set via `with:`
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # toolchain version set via `with:`
         with:
           toolchain: "1.96.0"
           targets: wasm32v1-none
