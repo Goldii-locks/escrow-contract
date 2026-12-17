@@ -49,6 +49,22 @@ fn due_dates_are_stored() {
 }
 
 #[test]
+fn due_at_rejects_out_of_range_milestones() {
+    let env = Env::default();
+    let (_, _, _, escrow) = setup(&env);
+
+    assert_eq!(escrow.try_get_milestone_due_at(&1), Ok(Ok(0)));
+    assert_eq!(
+        escrow.try_get_milestone_due_at(&2),
+        Err(Ok(Error::InvalidMilestone))
+    );
+    assert_eq!(
+        escrow.try_get_milestone_due_at(&u32::MAX),
+        Err(Ok(Error::InvalidMilestone))
+    );
+}
+
+#[test]
 fn reclaim_before_deadline_fails() {
     let env = Env::default();
     let (client, _, _, escrow) = setup(&env);
