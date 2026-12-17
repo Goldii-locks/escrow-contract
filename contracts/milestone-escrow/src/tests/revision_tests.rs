@@ -1,5 +1,6 @@
 #![cfg(test)]
 use super::*;
+use crate::DataKey;
 use soroban_sdk::{symbol_short, testutils::Ledger, token, vec, BytesN, Env, FromVal, TryIntoVal};
 
 fn note(env: &Env) -> BytesN<32> {
@@ -91,6 +92,36 @@ fn authorization_and_state_validation() {
         escrow.try_request_revision(&client_addr, &0u32, &note(&env)),
         Err(Ok(Error::InvalidStatus))
     );
+}
+
+#[test]
+fn revision_rejects_indices_past_milestone_count() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client_addr, freelancer_addr, _, _, _, contract_id, escrow) =
+        setup_funded_escrow(&env, vec![&env, 100_i128, 200_i128]);
+    escrow.mark_delivered(&freelancer_addr, &0u32);
+    let stale_milestone = escrow.get_milestone(&0u32);
+    let milestone_count = 2;
+
+    env.as_contract(&contract_id, || {
+        env.storage()
+            .persistent()
+            .set(&DataKey::Milestone(milestone_count), &stale_milestone);
+    });
+
+    let revision_count = escrow.get_revision_count(&0u32);
+    let status = escrow.get_milestone(&0u32).status;
+    assert_eq!(
+        escrow.try_request_revision(&client_addr, &milestone_count, &note(&env)),
+        Err(Ok(Error::InvalidMilestone))
+    );
+    assert_eq!(
+        escrow.try_request_revision(&client_addr, &u32::MAX, &note(&env)),
+        Err(Ok(Error::InvalidMilestone))
+    );
+    assert_eq!(escrow.get_revision_count(&0u32), revision_count);
+    assert_eq!(escrow.get_milestone(&0u32).status, status);
 }
 
 #[test]

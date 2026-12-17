@@ -1,7 +1,8 @@
 //! Per-milestone delivery deadlines and `reclaim_overdue`.
 
 use crate::{
-    Error, MilestoneEscrow, MilestoneEscrowClient, MilestoneStatus, OVERDUE_GRACE_SECONDS,
+    DataKey, Error, Milestone, MilestoneEscrow, MilestoneEscrowClient, MilestoneStatus,
+    OVERDUE_GRACE_SECONDS,
 };
 use soroban_sdk::{testutils::Address as _, testutils::Ledger, token, vec, Address, Env, Vec};
 
@@ -83,6 +84,40 @@ fn reclaim_after_deadline_pays_client() {
         escrow.try_reclaim_overdue(&client, &0),
         Err(Ok(Error::InvalidStatus))
     );
+}
+
+#[test]
+fn reclaim_rejects_index_past_milestone_count_even_with_stale_storage() {
+    let env = Env::default();
+    let (client, _, token, escrow) = setup(&env);
+    let token_client = token::Client::new(&env, &token);
+    let client_balance = token_client.balance(&client);
+    let statuses = [
+        escrow.get_milestone(&0).status,
+        escrow.get_milestone(&1).status,
+    ];
+    let stale_milestone: Milestone = escrow.get_milestone(&0);
+    let contract_id = escrow.address.clone();
+    let milestone_count = 2;
+
+    env.as_contract(&contract_id, || {
+        env.storage()
+            .persistent()
+            .set(&DataKey::Milestone(milestone_count), &stale_milestone);
+        env.storage()
+            .persistent()
+            .set(&DataKey::DueAt(milestone_count), &DUE_AT);
+    });
+    env.ledger()
+        .set_timestamp(DUE_AT + OVERDUE_GRACE_SECONDS + 1);
+
+    assert_eq!(
+        escrow.try_reclaim_overdue(&client, &milestone_count),
+        Err(Ok(Error::InvalidMilestone))
+    );
+    assert_eq!(token_client.balance(&client), client_balance);
+    assert_eq!(escrow.get_milestone(&0).status, statuses[0]);
+    assert_eq!(escrow.get_milestone(&1).status, statuses[1]);
 }
 
 #[test]

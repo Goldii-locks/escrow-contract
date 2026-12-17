@@ -7669,11 +7669,7 @@ impl MilestoneEscrow {
         Self::validate_fee_allocation(client_bps, freelancer_bps, treasury_bps)?;
 
         (|| {
-            let current: PlatformFeeAllocation = Self::load_platform_fee_allocation(&env)?;
-
-            if current.locked {
-                return Err(Error::InvalidStatus);
-            }
+            Self::load_platform_fee_allocation(&env)?;
 
             env.storage().persistent().set(
                 &DataKey::PlatformFeeAllocation,
