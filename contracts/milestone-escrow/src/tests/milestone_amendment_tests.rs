@@ -13,9 +13,9 @@
 
 use crate::test::{setup_funded_escrow, setup_unfunded_escrow};
 use crate::{
-    all_event_tuples, DataKey, Error, FundingMode, JobMeta, MilestoneAddedEvent, MilestoneEscrow,
-    MilestoneEscrowClient, MilestoneIncreasedEvent, MilestoneReducedEvent, MilestoneStatus,
-    MAX_MILESTONES,
+    all_event_tuples, DataKey, Error, FundingMode, JobMeta, Milestone, MilestoneAddedEvent,
+    MilestoneEscrow, MilestoneEscrowClient, MilestoneIncreasedEvent, MilestoneReducedEvent,
+    MilestoneStatus, MAX_MILESTONES,
 };
 use soroban_sdk::testutils::{Address as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::{symbol_short, token, vec, Address, Env, FromVal, IntoVal, Symbol, Val};
@@ -43,6 +43,10 @@ where
 
 fn balance(env: &Env, tok: &Address, who: &Address) -> i128 {
     token::Client::new(env, tok).balance(who)
+}
+
+fn drain(env: &Env, tok: &Address, contract_id: &Address, amount: i128) {
+    token::Client::new(env, tok).transfer(contract_id, Address::generate(env), &amount);
 }
 
 /// Read the stored `JobMeta` (instance storage) to observe `total_amount`
@@ -374,6 +378,35 @@ fn reduce_milestone_rejects_bad_index_third_party_and_unfunded() {
     assert_eq!(res, Err(Ok(Error::NotFunded)));
 }
 
+#[test]
+fn reduce_milestone_rejects_insufficient_available_balance() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client_addr, freelancer_addr, _, _, token_addr, contract_id, escrow) =
+        setup_funded_escrow(&env, vec![&env, 1_000_i128]);
+    let client_balance = balance(&env, &token_addr, &client_addr);
+
+    drain(&env, &token_addr, &contract_id, 700);
+    assert_eq!(balance(&env, &token_addr, &contract_id), 300);
+
+    let res = escrow.try_reduce_milestone(&client_addr, &freelancer_addr, &0u32, &400_i128);
+    assert_eq!(res, Err(Ok(Error::InsufficientBalance)));
+    assert_eq!(
+        escrow
+            .get_job()
+            .milestones
+            .get(0)
+            .expect("first milestone exists")
+            .amount,
+        1_000
+    );
+    assert_eq!(job_meta(&env, &contract_id).total_amount, 1_000);
+    assert_eq!(balance(&env, &token_addr, &client_addr), client_balance);
+
+    // This setup cannot create an owed-credit case without changing the
+    // contract balance, so the drained-balance case is the coverage target.
+}
+
 // ── conservation across an amend sequence ────────────────────────────────────
 
 #[test]
@@ -604,4 +637,112 @@ fn increase_milestone_rejects_unfunded_upfront_escrow() {
 
     let res = escrow.try_increase_milestone(&client_addr, &freelancer_addr, &0u32, &1_500_i128);
     assert_eq!(res, Err(Ok(Error::NotFunded)));
+}
+
+#[test]
+fn increase_milestone_rejects_wrong_client_or_freelancer() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client_addr, freelancer_addr, _, _, _, contract_id, escrow) =
+        setup_funded_escrow(&env, vec![&env, 1_000_i128]);
+    let fake = Address::generate(&env);
+
+    assert_eq!(
+        escrow.try_increase_milestone(&fake, &freelancer_addr, &0u32, &1_500_i128),
+        Err(Ok(Error::Unauthorized))
+    );
+    assert_eq!(
+        escrow.try_increase_milestone(&client_addr, &fake, &0u32, &1_500_i128),
+        Err(Ok(Error::Unauthorized))
+    );
+
+    assert_eq!(
+        escrow
+            .get_job()
+            .milestones
+            .get(0)
+            .expect("first milestone exists")
+            .amount,
+        1_000
+    );
+    assert_eq!(job_meta(&env, &contract_id).total_amount, 1_000);
+}
+
+#[test]
+fn increase_milestone_rejects_out_of_range_index_with_stale_entry() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client_addr, freelancer_addr, _, _, _, contract_id, escrow) =
+        setup_funded_escrow(&env, vec![&env, 1_000_i128]);
+
+    env.as_contract(&contract_id, || {
+        let milestone: Milestone = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Milestone(0u32))
+            .expect("first milestone exists");
+        env.storage()
+            .persistent()
+            .set(&DataKey::Milestone(1u32), &milestone);
+    });
+
+    assert_eq!(
+        escrow.try_increase_milestone(&client_addr, &freelancer_addr, &1u32, &1_500_i128),
+        Err(Ok(Error::InvalidMilestone))
+    );
+    assert_eq!(
+        escrow
+            .get_job()
+            .milestones
+            .get(0)
+            .expect("first milestone exists")
+            .amount,
+        1_000
+    );
+    assert_eq!(job_meta(&env, &contract_id).total_amount, 1_000);
+}
+
+#[test]
+fn increase_milestone_rejects_short_mock_token_transfer() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let client_addr = Address::generate(&env);
+    let freelancer_addr = Address::generate(&env);
+    let arbiter_addr = Address::generate(&env);
+    let admin_addr = Address::generate(&env);
+    let token_contract_id = env.register(super::mock_token::MockToken, ());
+    let token = super::mock_token::MockTokenClient::new(&env, &token_contract_id);
+    token.mint(&client_addr, &1_000_i128);
+
+    let contract_id = env.register(MilestoneEscrow, ());
+    let escrow = MilestoneEscrowClient::new(&env, &contract_id);
+    let amounts = vec![&env, 1_000_i128];
+    escrow.initialize(
+        &admin_addr,
+        &client_addr,
+        &freelancer_addr,
+        &arbiter_addr,
+        &token_contract_id,
+        &604800u64,
+        &amounts,
+        &crate::spec_hashes_for(&amounts),
+    );
+    escrow.accept_job(&freelancer_addr);
+    escrow.accept_arbiter(&arbiter_addr);
+    escrow.fund(&client_addr);
+
+    assert_eq!(
+        escrow.try_increase_milestone(&client_addr, &freelancer_addr, &0u32, &1_500_i128),
+        Err(Ok(Error::InsufficientBalance))
+    );
+    assert_eq!(
+        escrow
+            .get_job()
+            .milestones
+            .get(0)
+            .expect("first milestone exists")
+            .amount,
+        1_000
+    );
+    assert_eq!(job_meta(&env, &contract_id).total_amount, 1_000);
 }

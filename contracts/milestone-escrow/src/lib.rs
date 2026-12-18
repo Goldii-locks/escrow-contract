@@ -4053,10 +4053,8 @@ impl MilestoneEscrow {
         Self::ensure_migrated(&env)?;
         Self::require_role(&env, &admin, AdminRole::FeeManager)?;
 
+        // validate_address also rejects the contract's own address.
         Self::validate_address(&env, &token)?;
-        if token == env.current_contract_address() {
-            return Err(Error::InvalidAddress);
-        }
 
         let meta = Self::load_job_meta(&env)?;
         if meta.funded {
@@ -4798,7 +4796,7 @@ impl MilestoneEscrow {
     pub fn rotate_freelancer(env: Env, new_freelancer: Address) -> Result<(), Error> {
         let mut meta = Self::require_client_and_freelancer_consent(&env)?;
         Self::validate_address(&env, &new_freelancer)?;
-        if new_freelancer == meta.freelancer || new_freelancer == env.current_contract_address() {
+        if new_freelancer == meta.freelancer {
             return Err(Error::InvalidAddress);
         }
 
