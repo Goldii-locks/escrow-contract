@@ -4053,10 +4053,8 @@ impl MilestoneEscrow {
         Self::ensure_migrated(&env)?;
         Self::require_role(&env, &admin, AdminRole::FeeManager)?;
 
+        // validate_address also rejects the contract's own address.
         Self::validate_address(&env, &token)?;
-        if token == env.current_contract_address() {
-            return Err(Error::InvalidAddress);
-        }
 
         let meta = Self::load_job_meta(&env)?;
         if meta.funded {
