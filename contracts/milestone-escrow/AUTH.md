@@ -4,8 +4,10 @@ Every state-changing public entry point on `MilestoneEscrow` and its required
 signer(s).  The rows have matching tests in
 `src/tests/auth_requirements_tests.rs`, except for entry points added after it
 (`rotate_freelancer`, `replace_arbiter`, the signer-set rotation calls,
-`migrate`, milestone amendment, `set_tax_recipient`), whose auth is tested in
-their own test modules.
+`migrate`, milestone amendment, `set_tax_recipient`, the treasury update pair,
+`mark_delivered_with_hash`, `reclaim_overdue`, `set_milestone_due_dates`), whose
+auth is tested in their own test modules (`treasury_fee_tests.rs`,
+`deliverable_hash_tests.rs` and `overdue_reclaim_tests.rs` for the last five).
 
 Functions that name a role (issue #761) need the address `set_admin_role`
 assigned to that role, or the root admin while the role is unassigned.
@@ -30,7 +32,10 @@ are listed at the bottom as **No auth required**.
 | `accept_job` | `freelancer` | `freelancer.require_auth()` |
 | `accept_arbiter` | `arbiter` | `arbiter.require_auth()` |
 | `withdraw_unaccepted` | `client` | `client.require_auth()` |
+| `set_milestone_due_dates` | `client` (must be the job's client) | `client.require_auth()` |
+| `reclaim_overdue` | `client` (must be the job's client) | `client.require_auth()` |
 | `mark_delivered` | `freelancer` | `freelancer.require_auth()` |
+| `mark_delivered_with_hash` | `freelancer` (must be the job's freelancer) | `freelancer.require_auth()` |
 | `request_revision` | `client` | `client.require_auth()` |
 | `extend_milestone_deadline` | `client` **and** `freelancer` (both) | `client.require_auth()` + `meta.freelancer.require_auth()` (#670) |
 | `claim_auto_release` | `freelancer` | `freelancer.require_auth()` |
@@ -88,6 +93,8 @@ are listed at the bottom as **No auth required**.
 | `admin_override_tax_split_refund` | `Resolver` role (root `admin` by default) | `require_role(AdminRole::Resolver)` |
 | `admin_tax_withholding_deductions` | `FeeManager` role (root `admin` by default) | `require_role(AdminRole::FeeManager)` |
 | `set_tax_recipient` | `FeeManager` role (root `admin` by default) | `require_role(AdminRole::FeeManager)` |
+| `propose_treasury_update` | `FeeManager` role (root `admin` by default) | `require_role(AdminRole::FeeManager)` |
+| `apply_treasury_update` | `FeeManager` role (root `admin` by default) | `require_role(AdminRole::FeeManager)` |
 | `migrate` | `Upgrader` role (root `admin` by default) | `require_role(AdminRole::Upgrader)` |
 | `propose_multisig_config` | `admin` | `require_admin` |
 | `cancel_multisig_config_proposal` | `admin` | `require_admin` |
