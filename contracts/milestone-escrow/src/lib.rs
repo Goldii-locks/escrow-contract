@@ -7940,10 +7940,10 @@ impl MilestoneEscrow {
     /// The guard block runs at the top of this function, before any ledger
     /// entry is read or written by the calculation itself:
     ///
+    /// * The storage schema must be current (`Self::ensure_migrated`).
     /// * The escrow must be initialised (`Self::require_initialized`), so the
     ///   split is anchored to a real job rather than a fresh instance.
-    /// * No other payment-streaming split may be mid-execution and the escrow
-    ///   must be neither administratively nor emergency paused.
+    /// * The escrow must be neither administratively nor emergency paused.
     /// * Both the client and the freelancer recorded on the job must sign
     ///   (`Self::require_client_and_freelancer_consent`), so a
     ///   single-signature attempt reverts before the split arithmetic runs.
@@ -7953,19 +7953,21 @@ impl MilestoneEscrow {
     /// client refund. The two values sum exactly to `total_amount`.
     ///
     /// # Errors
+    /// * `MigrationRequired` – The stored schema version is older than this
+    ///   build expects (`Self::ensure_migrated`).
     /// * `NotInitialized` – The contract has never been initialised, so there
     ///   is no job metadata to anchor the split to.
-    /// * `PaymentStreamingInProgress` – Another payment-streaming split is
-    ///   mid-execution.
     /// * `Paused` – The escrow is administratively or emergency paused.
     /// * `InvalidAmount` – `total_amount` is not positive, or checked
     ///   arithmetic overflows while calculating the split.
     /// * `InvalidRatio` – `denominator` is not positive, or `numerator` is
     ///   outside `0..=denominator`.
     ///
-    /// Authentication, preconditions and input validation all complete before
-    /// the execution lock is written, so rejected calls leave no storage entry
-    /// or event behind.
+    /// A missing client or freelancer signature is not an `Err`: the host
+    /// aborts the invocation. This function holds no execution lock, so
+    /// there is no in-progress state to report. Authentication, preconditions
+    /// and input validation all complete before the event is published, so
+    /// rejected calls leave no storage entry or event behind.
     pub fn payment_streaming_milestones(
         env: Env,
         total_amount: i128,
@@ -7978,9 +7980,8 @@ impl MilestoneEscrow {
         // the same guard used by every other mutating endpoint.
         Self::require_initialized(&env)?;
 
-        // Reject illegal source states — a split already mid-execution or a
-        // paused escrow — before any further ledger access, so a mistaken
-        // call never mutates storage.
+        // Reject a paused escrow before any further ledger access, so a
+        // mistaken call never mutates storage.
         Self::assert_not_paused(&env)?;
 
         // Authorization and precondition checks run BEFORE any ledger entry is
@@ -7993,9 +7994,6 @@ impl MilestoneEscrow {
         // rejected invocation writes no ledger entry and publishes no event.
         Self::validate_streaming_ratio(total_amount, numerator, denominator)?;
         let split = Self::split_round_nearest(total_amount, numerator, denominator)?;
-
-        // Acquire execution lock so concurrent state mutations observe the
-        // in-progress status while the successful calculation is published.
 
         env.events().publish(
             (symbol_short!("p_stream"),),

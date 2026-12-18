@@ -1,5 +1,7 @@
 #![cfg(test)]
 
+extern crate std;
+
 use soroban_sdk::{
     symbol_short,
     testutils::{Address as _, Ledger as _},
@@ -784,4 +786,251 @@ fn shared_settings_xdr_matches_milestone_escrow() {
         FundingMode::PerMilestone.to_xdr(&env),
         escrow_mode.to_xdr(&env)
     );
+}
+
+// ── Registry getters (#1143) ────────────────────────────────────────────────
+
+/// Create an escrow for `client` and return its address with the index that
+/// the `created` event reported for it.
+fn create_for_client(
+    env: &Env,
+    factory: &EscrowFactoryClient<'_>,
+    client: &Address,
+    token: &Address,
+    salt_byte: u8,
+) -> (Address, u64) {
+    let escrow = factory.create_escrow(
+        client,
+        &Address::generate(env),
+        &Address::generate(env),
+        token,
+        &604800u64,
+        &vec![env, 1_000_i128],
+        &zero_hashes(env, 1),
+        &default_settings(),
+        &BytesN::from_array(env, &[salt_byte; 32]),
+    );
+    let (_, data) = last_event(env);
+    let event = EscrowCreatedEvent::from_val(env, &data);
+    assert_eq!(event.escrow, escrow, "created event names the new escrow");
+    (escrow, event.index)
+}
+
+#[test]
+fn registry_count_is_zero_on_a_new_factory() {
+    let (env, fid, _admin, _token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    assert_eq!(factory.escrow_count(), 0);
+    assert_eq!(factory.try_escrow_at(&0), Err(Ok(Error::EscrowNotFound)));
+}
+
+#[test]
+fn registry_count_rises_by_one_per_create_escrow() {
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    for expected in 1..=4u64 {
+        create_escrow_with_salt(&env, &factory, &token, expected as u8);
+        assert_eq!(factory.escrow_count(), expected);
+    }
+}
+
+#[test]
+fn registry_escrow_at_returns_the_address_from_the_created_event() {
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+
+    let mut created = std::vec::Vec::new();
+    for salt in 1..=3u8 {
+        created.push(create_for_client(
+            &env,
+            &factory,
+            &Address::generate(&env),
+            &token,
+            salt,
+        ));
+    }
+
+    for (position, (escrow, index)) in created.iter().enumerate() {
+        assert_eq!(*index, position as u64, "indexes are consecutive from zero");
+        assert_eq!(factory.escrow_at(index), *escrow);
+    }
+}
+
+#[test]
+fn registry_escrow_at_the_count_is_escrow_not_found() {
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    create_escrow_with_salt(&env, &factory, &token, 1);
+    create_escrow_with_salt(&env, &factory, &token, 2);
+
+    let count = factory.escrow_count();
+    assert_eq!(
+        factory.try_escrow_at(&count),
+        Err(Ok(Error::EscrowNotFound))
+    );
+    assert_eq!(
+        factory.try_escrow_at(&(count + 100)),
+        Err(Ok(Error::EscrowNotFound))
+    );
+    assert_eq!(
+        factory.try_escrow_at(&u64::MAX),
+        Err(Ok(Error::EscrowNotFound))
+    );
+    // The last valid index still resolves.
+    assert!(factory.try_escrow_at(&(count - 1)).is_ok());
+}
+
+#[test]
+fn registry_reverted_create_escrow_does_not_advance_the_count() {
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let (first, first_index) =
+        create_for_client(&env, &factory, &Address::generate(&env), &token, 1);
+    assert_eq!(factory.escrow_count(), 1);
+
+    // Unlisted token.
+    assert_eq!(
+        factory.try_create_escrow(
+            &Address::generate(&env),
+            &Address::generate(&env),
+            &Address::generate(&env),
+            &Address::generate(&env),
+            &604800u64,
+            &vec![&env, 1_000_i128],
+            &zero_hashes(&env, 1),
+            &default_settings(),
+            &BytesN::from_array(&env, &[2u8; 32]),
+        ),
+        Err(Ok(Error::TokenNotAllowed))
+    );
+    // Empty milestones.
+    assert_eq!(
+        factory.try_create_escrow(
+            &Address::generate(&env),
+            &Address::generate(&env),
+            &Address::generate(&env),
+            &token,
+            &604800u64,
+            &soroban_sdk::Vec::<i128>::new(&env),
+            &zero_hashes(&env, 0),
+            &default_settings(),
+            &BytesN::from_array(&env, &[3u8; 32]),
+        ),
+        Err(Ok(Error::InvalidAmount))
+    );
+    assert_eq!(factory.escrow_count(), 1, "reverts leave the count alone");
+    assert_eq!(factory.try_escrow_at(&1), Err(Ok(Error::EscrowNotFound)));
+
+    // The next success takes the very next index: no gap was left behind.
+    let (second, second_index) =
+        create_for_client(&env, &factory, &Address::generate(&env), &token, 4);
+    assert_eq!((first_index, second_index), (0, 1));
+    assert_eq!(factory.escrow_at(&0), first);
+    assert_eq!(factory.escrow_at(&1), second);
+    assert_eq!(factory.escrow_count(), 2);
+}
+
+// ── client_escrows and MAX_CLIENT_ESCROWS (#1144) ───────────────────────────
+
+#[test]
+fn client_escrows_is_empty_for_a_client_with_no_escrows() {
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    create_escrow_with_salt(&env, &factory, &token, 1);
+    assert_eq!(factory.client_escrows(&Address::generate(&env)).len(), 0);
+}
+
+#[test]
+fn client_escrows_lists_oldest_first_and_newest_last() {
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let client = Address::generate(&env);
+
+    let a = create_for_client(&env, &factory, &client, &token, 1).0;
+    let b = create_for_client(&env, &factory, &client, &token, 2).0;
+    let c = create_for_client(&env, &factory, &client, &token, 3).0;
+
+    assert_eq!(factory.client_escrows(&client), vec![&env, a, b, c]);
+}
+
+#[test]
+fn client_escrows_keeps_only_the_newest_max_client_escrows() {
+    use crate::MAX_CLIENT_ESCROWS;
+
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let client = Address::generate(&env);
+
+    let mut all = std::vec::Vec::new();
+    for salt in 0..(MAX_CLIENT_ESCROWS as u8 + 1) {
+        all.push(create_for_client(&env, &factory, &client, &token, salt + 1));
+    }
+    assert_eq!(all.len(), MAX_CLIENT_ESCROWS + 1);
+
+    let listed = factory.client_escrows(&client);
+    assert_eq!(
+        listed.len() as usize,
+        MAX_CLIENT_ESCROWS,
+        "capped at the maximum"
+    );
+    assert!(!listed.contains(&all[0].0), "the first escrow was evicted");
+    assert_eq!(
+        listed.get(0).unwrap(),
+        all[1].0,
+        "oldest remaining is first"
+    );
+    assert_eq!(
+        listed.get(listed.len() - 1).unwrap(),
+        all[MAX_CLIENT_ESCROWS].0,
+        "newest is last"
+    );
+    // The surviving entries stay in creation order.
+    for (offset, (escrow, _)) in all[1..].iter().enumerate() {
+        assert_eq!(listed.get(offset as u32).unwrap(), *escrow);
+    }
+}
+
+#[test]
+fn client_escrows_eviction_does_not_touch_the_by_index_registry() {
+    use crate::MAX_CLIENT_ESCROWS;
+
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let client = Address::generate(&env);
+
+    let (first, first_index) = create_for_client(&env, &factory, &client, &token, 1);
+    for salt in 2..=(MAX_CLIENT_ESCROWS as u8 + 1) {
+        create_for_client(&env, &factory, &client, &token, salt);
+    }
+
+    assert!(!factory.client_escrows(&client).contains(&first));
+    assert_eq!(
+        factory.escrow_at(&first_index),
+        first,
+        "escrow_at still resolves it"
+    );
+    assert_eq!(factory.escrow_count(), MAX_CLIENT_ESCROWS as u64 + 1);
+}
+
+#[test]
+fn client_escrows_lists_are_isolated_between_clients() {
+    use crate::MAX_CLIENT_ESCROWS;
+
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let busy = Address::generate(&env);
+    let quiet = Address::generate(&env);
+
+    let quiet_escrow = create_for_client(&env, &factory, &quiet, &token, 1).0;
+    for salt in 0..(MAX_CLIENT_ESCROWS as u8 + 2) {
+        create_for_client(&env, &factory, &busy, &token, salt + 1);
+    }
+
+    assert_eq!(
+        factory.client_escrows(&quiet),
+        vec![&env, quiet_escrow.clone()]
+    );
+    let busy_list = factory.client_escrows(&busy);
+    assert_eq!(busy_list.len() as usize, MAX_CLIENT_ESCROWS);
+    assert!(!busy_list.contains(&quiet_escrow));
 }
