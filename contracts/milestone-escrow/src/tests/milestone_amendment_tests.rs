@@ -45,6 +45,10 @@ fn balance(env: &Env, tok: &Address, who: &Address) -> i128 {
     token::Client::new(env, tok).balance(who)
 }
 
+fn drain(env: &Env, tok: &Address, contract_id: &Address, amount: i128) {
+    token::Client::new(env, tok).transfer(contract_id, Address::generate(env), &amount);
+}
+
 /// Read the stored `JobMeta` (instance storage) to observe `total_amount`
 /// and `milestone_count`, which `get_job` does not surface.
 fn job_meta(env: &Env, contract_id: &Address) -> JobMeta {
@@ -372,6 +376,35 @@ fn reduce_milestone_rejects_bad_index_third_party_and_unfunded() {
         setup_unfunded_escrow(&env2, vec![&env2, 1_000_i128]);
     let res = unfunded.try_reduce_milestone(&client_addr, &freelancer_addr, &0u32, &600_i128);
     assert_eq!(res, Err(Ok(Error::NotFunded)));
+}
+
+#[test]
+fn reduce_milestone_rejects_insufficient_available_balance() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client_addr, freelancer_addr, _, _, token_addr, contract_id, escrow) =
+        setup_funded_escrow(&env, vec![&env, 1_000_i128]);
+    let client_balance = balance(&env, &token_addr, &client_addr);
+
+    drain(&env, &token_addr, &contract_id, 700);
+    assert_eq!(balance(&env, &token_addr, &contract_id), 300);
+
+    let res = escrow.try_reduce_milestone(&client_addr, &freelancer_addr, &0u32, &400_i128);
+    assert_eq!(res, Err(Ok(Error::InsufficientBalance)));
+    assert_eq!(
+        escrow
+            .get_job()
+            .milestones
+            .get(0)
+            .expect("first milestone exists")
+            .amount,
+        1_000
+    );
+    assert_eq!(job_meta(&env, &contract_id).total_amount, 1_000);
+    assert_eq!(balance(&env, &token_addr, &client_addr), client_balance);
+
+    // This setup cannot create an owed-credit case without changing the
+    // contract balance, so the drained-balance case is the coverage target.
 }
 
 // ── conservation across an amend sequence ────────────────────────────────────
