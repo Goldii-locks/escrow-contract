@@ -172,6 +172,59 @@ fn submit_evidence_rejects_milestones_that_are_not_disputed() {
 }
 
 #[test]
+fn submit_evidence_rejects_unfunded_upfront_escrow() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client_addr, _, _, _, _, _, escrow) = setup_unfunded_escrow(&env, vec![&env, 1_000_i128]);
+
+    assert_eq!(
+        escrow.try_submit_evidence(&client_addr, &0, &evidence_hash(&env, 0x06)),
+        Err(Ok(Error::NotFunded))
+    );
+    assert_eq!(
+        escrow.try_get_dispute_info(&0),
+        Err(Ok(Error::InvalidStatus))
+    );
+}
+
+#[test]
+fn submit_evidence_rejects_unfunded_per_milestone_escrow() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let admin = Address::generate(&env);
+    let client_addr = Address::generate(&env);
+    let freelancer_addr = Address::generate(&env);
+    let arbiter_addr = Address::generate(&env);
+    let token = env
+        .register_stellar_asset_contract_v2(admin.clone())
+        .address();
+    let amounts = vec![&env, 1_000_i128];
+    let escrow = MilestoneEscrowClient::new(&env, &env.register(MilestoneEscrow, ()));
+    escrow.initialize_with_funding_mode(
+        &admin,
+        &client_addr,
+        &freelancer_addr,
+        &arbiter_addr,
+        &token,
+        &604_800u64,
+        &amounts,
+        &crate::spec_hashes_for(&amounts),
+        &FundingMode::PerMilestone,
+    );
+    escrow.accept_job(&freelancer_addr);
+    escrow.accept_arbiter(&arbiter_addr);
+
+    assert_eq!(
+        escrow.try_submit_evidence(&client_addr, &0, &evidence_hash(&env, 0x07)),
+        Err(Ok(Error::NotFunded))
+    );
+    assert_eq!(
+        escrow.try_get_dispute_info(&0),
+        Err(Ok(Error::InvalidStatus))
+    );
+}
+
+#[test]
 fn submit_evidence_rejects_out_of_range_milestone() {
     let env = Env::default();
     let (client_addr, _, _, escrow) = disputed_escrow(&env);
