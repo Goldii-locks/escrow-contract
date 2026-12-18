@@ -9,8 +9,7 @@
 //!
 //! 1. `caller.require_auth()`; the caller must be the stored admin, client or
 //!    freelancer → `NotInitialized` / `Unauthorized`.
-//! 2. `EpLk` held (half-applied pause transition) → `EmergencyPauseInProgress`.
-//! 3. `Ep` not set (escrow running) → `NotPaused`.
+//! 2. `Ep` not set (escrow running) → `NotPaused`.
 //!
 //! Every rejection is asserted to leave all three storage tiers of the
 //! contract identical and to publish no `epspltref` event.
