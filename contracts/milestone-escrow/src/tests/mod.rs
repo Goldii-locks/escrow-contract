@@ -31,6 +31,7 @@ mod admin_proposal_binding_tests;
 mod admin_resume_escrow_footprint_tests;
 mod admin_role_tests;
 mod admin_set_yield_rate_tests;
+mod admin_tax_override_event_tests;
 mod admin_tax_withholding_guards_tests;
 mod admin_transfer_target_tests;
 mod approve_milestones_tests;
@@ -110,6 +111,7 @@ mod partial_auto_release_tests;
 mod pause_window_tests;
 mod payment_streaming_consent_arithmetic_tests;
 mod platform_fee_allocation_no_mutation_tests;
+mod platform_fee_charge_event_tests;
 mod platform_fee_split_no_mutation_tests;
 mod platform_fee_split_overflow_tests;
 mod propose_admin_transfer_footprint_tests;
@@ -133,6 +135,7 @@ mod split_is_terminal_tests;
 mod split_refund_net_distribution_precondition_tests;
 mod split_refund_net_distribution_tests;
 mod sweep_excess_tests;
+mod tax_event_tests;
 mod tax_settlement_paths_tests;
 mod tax_withholding_split_refund_tests;
 mod tax_withholding_tests;
@@ -147,6 +150,7 @@ mod unlock_escrow_interest_yield_event_tests;
 mod upgrade_wasm_tests;
 mod version_tests;
 mod whitelist_management_error_paths_tests;
+mod yield_rate_event_tests;
 
 #[contracttype]
 enum ReentrantTokenDataKey {
