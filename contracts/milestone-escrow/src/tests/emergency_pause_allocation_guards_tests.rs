@@ -4,8 +4,8 @@
 //! # What the endpoint used to do
 //! `emergency_pause_allocation` used to accept an arbitrary caller and to
 //! ignore the escrow's state entirely: it computed a payout split for *any*
-//! address, on a live escrow, on an uninitialized contract, and even in the
-//! middle of a half-applied pause transition.  The allocation it published is
+//! address, on a live escrow, and on an uninitialized contract.  The
+//! allocation it published is
 //! the authoritative multi-party figure a settlement would pay out against, so
 //! an unauthorized caller could have had the contract produce (and emit on the
 //! ledger) a payout plan for a frozen balance that was never paused.
@@ -13,9 +13,7 @@
 //! # Guard order now enforced
 //! 1. `caller.require_auth()`, then the caller must be the stored admin, the
 //!    job's client or the job's freelancer — `NotInitialized` / `Unauthorized`.
-//! 2. No half-applied pause transition (`EpLk` held) →
-//!    `EmergencyPauseInProgress`.
-//! 3. The escrow must actually be frozen (`Ep` set) → `NotPaused`.
+//! 2. The escrow must actually be frozen (`Ep` set) → `NotPaused`.
 //!
 //! Every guard runs before the weight vector is inspected and before any
 //! arithmetic, and each one only reads instance storage.

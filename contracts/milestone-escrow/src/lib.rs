@@ -7707,23 +7707,23 @@ impl MilestoneEscrow {
     ///
     /// # Returns
     /// * `Ok(())` – the allocation was successfully locked.
+    /// * `Err(Error::MigrationRequired)` – the contract's storage schema is
+    ///   older than this build and must be migrated first.
     /// * `Err(Error::Unauthorized)` – `admin` is neither the `FeeManager` delegate nor, if none is
     ///   set, the stored admin.
-    /// * `Err(Error::PlatformFeeAllocationInProgress)` – a platform-fee
-    ///   allocation is already locked.
-    /// * `Err(Error::EmergencyPauseInProgress)` – an emergency-pause transition
-    ///   is active.
-    /// * `Err(Error::NotInitialized)` – the contract has not been initialized.
+    /// * `Err(Error::NotInitialized)` – the contract has not been initialized, or
+    ///   no platform-fee allocation has been set yet.
+    /// * `Err(Error::InvalidStatus)` – the allocation is already locked.
     ///
     /// # Errors
+    /// * `Error::MigrationRequired` – the storage schema must be migrated first
+    ///   (via `ensure_migrated`).
     /// * `Error::Unauthorized` – `admin` is neither the `FeeManager` delegate nor, if none is set,
     ///   the stored admin.
-    /// * `Error::PlatformFeeAllocationInProgress` – lock is already set (via
-    ///   `assert_platform_fee_allocation_not_locked`).
-    /// * `Error::EmergencyPauseInProgress` – emergency pause is in progress (via
-    ///   `assert_emergency_pause_not_locked`).
-    /// * `Error::NotInitialized` – no platform-fee allocation exists (inside the
-    ///   execution lock guard).
+    /// * `Error::NotInitialized` – no admin is stored, or no platform-fee
+    ///   allocation exists (via `load_platform_fee_allocation`).
+    /// * `Error::InvalidStatus` – the allocation is already locked
+    ///   (`current.locked`); locking twice is surfaced rather than ignored.
     pub fn lock_platform_fee_allocation(env: Env, admin: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         // Perform all authorization and precondition checks before any ledger writes
@@ -12537,8 +12537,7 @@ impl MilestoneEscrow {
     ///    `Unauthorized`. The allocation describes how a frozen balance is
     ///    shared, so it is a participant-only figure; an arbitrary address may
     ///    not have the contract compute it.
-    /// 3. No pause transition may be half-applied (`EmergencyPauseInProgress`).
-    /// 4. The escrow must actually be emergency-paused (`NotPaused`) — this
+    /// 3. The escrow must actually be emergency-paused (`NotPaused`) — this
     ///    endpoint describes the split *while frozen*, so producing a figure
     ///    for a running escrow is an illegal source state.
     ///
@@ -12574,7 +12573,6 @@ impl MilestoneEscrow {
     /// * `NotInitialized`           – No job has been recorded.
     /// * `Unauthorized`             – `caller` is not the admin, client or
     ///   freelancer.
-    /// * `EmergencyPauseInProgress` – A pause transition is already running.
     /// * `NotPaused`                – The escrow is not emergency-paused.
     /// * `InvalidAmount`             – `total_amount` ≤ 0, or arithmetic overflow.
     /// * `InvalidAllocationWeights`  – `weights` empty, over the cap, negative,
@@ -12712,11 +12710,11 @@ impl MilestoneEscrow {
     /// * `admin` – Must hold the `Resolver` role (root admin by default).
     ///
     /// # Errors
+    /// * `MigrationRequired` – The storage schema must be migrated first.
     /// * `NotInitialized` – Contract has not been initialised.
     /// * `Unauthorized`   – `admin` is neither the `Resolver` delegate nor, if none is set, the
     ///   stored admin.
     /// * `InvalidStatus`  – The multisig workflow is already locked.
-    /// * `EmergencyPauseInProgress` – An emergency pause lock is currently active.
     pub fn multisig_lock(env: Env, admin: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         // Authorization check at top - require auth and admin role first

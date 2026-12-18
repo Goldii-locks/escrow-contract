@@ -3,8 +3,7 @@
 //! precondition guards (issue #349).
 //!
 //! The endpoint must reject an uninitialised contract with `NotInitialized`,
-//! a non-admin caller with `Unauthorized`, and a mid-flight pause/resume
-//! transition with `EmergencyPauseInProgress`, all before any ledger entry
+//! and a non-admin caller with `Unauthorized`, both before any ledger entry
 //! is written.  Calling pause on an already-paused escrow must be rejected
 //! with `AlreadyPaused` so an operator cannot mistake a redundant call for
 //! having taken fresh action.  A first pause must set `DataKey::Paused = true`,
