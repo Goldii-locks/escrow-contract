@@ -174,6 +174,17 @@ topic.
 | `accept_arbiter` | arbiter | not already accepted by the arbiter | n/a | sets arbiter acceptance | none | `acceptarb` |
 | `withdraw_unaccepted` | client | `ensure_not_paused`; funded; not accepted by both; `ACCEPTANCE_WINDOW_SECONDS` (7 days) passed since funding | every milestone except `Released`, `Refunded` | `Refunded` | → client, sum of remaining | `unaccref` |
 
+### Party changes
+
+Both need the client's and the freelancer's signatures. Neither checks
+acceptance or funding, so they work before and after either; the recorded
+acceptance flags are left as they are.
+
+| Entry point | Signer(s) | Guards | Source status | Target status | Token movement | Event |
+|---|---|---|---|---|---|---|
+| `replace_arbiter` | client and freelancer | `ensure_migrated`; `ensure_not_paused`; valid address; new arbiter is not the client, the freelancer or the current arbiter; no milestone `Disputed` | any, but no milestone may be `Disputed` | unchanged; `JobMeta.arbiter` replaced | none | `arbchg` |
+| `rotate_freelancer` | client and current freelancer | valid address; not the current freelancer; not the client, the arbiter or the admin | any | unchanged; `JobMeta.freelancer` replaced, and later payouts go to the new address; `Owed` credits stay withdrawable by the old one | none | `freerot` |
+
 ### Milestone workflow
 
 | Entry point | Signer(s) | Guards | Source status | Target status | Token movement | Event |
