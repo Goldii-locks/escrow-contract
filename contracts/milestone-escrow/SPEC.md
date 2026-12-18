@@ -197,6 +197,17 @@ acceptance flags are left as they are.
 | `withdraw` | recipient | owed balance > 0 | n/a | n/a | contract → caller, owed balance | `withdraw` |
 | `withdraw_to` | recipient | owed balance > 0; `recipient` not zero or the contract | n/a | n/a | contract → `recipient`, caller's owed balance | `withdraw` |
 
+### Milestone amendments
+
+Each needs both the client's and the freelancer's signatures (both addresses
+must match the job), and keeps `total_amount == Σ milestone.amounts`.
+
+| Entry point | Signer(s) | Guards | Source status | Target status | Token movement | Event |
+|---|---|---|---|---|---|---|
+| `add_milestone` | client and freelancer | `ensure_not_paused`; job funded; `amount > 0`; fewer than `MAX_MILESTONES` milestones; new total fits `i128` | n/a (appends) | new milestone `Pending`, funded | client → contract, `amount` | `ms_add` |
+| `reduce_milestone` | client and freelancer | `ensure_not_paused`; job funded; valid index; `0 < new_amount <` current amount; available balance covers the refund | `Pending` | unchanged; amount lowered | contract → client (or credited to `Owed`), the difference | `ms_reduce` |
+| `increase_milestone` | client and freelancer | `ensure_migrated`; `ensure_not_paused`; valid index; milestone funded, or unfunded under `PerMilestone` funding; `new_amount >` current amount; new total fits `i128` | `Pending` | unchanged; amount raised | funded milestone: client → contract, the difference (received amount checked); unfunded: none, `fund_milestone` collects it later | `ms_incr` |
+
 ### Disputes
 
 | Entry point | Signer(s) | Guards | Source status | Target status | Token movement | Event |
