@@ -15,8 +15,8 @@ use soroban_sdk::{
 };
 
 /// Factory error codes start at 1001 so a bare `Error(Contract, #)` identifies
-/// the contract it came from (#1082). `milestone-escrow` uses 1-43; without a
-/// separate range, code 1 meant "not initialised" from the factory and
+/// the contract it came from (#1082). `milestone-escrow` keeps its codes below
+/// 1000; without a separate range, code 1 meant "not initialised" from the factory and
 /// "already initialised" from the escrow, and clients that map the number
 /// without knowing which contract failed showed the opposite message.
 pub const ERROR_CODE_BASE: u32 = 1000;
