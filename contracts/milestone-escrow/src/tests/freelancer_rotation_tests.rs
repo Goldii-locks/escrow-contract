@@ -105,3 +105,32 @@ fn rotation_rejects_existing_party_addresses() {
         Err(Ok(Error::InvalidParties))
     );
 }
+
+#[test]
+fn rotation_rejects_current_freelancer_without_event() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (_, freelancer, _, _, _, _, escrow) = setup_funded_escrow(&env, vec![&env, 1_000_i128]);
+
+    assert_eq!(
+        escrow.try_rotate_freelancer(&freelancer),
+        Err(Ok(Error::InvalidAddress))
+    );
+    assert_eq!(escrow.get_job().freelancer, freelancer);
+    assert!(crate::all_event_tuples(&env).is_empty());
+}
+
+#[test]
+fn rotation_rejects_contract_address_without_event() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (_, freelancer, _, _, _, contract_id, escrow) =
+        setup_funded_escrow(&env, vec![&env, 1_000_i128]);
+
+    assert_eq!(
+        escrow.try_rotate_freelancer(&contract_id),
+        Err(Ok(Error::InvalidAddress))
+    );
+    assert_eq!(escrow.get_job().freelancer, freelancer);
+    assert!(crate::all_event_tuples(&env).is_empty());
+}

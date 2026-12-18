@@ -4796,7 +4796,7 @@ impl MilestoneEscrow {
     pub fn rotate_freelancer(env: Env, new_freelancer: Address) -> Result<(), Error> {
         let mut meta = Self::require_client_and_freelancer_consent(&env)?;
         Self::validate_address(&env, &new_freelancer)?;
-        if new_freelancer == meta.freelancer || new_freelancer == env.current_contract_address() {
+        if new_freelancer == meta.freelancer {
             return Err(Error::InvalidAddress);
         }
 
