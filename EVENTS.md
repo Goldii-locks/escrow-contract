@@ -211,7 +211,9 @@ party addresses moved from the data into topics 1 to 3, and `total_amount`,
 added. Consumers that decoded `client`, `freelancer` or `arbiter` from the data
 must read them from the topics instead. `wasm_hash` lets an indexer tell which
 escrow build an address runs without calling the factory, which matters because
-`set_wasm_hash` changes the hash for later escrows.
+a hash proposed with `propose_wasm_hash` applies to escrows created once
+`WASM_HASH_DELAY` has passed, so escrows from the same factory can run different
+builds.
 
 The `index` field (#934) was added before the first mainnet deploy: consumers
 that decode the event structurally should ignore unknown fields, and new
