@@ -7,9 +7,9 @@
 //! `withdraw`, which only succeeds once the account can receive again.
 
 use crate::test::{decision_hash, dispute_reason_hash};
-use crate::{DataKey, Error, MilestoneEscrow, MilestoneEscrowClient};
+use crate::{DataKey, Error, MilestoneEscrow, MilestoneEscrowClient, WithdrawnEvent};
 use soroban_sdk::testutils::{Address as _, IssuerFlags};
-use soroban_sdk::{token, vec, Address, Env};
+use soroban_sdk::{symbol_short, token, vec, Address, Env, Symbol, TryIntoVal};
 
 fn setup_revocable_escrow(
     env: &Env,
@@ -248,4 +248,98 @@ fn test_payout_is_credited_while_the_escrow_holds_more_than_it() {
     client.withdraw(&freelancer_addr);
     assert_eq!(token_client.balance(&freelancer_addr), 1_000);
     assert_eq!(token_client.balance(&contract_id), 500);
+}
+
+#[test]
+fn test_withdraw_to_rejects_zero_address_recipient() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (client_addr, freelancer_addr, token_admin, token_client, client, contract_id) =
+        setup_revocable_escrow(&env);
+
+    client.mark_delivered(&freelancer_addr, &0u32);
+    token_admin.set_authorized(&freelancer_addr, &false);
+    client.approve_milestone(&client_addr, &0u32);
+
+    for zero in [
+        "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+        "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4",
+    ] {
+        assert_eq!(
+            client.try_withdraw_to(&freelancer_addr, &Address::from_str(&env, zero)),
+            Err(Ok(Error::InvalidAddress))
+        );
+    }
+    // The credit is untouched.
+    assert_eq!(token_client.balance(&contract_id), 1_000);
+}
+
+#[test]
+fn test_withdraw_to_requires_caller_authorization() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (client_addr, freelancer_addr, token_admin, token_client, client, contract_id) =
+        setup_revocable_escrow(&env);
+    let new_addr = Address::generate(&env);
+
+    client.mark_delivered(&freelancer_addr, &0u32);
+    token_admin.set_authorized(&freelancer_addr, &false);
+    client.approve_milestone(&client_addr, &0u32);
+
+    // Drop the blanket mock: nobody has signed the next call.
+    env.set_auths(&[]);
+    assert!(client.try_withdraw_to(&freelancer_addr, &new_addr).is_err());
+
+    assert_eq!(token_client.balance(&new_addr), 0);
+    assert_eq!(token_client.balance(&contract_id), 1_000);
+    env.as_contract(&contract_id, || {
+        assert_eq!(
+            env.storage()
+                .persistent()
+                .get::<_, i128>(&DataKey::Owed(freelancer_addr.clone())),
+            Some(1_000)
+        );
+    });
+}
+
+#[test]
+fn test_withdraw_to_publishes_withdraw_event() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (client_addr, freelancer_addr, token_admin, token_client, client, contract_id) =
+        setup_revocable_escrow(&env);
+    let new_addr = Address::generate(&env);
+
+    client.mark_delivered(&freelancer_addr, &0u32);
+    token_admin.set_authorized(&freelancer_addr, &false);
+    client.approve_milestone(&client_addr, &0u32);
+
+    client.withdraw_to(&freelancer_addr, &new_addr);
+
+    let events = crate::all_event_tuples(&env);
+    let (event_contract, topics, data) = events.last().expect("event was emitted").clone();
+    assert_eq!(event_contract, contract_id);
+
+    // Topics: event name, caller, counterparty.
+    assert_eq!(topics.len(), 3);
+    let name: Symbol = topics.get(0).unwrap().try_into_val(&env).unwrap();
+    let caller: Address = topics.get(1).unwrap().try_into_val(&env).unwrap();
+    let counterparty: Address = topics.get(2).unwrap().try_into_val(&env).unwrap();
+    assert_eq!(name, symbol_short!("withdraw"));
+    assert_eq!(caller, freelancer_addr);
+    assert_eq!(counterparty, client_addr);
+
+    // Body: recipient, token and amount.
+    let body: WithdrawnEvent = data.try_into_val(&env).unwrap();
+    assert_eq!(
+        body,
+        WithdrawnEvent {
+            recipient: new_addr,
+            token: token_client.address.clone(),
+            amount: 1_000,
+        }
+    );
 }
