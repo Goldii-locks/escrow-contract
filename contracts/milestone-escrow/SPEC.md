@@ -181,6 +181,7 @@ topic.
 | `extend_milestone_deadline` | client | `assert_not_paused`; `extra_seconds > 0` | `Delivered`, `PartiallyReleased` | unchanged | none | `extend` |
 | `approve_partial` | client | `ensure_not_paused`; funded; `0 < amount <= remaining` | `Delivered`, `PartiallyReleased` | `PartiallyReleased`, or `Released` when fully paid | → freelancer, `amount` | `approve` |
 | `approve_milestone` | client | `ensure_not_paused`; funded | `Delivered` | `Released` | → freelancer, remaining | `approve` |
+| `approve_milestones` | client | `ensure_not_paused`; valid `client` address; funded; 1 to `MAX_BATCH_APPROVALS` (10) distinct, in-range indices (`InvalidMilestone`); every listed milestone funded, in a source status, with remaining > 0 (`InvalidAmount`); all-or-nothing | `Delivered`, `PartiallyReleased` | `Released` | → freelancer, summed remaining of all listed milestones in one transfer | `approve` (one per milestone, in the given order) |
 | `claim_auto_release` | freelancer | `ensure_not_paused`; auto-release deadline passed | `Delivered` | `Released` | → freelancer, remaining | `claim` |
 | `withdraw` | recipient | owed balance > 0 | n/a | n/a | contract → caller, owed balance | `withdraw` |
 | `withdraw_to` | recipient | owed balance > 0; `recipient` not zero or the contract | n/a | n/a | contract → `recipient`, caller's owed balance | `withdraw` |
@@ -279,6 +280,7 @@ overwritten, so the original approver must opt in again. `cxlappr` carries
 | `unlock_escrow_interest_yield` | admin | yield state locked | unlocks yield state | `yldunlock` |
 | `admin_set_yield_rate` | admin | `assert_not_paused`; not emergency paused; `rate_bps <= 10_000` | stores yield rate | `yldrate` |
 | `admin_accrue_yield` | admin | valid milestone; positive amount | adds to `YieldAccrued` | `yldacc` |
+| `sweep_excess` | client or admin | `ensure_migrated`; `ensure_not_paused`; caller is the client or admin (`Unauthorized`); excess > 0 (`NothingToSweep`). Excess is the whole balance for any other token; for the escrow token it is the balance minus outstanding obligations (unreleased remainder of every funded non-terminal milestone, accrued yield and owed `withdraw` credits), and a balance below those obligations fails with `InsufficientBalance` | contract → client, the excess | `sweep` |
 | `upgrade` | admin | `Upgrader` role only; runs even while paused/cancel-locked (#973) | replaces contract code; bumps version | `upgrade` |
 
 ### Calculation endpoints
