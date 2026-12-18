@@ -269,9 +269,14 @@ overwritten, so the original approver must opt in again. `cxlappr` carries
 | `propose_admin_transfer` | admin | no pending admin transfer | stores pending transfer | `adminprp` |
 | `execute_admin_transfer` | anyone | pending transfer; its proposal reached the multisig threshold | replaces admin; clears pending transfer | `adminexc` |
 | `cancel_admin_transfer_proposal` | admin | pending transfer | clears pending transfer | `admincxl` |
+| `set_admin_role` | admin | valid `new_address` | assigns the `AdminRole` (`Upgrader`, `Operator`, `FeeManager`, `Resolver`) to `new_address`; passing the admin's own address clears the delegate so the admin holds the role again | `rolechg` |
 | `multisig_approval_init` | admin | not already initialised; valid signer set and threshold | stores signer set and threshold | `msiginit` |
 | `multisig_approve` | registered signer | signer registered | sets the signer's bit for the proposal | `msigappr` |
+| `propose_multisig_config` | admin | multisig initialised; valid new signer set and threshold; no pending config change | stores pending signer set and threshold; opens a proposal and returns its id | `msigcfgp` |
+| `execute_multisig_config` | anyone | pending config change; its proposal reached the current multisig threshold | replaces signer set and threshold; clears pending change; resets approvals on a pending admin transfer | `msigcfg` |
+| `cancel_multisig_config_proposal` | admin | pending config change | clears pending change; marks its proposal cancelled | `msigcfgx` |
 | `set_platform_fee_allocation` | admin | allocation not locked; valid shares | stores allocation | `pf_set` |
+| `set_tax_recipient` | `FeeManager` role holder (the admin while unassigned) | valid recipient address | stores tax recipient | `taxrcpt` |
 | `lock_platform_fee_allocation` | admin | allocation initialised | locks allocation | `pf_lock` |
 | `pf_alloc_admin_override` | admin | allocation locked; valid shares | stores allocation, unlocked | `pf_ovr` |
 | `set_escrow_interest_yield` | admin | yield state not locked; shares sum to 10 000 | stores yield shares | `yldset` |
