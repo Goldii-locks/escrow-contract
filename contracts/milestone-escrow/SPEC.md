@@ -354,3 +354,14 @@ These neither change state nor publish events: `get_job`, `get_reputation`,
 `get_dispute_timeout` (#971). `get_acceptance` returns
 `(freelancer, arbiter)`; `get_acceptance_deadline` is `None` until funding
 writes `FundedAt`.
+
+Single-value getters, also read-only:
+
+- `get_arbiter_fee_bps() -> u32`: arbiter fee in basis points; `0` when none was set. No errors.
+- `get_funding_mode() -> Result<FundingMode, Error>`: `Upfront` when no mode is stored. `NotInitialized`.
+- `get_milestone(index) -> Result<Milestone, Error>`: one milestone, with `funded` computed for it. `NotInitialized`, `InvalidMilestone`.
+- `get_milestone_spec_hash(index) -> Result<BytesN<32>, Error>`: the milestone's committed description hash. `NotInitialized`, `InvalidMilestone`.
+- `get_revision_count(milestone_index) -> Result<u32, Error>`: revisions requested so far; `0` when none. `NotInitialized`, `InvalidMilestone`.
+- `get_admin_role(role) -> Result<Address, Error>`: the role's assignee, or the root admin when unassigned. `NotInitialized`.
+- `get_tax_recipient() -> Option<Address>`: `None` when no tax recipient is configured. No errors.
+- `schema_version() -> u32`: storage layout version; `1` on deployments that predate the marker. No errors.
