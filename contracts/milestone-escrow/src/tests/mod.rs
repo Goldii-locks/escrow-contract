@@ -73,6 +73,7 @@ mod get_pending_admin_transfer_read_count_tests;
 mod get_pending_admin_transfer_tests;
 mod get_platform_fee_allocation_not_initialized_tests;
 mod get_platform_fee_allocation_tests;
+mod get_tax_recipient_tests;
 mod get_whitelisted_tokens_footprint_tests;
 mod get_yield_info_no_mutation_tests;
 mod golden_snapshot_tests;
