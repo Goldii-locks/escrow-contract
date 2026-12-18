@@ -21,6 +21,20 @@ mod escrow {
     soroban_sdk::contractimport!(file = "../../target/wasm32v1-none/release/milestone_escrow.wasm");
 }
 
+mod not_a_token {
+    use soroban_sdk::{contract, contractimpl, Env};
+
+    #[contract]
+    pub struct NotAToken;
+
+    #[contractimpl]
+    impl NotAToken {
+        pub fn ping(_env: Env) -> u32 {
+            7
+        }
+    }
+}
+
 fn zero_hashes(env: &Env, n: u32) -> soroban_sdk::Vec<BytesN<32>> {
     let mut v = soroban_sdk::Vec::new(env);
     for _ in 0..n {
@@ -179,6 +193,56 @@ fn allow_token_emits_tokenallow_event_with_token_payload() {
     factory.allow_token(&admin, &new_token);
     assert_eq!(env.events().all().events().len(), 0);
     assert_eq!(factory.get_allowed_tokens().len(), 2);
+}
+
+/// #1145: `allow_token` refuses an account address with `InvalidToken` and
+/// leaves the allow-list unchanged (#1084).
+#[test]
+fn allow_token_rejects_an_account_address() {
+    let (env, fid, admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let account = Address::generate(&env);
+
+    assert_eq!(
+        factory.try_allow_token(&admin, &account),
+        Err(Ok(Error::InvalidToken))
+    );
+    let tokens = factory.get_allowed_tokens();
+    assert_eq!(tokens.len(), 1);
+    assert!(tokens.contains(&token));
+    assert!(!tokens.contains(&account));
+}
+
+/// #1145: `allow_token` refuses a contract without a `decimals` function with
+/// `InvalidToken` and leaves the allow-list unchanged (#1084).
+#[test]
+fn allow_token_rejects_a_contract_without_decimals() {
+    let (env, fid, admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let not_token = env.register(not_a_token::NotAToken, ());
+
+    assert_eq!(
+        factory.try_allow_token(&admin, &not_token),
+        Err(Ok(Error::InvalidToken))
+    );
+    let tokens = factory.get_allowed_tokens();
+    assert_eq!(tokens.len(), 1);
+    assert!(tokens.contains(&token));
+    assert!(!tokens.contains(&not_token));
+}
+
+/// #1145: a real token still succeeds and is added to the allow-list.
+#[test]
+fn allow_token_accepts_a_real_token() {
+    let (env, fid, admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let real_token = mint_token(&env, &admin, 1);
+
+    factory.allow_token(&admin, &real_token);
+    let tokens = factory.get_allowed_tokens();
+    assert_eq!(tokens.len(), 2);
+    assert!(tokens.contains(&token));
+    assert!(tokens.contains(&real_token));
 }
 
 #[test]
