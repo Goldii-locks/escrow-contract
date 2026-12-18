@@ -56,6 +56,7 @@ mod emergency_pause_admin_override_tests;
 mod emergency_pause_allocation_guards_tests;
 mod emergency_pause_split_refund_tests;
 mod emergency_pause_test;
+mod error_variant_usage_tests;
 mod event_docs_sync_tests;
 mod event_topic_tests;
 mod execute_admin_transfer_tests;
