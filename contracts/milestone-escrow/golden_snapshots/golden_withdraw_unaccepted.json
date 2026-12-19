@@ -164,7 +164,7 @@
     ]
   ],
   "ledger": {
-    "protocol_version": 28,
+    "protocol_version": 30,
     "sequence_number": 0,
     "timestamp": 604800,
     "network_id": "0000000000000000000000000000000000000000000000000000000000000000",
