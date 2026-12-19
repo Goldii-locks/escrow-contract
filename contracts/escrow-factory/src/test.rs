@@ -656,6 +656,61 @@ fn allow_token_rejects_tokens_past_the_cap() {
     );
 }
 
+/// A contract with no `decimals` function, standing in for a mistyped
+/// contract id (#1145).
+#[soroban_sdk::contract]
+pub struct NotAToken;
+
+#[soroban_sdk::contractimpl]
+impl NotAToken {
+    pub fn ping(_env: Env) -> u32 {
+        1
+    }
+}
+
+/// #1145: `allow_token` probes `decimals()` and refuses addresses that are not
+/// tokens with `InvalidToken`, leaving the allow-list unchanged.
+#[test]
+fn allow_token_rejects_an_account_address_with_invalid_token() {
+    let (env, fid, admin, _token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let before = factory.get_allowed_tokens();
+
+    let account = Address::from_str(
+        &env,
+        "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+    );
+    assert_eq!(
+        factory.try_allow_token(&admin, &account),
+        Err(Ok(Error::InvalidToken))
+    );
+    assert_eq!(factory.get_allowed_tokens(), before);
+}
+
+#[test]
+fn allow_token_rejects_a_contract_without_decimals_with_invalid_token() {
+    let (env, fid, admin, _token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let before = factory.get_allowed_tokens();
+
+    let not_a_token = env.register(NotAToken, ());
+    assert_eq!(
+        factory.try_allow_token(&admin, &not_a_token),
+        Err(Ok(Error::InvalidToken))
+    );
+    assert_eq!(factory.get_allowed_tokens(), before);
+}
+
+#[test]
+fn allow_token_accepts_a_real_token() {
+    let (env, fid, admin, _token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+
+    let real = mint_token(&env, &admin, 1);
+    assert_eq!(factory.try_allow_token(&admin, &real), Ok(Ok(())));
+    assert!(factory.get_allowed_tokens().contains(&real));
+}
+
 #[test]
 fn pause_blocks_new_escrows_but_not_existing_ones() {
     let (env, fid, admin, _default_tok, _wasm_hash) = setup();
