@@ -462,6 +462,22 @@ Each creation writes one registry entry and extends its TTL; the `created`
 event carries the escrow's index, so an indexer that sees a gap between
 consecutive events knows a creation reverted mid-transaction.
 
+### Factory reads
+
+Read-only getters for frontends and deploy scripts. None needs a signature.
+
+- `get_admin() -> Address` — the platform admin, which is also the admin of
+  every escrow the factory deploys. `NotInitialized` (1001) if the constructor
+  has not run.
+- `get_wasm_hash() -> BytesN<32>` — the escrow WASM hash stored as active.
+  A proposal from `propose_wasm_hash` is promoted to active by the first
+  `create_escrow` after `WASM_HASH_DELAY` has passed, so until then this still
+  returns the previous hash; `get_pending_wasm_hash` shows the proposal.
+  `NotInitialized` (1001) if the constructor has not run.
+- `get_allowed_tokens() -> Vec<Address>` — the token contracts new escrows may
+  use, as managed by `allow_token` and `disallow_token`. `NotInitialized`
+  (1001) if the constructor has not run.
+
 ### Factory error codes
 
 The factory's error codes start at 1001 (#1082), while the escrow's stay in
