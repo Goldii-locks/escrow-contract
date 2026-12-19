@@ -296,7 +296,7 @@ overwritten, so the original approver must opt in again. `cxlappr` carries
 | `cancel_admin_transfer_proposal` | admin | pending transfer | clears pending transfer | `admincxl` |
 | `set_admin_role` | admin | valid `new_address` | assigns the `AdminRole` (`Upgrader`, `Operator`, `FeeManager`, `Resolver`) to `new_address`; passing the admin's own address clears the delegate so the admin holds the role again | `rolechg` |
 | `multisig_approval_init` | admin | not already initialised; valid signer set and threshold | stores signer set and threshold | `msiginit` |
-| `multisig_approve` | registered signer | signer registered | sets the signer's bit for the proposal | `msigappr` |
+| `multisig_approve` | registered signer | signer registered; proposal exists; proposal `Pending` | sets the signer's bit for the proposal (idempotent per signer) | `msigappr` |
 | `propose_multisig_config` | admin | multisig initialised; valid new signer set and threshold; no pending config change | stores pending signer set and threshold; opens a proposal and returns its id | `msigcfgp` |
 | `execute_multisig_config` | anyone | pending config change; its proposal reached the current multisig threshold | replaces signer set and threshold; clears pending change; resets approvals on a pending admin transfer | `msigcfg` |
 | `cancel_multisig_config_proposal` | admin | pending config change | clears pending change; marks its proposal cancelled | `msigcfgx` |
@@ -311,7 +311,10 @@ overwritten, so the original approver must opt in again. `cxlappr` carries
 | `admin_set_yield_rate` | admin | `assert_not_paused`; not emergency paused; `rate_bps <= 10_000` | stores yield rate | `yldrate` |
 | `admin_accrue_yield` | admin | valid milestone; positive amount | adds to `YieldAccrued` | `yldacc` |
 | `sweep_excess` | client or admin | `ensure_migrated`; `ensure_not_paused`; caller is the client or admin (`Unauthorized`); excess > 0 (`NothingToSweep`). Excess is the whole balance for any other token; for the escrow token it is the balance minus outstanding obligations (unreleased remainder of every funded non-terminal milestone, accrued yield and owed `withdraw` credits), and a balance below those obligations fails with `InsufficientBalance` | contract → client, the excess | `sweep` |
-| `upgrade` | admin | `Upgrader` role only; runs even while paused/cancel-locked (#973) | replaces contract code; bumps version | `upgrade` |
+| `upgrade` | `Upgrader` delegate or admin | `Upgrader` role only; runs even while paused/cancel-locked (#973) | installs new contract code and increments the stored version counter | `upgrade` |
+| `migrate` | `Upgrader` delegate or admin | `Upgrader` role only; `ensure_not_migrated` (`AlreadyMigrated` when storage is already at `SCHEMA_VERSION`) | rewrites stored entries stepwise (v1→2→3→4→5→6 as needed) and records `SCHEMA_VERSION` | `migrate` |
+
+Upgrade procedure: call `upgrade` to install the new WASM, then call `migrate` before any other state-changing entry point. Once the installed code's `SCHEMA_VERSION` is ahead of stored storage, state-changing calls fail with `MigrationRequired` until `migrate` completes.
 
 ### Calculation endpoints
 
