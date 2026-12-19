@@ -43,7 +43,6 @@ stateDiagram-v2
     Delivered --> PartiallyReleased: approve_partial
     PartiallyReleased --> PartiallyReleased: approve_partial
     PartiallyReleased --> Released: approve_partial (rest)
-    Pending --> Disputed: raise_dispute
     Delivered --> Disputed: raise_dispute
     PartiallyReleased --> Disputed: raise_dispute
     Disputed --> Released: resolve_dispute (release), split with no client share
@@ -193,6 +192,7 @@ acceptance flags are left as they are.
 | `extend_milestone_deadline` | client | `assert_not_paused`; `extra_seconds > 0` | `Delivered`, `PartiallyReleased` | unchanged | none | `extend` |
 | `approve_partial` | client | `ensure_not_paused`; funded; `0 < amount <= remaining` | `Delivered`, `PartiallyReleased` | `PartiallyReleased`, or `Released` when fully paid | → freelancer, `amount` | `approve` |
 | `approve_milestone` | client | `ensure_not_paused`; funded | `Delivered` | `Released` | → freelancer, remaining | `approve` |
+| `approve_milestones` | client | `ensure_not_paused`; valid `client` address; funded; 1 to `MAX_BATCH_APPROVALS` (10) distinct, in-range indices (`InvalidMilestone`); every listed milestone funded, in a source status, with remaining > 0 (`InvalidAmount`); all-or-nothing | `Delivered`, `PartiallyReleased` | `Released` | → freelancer, summed remaining of all listed milestones in one transfer | `approve` (one per milestone, in the given order) |
 | `claim_auto_release` | freelancer | `ensure_not_paused`; auto-release deadline passed | `Delivered` | `Released` | → freelancer, remaining | `claim` |
 | `withdraw` | recipient | owed balance > 0 | n/a | n/a | contract → caller, owed balance | `withdraw` |
 | `withdraw_to` | recipient | owed balance > 0; `recipient` not zero or the contract | n/a | n/a | contract → `recipient`, caller's owed balance | `withdraw` |
@@ -212,7 +212,7 @@ must match the job), and keeps `total_amount == Σ milestone.amounts`.
 
 | Entry point | Signer(s) | Guards | Source status | Target status | Token movement | Event |
 |---|---|---|---|---|---|---|
-| `raise_dispute` | client or freelancer | `ensure_not_paused`; funded; no dispute lock held; accepted by both; a `Delivered` milestone's auto-release deadline has not passed (`ReviewWindowClosed`) | `Pending`, `Delivered`, `PartiallyReleased` | `Disputed` | none | `dispute` |
+| `raise_dispute` | client or freelancer | `ensure_not_paused`; funded; accepted by both; milestone amount > 0 (`InvalidAmount`); a `Delivered` milestone's auto-release deadline has not passed (`ReviewWindowClosed`) | `Delivered`, `PartiallyReleased` | `Disputed` | none | `dispute` |
 | `submit_evidence` | client or freelancer | `ensure_not_paused`; funded; milestone `Disputed`; fewer than `MAX_DISPUTE_EVIDENCE_ENTRIES` hashes recorded | `Disputed` | `Disputed` | none | `evidence` |
 | `resolve_dispute` | arbiter | `ensure_not_paused`; funded; accepted by both | `Disputed` | `Released` (release) or `Refunded` (refund) | → freelancer or → client, remaining capped at available balance | `resolve` |
 | `apply_dispute_arbitration_split` | arbiter | `ensure_not_paused`; funded; accepted by both | `Disputed` | `Refunded`, `Split` or `Released` depending on the shares | → client and → freelancer by `client_refund_bps`, capped at available balance | `resolve`, `arbsplit` |
@@ -307,6 +307,7 @@ overwritten, so the original approver must opt in again. `cxlappr` carries
 | `unlock_escrow_interest_yield` | admin | yield state locked | unlocks yield state | `yldunlock` |
 | `admin_set_yield_rate` | admin | `assert_not_paused`; not emergency paused; `rate_bps <= 10_000` | stores yield rate | `yldrate` |
 | `admin_accrue_yield` | admin | valid milestone; positive amount | adds to `YieldAccrued` | `yldacc` |
+| `sweep_excess` | client or admin | `ensure_migrated`; `ensure_not_paused`; caller is the client or admin (`Unauthorized`); excess > 0 (`NothingToSweep`). Excess is the whole balance for any other token; for the escrow token it is the balance minus outstanding obligations (unreleased remainder of every funded non-terminal milestone, accrued yield and owed `withdraw` credits), and a balance below those obligations fails with `InsufficientBalance` | contract → client, the excess | `sweep` |
 | `upgrade` | admin | `Upgrader` role only; runs even while paused/cancel-locked (#973) | replaces contract code; bumps version | `upgrade` |
 
 ### Calculation endpoints
@@ -382,3 +383,14 @@ These neither change state nor publish events: `get_job`, `get_reputation`,
 `get_dispute_timeout` (#971). `get_acceptance` returns
 `(freelancer, arbiter)`; `get_acceptance_deadline` is `None` until funding
 writes `FundedAt`.
+
+Single-value getters, also read-only:
+
+- `get_arbiter_fee_bps() -> u32`: arbiter fee in basis points; `0` when none was set. No errors.
+- `get_funding_mode() -> Result<FundingMode, Error>`: `Upfront` when no mode is stored. `NotInitialized`.
+- `get_milestone(index) -> Result<Milestone, Error>`: one milestone, with `funded` computed for it. `NotInitialized`, `InvalidMilestone`.
+- `get_milestone_spec_hash(index) -> Result<BytesN<32>, Error>`: the milestone's committed description hash. `NotInitialized`, `InvalidMilestone`.
+- `get_revision_count(milestone_index) -> Result<u32, Error>`: revisions requested so far; `0` when none. `NotInitialized`, `InvalidMilestone`.
+- `get_admin_role(role) -> Result<Address, Error>`: the role's assignee, or the root admin when unassigned. `NotInitialized`.
+- `get_tax_recipient() -> Option<Address>`: `None` when no tax recipient is configured. No errors.
+- `schema_version() -> u32`: storage layout version; `1` on deployments that predate the marker. No errors.
