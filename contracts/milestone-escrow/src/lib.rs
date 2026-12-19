@@ -10425,6 +10425,7 @@ impl MilestoneEscrow {
     /// * `milestone_index` – Target milestone.
     ///
     /// # Errors
+    /// * `MigrationRequired` – The storage schema must be migrated first.
     /// * `NotInitialized`  – Contract has not been initialised.
     /// * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
     ///   stored admin.
