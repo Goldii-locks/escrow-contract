@@ -174,6 +174,17 @@ topic.
 | `accept_arbiter` | arbiter | not already accepted by the arbiter | n/a | sets arbiter acceptance | none | `acceptarb` |
 | `withdraw_unaccepted` | client | `ensure_not_paused`; funded; not accepted by both; `ACCEPTANCE_WINDOW_SECONDS` (7 days) passed since funding | every milestone except `Released`, `Refunded` | `Refunded` | → client, sum of remaining | `unaccref` |
 
+### Party changes
+
+Both need the client's and the freelancer's signatures. Neither checks
+acceptance or funding, so they work before and after either; the recorded
+acceptance flags are left as they are.
+
+| Entry point | Signer(s) | Guards | Source status | Target status | Token movement | Event |
+|---|---|---|---|---|---|---|
+| `replace_arbiter` | client and freelancer | `ensure_migrated`; `ensure_not_paused`; valid address; new arbiter is not the client, the freelancer or the current arbiter; no milestone `Disputed` | any, but no milestone may be `Disputed` | unchanged; `JobMeta.arbiter` replaced | none | `arbchg` |
+| `rotate_freelancer` | client and current freelancer | valid address; not the current freelancer; not the client, the arbiter or the admin | any | unchanged; `JobMeta.freelancer` replaced, and later payouts go to the new address; `Owed` credits stay withdrawable by the old one | none | `freerot` |
+
 ### Milestone workflow
 
 | Entry point | Signer(s) | Guards | Source status | Target status | Token movement | Event |
@@ -185,6 +196,17 @@ topic.
 | `claim_auto_release` | freelancer | `ensure_not_paused`; auto-release deadline passed | `Delivered` | `Released` | → freelancer, remaining | `claim` |
 | `withdraw` | recipient | owed balance > 0 | n/a | n/a | contract → caller, owed balance | `withdraw` |
 | `withdraw_to` | recipient | owed balance > 0; `recipient` not zero or the contract | n/a | n/a | contract → `recipient`, caller's owed balance | `withdraw` |
+
+### Milestone amendments
+
+Each needs both the client's and the freelancer's signatures (both addresses
+must match the job), and keeps `total_amount == Σ milestone.amounts`.
+
+| Entry point | Signer(s) | Guards | Source status | Target status | Token movement | Event |
+|---|---|---|---|---|---|---|
+| `add_milestone` | client and freelancer | `ensure_not_paused`; job funded; `amount > 0`; fewer than `MAX_MILESTONES` milestones; new total fits `i128` | n/a (appends) | new milestone `Pending`, funded | client → contract, `amount` | `ms_add` |
+| `reduce_milestone` | client and freelancer | `ensure_not_paused`; job funded; valid index; `0 < new_amount <` current amount; available balance covers the refund | `Pending` | unchanged; amount lowered | contract → client (or credited to `Owed`), the difference | `ms_reduce` |
+| `increase_milestone` | client and freelancer | `ensure_migrated`; `ensure_not_paused`; valid index; milestone funded, or unfunded under `PerMilestone` funding; `new_amount >` current amount; new total fits `i128` | `Pending` | unchanged; amount raised | funded milestone: client → contract, the difference (received amount checked); unfunded: none, `fund_milestone` collects it later | `ms_incr` |
 
 ### Disputes
 
@@ -269,9 +291,14 @@ overwritten, so the original approver must opt in again. `cxlappr` carries
 | `propose_admin_transfer` | admin | no pending admin transfer | stores pending transfer | `adminprp` |
 | `execute_admin_transfer` | anyone | pending transfer; its proposal reached the multisig threshold | replaces admin; clears pending transfer | `adminexc` |
 | `cancel_admin_transfer_proposal` | admin | pending transfer | clears pending transfer | `admincxl` |
+| `set_admin_role` | admin | valid `new_address` | assigns the `AdminRole` (`Upgrader`, `Operator`, `FeeManager`, `Resolver`) to `new_address`; passing the admin's own address clears the delegate so the admin holds the role again | `rolechg` |
 | `multisig_approval_init` | admin | not already initialised; valid signer set and threshold | stores signer set and threshold | `msiginit` |
 | `multisig_approve` | registered signer | signer registered | sets the signer's bit for the proposal | `msigappr` |
+| `propose_multisig_config` | admin | multisig initialised; valid new signer set and threshold; no pending config change | stores pending signer set and threshold; opens a proposal and returns its id | `msigcfgp` |
+| `execute_multisig_config` | anyone | pending config change; its proposal reached the current multisig threshold | replaces signer set and threshold; clears pending change; resets approvals on a pending admin transfer | `msigcfg` |
+| `cancel_multisig_config_proposal` | admin | pending config change | clears pending change; marks its proposal cancelled | `msigcfgx` |
 | `set_platform_fee_allocation` | admin | allocation not locked; valid shares | stores allocation | `pf_set` |
+| `set_tax_recipient` | `FeeManager` role holder (the admin while unassigned) | valid recipient address | stores tax recipient | `taxrcpt` |
 | `lock_platform_fee_allocation` | admin | allocation initialised | locks allocation | `pf_lock` |
 | `pf_alloc_admin_override` | admin | allocation locked; valid shares | stores allocation, unlocked | `pf_ovr` |
 | `set_escrow_interest_yield` | admin | yield state not locked; shares sum to 10 000 | stores yield shares | `yldset` |
