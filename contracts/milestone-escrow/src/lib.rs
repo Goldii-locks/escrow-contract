@@ -6331,7 +6331,9 @@ impl MilestoneEscrow {
     /// than persisted in dispute storage.
     ///
     /// # Errors
+    /// * `MigrationRequired` – The storage schema must be migrated first.
     /// * `Paused`           – The contract is emergency-paused.
+    /// * `EscrowLocked`     – The escrow is locked for cancellation.
     /// * `InvalidAddress`   – `arbiter` is a zero address or the contract
     ///                        address.
     /// * `NotInitialized`   – Contract has not been initialized.
@@ -6345,6 +6347,7 @@ impl MilestoneEscrow {
     ///                        or a payout calculation overflows.
     /// * `InsufficientBalance` – The contract's available token balance is less
     ///                           than the milestone's remaining amount.
+    /// * `ArithmeticOverflow` – A fee or payout calculation overflows.
     pub fn resolve_dispute(
         env: Env,
         arbiter: Address,
@@ -6529,16 +6532,20 @@ impl MilestoneEscrow {
     /// client and freelancer split the balance left after that fee.
     ///
     /// # Errors
+    /// * `MigrationRequired` – The storage schema must be migrated first.
     /// * `Paused` – The contract is emergency-paused.
+    /// * `EscrowLocked` – The escrow is locked for cancellation.
     /// * `InvalidAddress` – `arbiter` is a zero address or the contract address.
     /// * `NotInitialized` – Contract has not been initialized.
     /// * `Unauthorized` – `arbiter` does not match the job's arbiter.
     /// * `NotFunded` – The escrow has not been funded.
+    /// * `InvalidMilestone` – A milestone record required by the funding check is missing.
     /// * `InvalidStatus` – The milestone is not currently `Disputed`.
     /// * `NotAccepted` – The freelancer or arbiter has not accepted the job.
     /// * `InvalidAmount` – The remaining amount is not positive or a calculation overflows.
     /// * `InsufficientBalance` – Available contract balance is less than the remaining amount.
     /// * `InvalidRatio` – `client_refund_bps` exceeds 10,000.
+    /// * `ArithmeticOverflow` – A fee or payout calculation overflows.
     pub fn apply_dispute_arbitration_split(
         env: Env,
         arbiter: Address,
@@ -10424,6 +10431,7 @@ impl MilestoneEscrow {
     /// * `Paused`          – Contract is administratively paused.
     /// * `NotFunded`       – Escrow has not been funded; nothing to release.
     /// * `InvalidMilestone`– `milestone_index` is out of range.
+    /// * `InsufficientBalance` – Available contract balance is less than the remaining amount.
     /// * `InvalidStatus`   – Milestone is already `Released` or `Refunded`, or
     ///                       it is not in `Disputed` status and no cancel lock
     ///                       is active.
@@ -10673,6 +10681,7 @@ impl MilestoneEscrow {
     ///                       negative or exceeds `total_seconds`.
     /// * `InsufficientBalance` – The contract's available token balance is less
     ///                           than the milestone's remaining amount.
+    /// * `ArithmeticOverflow` – A split, fee or payout calculation overflows.
     pub fn admin_override_streaming_release(
         env: Env,
         admin: Address,
