@@ -2023,10 +2023,9 @@ pub struct CancelSplitRefundCalculatedEvent {
     pub freelancer_payout_bps: u32,
 }
 
-/// Emitted by `split_refund_net_distribution` when net split-refund distributions
-/// and platform fees are calculated. Records the input amounts and resulting
-/// net refund and fee shares so downstream indexers can reconstruct the operation
-/// without replaying storage.
+/// Payload shape for a net split-refund distribution and platform fee
+/// calculation. `split_refund_net_distribution` currently returns this data
+/// without emitting an event.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SplitRefundNetDistributionEvent {
@@ -10833,12 +10832,11 @@ impl MilestoneEscrow {
     /// of reading as a completed recovery.
     ///
     /// # Checks (in order)
-    /// 1. `admin.require_auth()` — SDK-level signature check.
-    /// 2. `require_admin_from_instance` — verified admin key matches the
-    ///    instance copy of `DataKey::Admin` (see the storage-footprint note
-    ///    on the function body).
-    /// 3. Contract must currently be paused (`NotPaused`).
-    /// 4. No pause transition may already be mid-execution
+    /// 1. `require_role(..., AdminRole::Operator)` checks the signature and
+    ///    reads instance `AdminRole(Operator)`, falling back to instance
+    ///    `Admin` when the role is unassigned.
+    /// 2. Contract must currently be paused (`NotPaused`).
+    /// 3. No pause transition may already be mid-execution
     ///    (`EmergencyPauseInProgress`).
     ///
     /// # Parameters
@@ -10851,14 +10849,9 @@ impl MilestoneEscrow {
     /// * `NotPaused`                – The escrow is not currently paused.
     /// * `EmergencyPauseInProgress` – A pause transition is already running.
     pub fn admin_resume_escrow(env: Env, admin: Address) -> Result<(), Error> {
-        // Storage-footprint note (issue #449): authorize against the *instance*
-        // copy of `DataKey::Admin` via `require_admin_from_instance` instead of
-        // probing the persistent copy twice (`has` + `load_admin`'s `get`).
-        // `initialize` writes both copies atomically and every admin-transfer
-        // path keeps them in sync, so this is the same logical check — but now
-        // the admin read and every `Paused` / the former reentrancy guard read and write below land
-        // on the single instance ledger entry, reducing the call from two
-        // distinct ledger entries touched to one.
+        // `require_role` reads instance `AdminRole(Operator)`, falling back to
+        // instance `Admin` when the role is unassigned. The pause-state
+        // accesses below also use instance storage.
         Self::require_role(&env, &admin, AdminRole::Operator)?;
 
         let currently_paused: bool = env
@@ -12403,9 +12396,10 @@ impl MilestoneEscrow {
     /// distinct error variant before any arithmetic runs.
     ///
     /// # Business rules (checked in this order, each before any later read)
-    /// 1. `admin.require_auth()` runs first, before any ledger read.  The
-    ///    contract must be initialised and the caller must be the stored admin
-    ///    (`NotInitialized` / `Unauthorized`).
+    /// 1. `require_role(..., AdminRole::Resolver)` checks the signature and
+    ///    reads instance `AdminRole(Resolver)`, falling back to instance
+    ///    `Admin` when the role is unassigned (`NotInitialized` /
+    ///    `Unauthorized`).
     /// 2. No pause transition mid-execution (`EmergencyPauseInProgress`) — a
     ///    refund must not be computed against a half-applied freeze.
     /// 3. The contract **is** paused (`NotPaused`).  Settling an emergency
@@ -12419,11 +12413,10 @@ impl MilestoneEscrow {
     ///    `total_amount` (`InsufficientBalance`).
     ///
     /// # Storage footprint
-    /// The endpoint is read-only.  Every key it reads — `Admin`, the former reentrancy guard, `Ep`
-    /// and `Job` — lives in **instance** storage, so the whole call touches a
-    /// single contract ledger entry (plus the token balance read).  The admin
-    /// check uses `require_admin_from_instance` rather than `require_admin`,
-    /// which drops the separate persistent `Admin` entry from the footprint.
+    /// The endpoint is read-only. Every key it reads — `AdminRole(Resolver)`
+    /// (and, if unassigned, `Admin`), the former reentrancy guard, `Ep` and
+    /// `Job` — lives in **instance** storage, so the whole call touches a
+    /// single contract ledger entry (plus the token balance read).
     /// The token balance is fetched once and reused for both the balance
     /// guards and the event's `remaining_balance`.
     ///
@@ -12457,8 +12450,7 @@ impl MilestoneEscrow {
         // ── preconditions (#532): auth and contract state before anything else
         Self::require_role(&env, &admin, AdminRole::Resolver)?;
 
-        // `require_admin` already proved an admin key is stored, so the
-        // pause-flag read cannot miss here.
+        // `require_role` has authorized the caller before the pause-flag read.
         if !Self::load_emergency_paused(&env)? {
             return Err(Error::NotPaused);
         }
@@ -12728,11 +12720,10 @@ impl MilestoneEscrow {
     ///
     /// ## Storage-footprint note
     ///
-    /// This function deliberately uses `require_admin_from_instance` rather
-    /// than the standard `require_admin` helper.  Both the admin verification
-    /// read (`DataKey::Admin`) and the lock write (`DataKey::MultisigLocked`)
-    /// therefore target **instance** storage, meaning a single invocation
-    /// touches exactly **one** ledger entry instead of two (persistent + instance).
+    /// Authorization uses `require_role(..., AdminRole::Resolver)`, which
+    /// reads instance `AdminRole(Resolver)` and falls back to instance
+    /// `Admin` when the role is unassigned. The lock read and write also use
+    /// **instance** storage, so the invocation touches a single ledger entry.
     /// Publishing the event does not alter that: events are contract logs, not
     /// ledger entries.
     ///
@@ -12759,8 +12750,8 @@ impl MilestoneEscrow {
         {
             return Err(Error::InvalidStatus);
         }
-        // Both the Admin read and the MultisigLocked write are in instance
-        // storage, so the whole function touches a single ledger entry.
+        // The role lookup and MultisigLocked write both use instance storage,
+        // so the whole function touches a single ledger entry.
         env.storage()
             .instance()
             .set(&DataKey::MultisigLocked, &true);

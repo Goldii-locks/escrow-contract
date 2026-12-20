@@ -315,12 +315,12 @@ overwritten, so the original approver must opt in again. `cxlappr` carries
 
 ### Calculation endpoints
 
-These return a computed split and publish an event, but move no tokens and
-change no milestone or escrow state.
+These return a computed split without moving tokens or changing milestone or
+escrow state. Event publication, if any, is shown per endpoint.
 
 | Entry point | Signer(s) | Guards | Event |
 |---|---|---|---|
-| `split_refund_net_distribution` | none | not paused | `sprefnet` |
+| `split_refund_net_distribution` | none | not paused | none |
 | `calculate_platform_fee_split` | none | allocation initialised | `pf_split` |
 | `escrow_interest_yield` | none | valid inputs | `intyield` |
 | `interest_yield_split_refund` | none | not paused; yield state unlocked | `iyspltref` |
