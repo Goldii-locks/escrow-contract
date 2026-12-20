@@ -499,6 +499,13 @@ pub struct EscrowState {
     pub fee_allocation: PlatformFeeAllocation,
     /// Code version of the WASM serving this read (`CONTRACT_VERSION`).
     pub version: String,
+    /// Funding mode fixed at deployment (`EscrowSettings::funding_mode`).
+    pub funding_mode: FundingMode,
+    /// Whether the client has accepted the job (issue #1190).
+    pub accepted: bool,
+    /// Total still owed to the freelancer across all milestones, in the
+    /// escrow token's smallest unit (issue #1190).
+    pub owed_total: i128,
 }
 
 #[contracttype]
