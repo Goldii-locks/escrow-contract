@@ -5,6 +5,8 @@ members = [
     "contracts/escrow-factory",
     "contracts/escrow-types",
 ]
+# The cargo-fuzz crate is built by `cargo fuzz`, never by the workspace test run.
+exclude = ["contracts/milestone-escrow/fuzz"]
 
 [workspace.dependencies]
 soroban-sdk = { version = "30.0.0" }

@@ -25,6 +25,10 @@ Follow Rust's standard code style and use `cargo fmt` before committing:
 cargo fmt
 ```
 
+## Test coverage
+
+Run coverage locally with `cargo llvm-cov --manifest-path contracts/milestone-escrow/Cargo.toml --lcov --output-path lcov.info` (install once with `cargo install cargo-llvm-cov` and `rustup component add llvm-tools-preview`).
+
 ## End-to-end tests
 
 Unit tests run against the Soroban test host (`cargo test`). For a full

@@ -17,6 +17,76 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  coverage:
+    # Report-only: publishes line/function coverage for milestone-escrow and
+    # never fails the build. See CONTRIBUTING.md for the local command.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # toolchain version set via `with:`
+        with:
+          toolchain: "1.96.0"
+          targets: wasm32v1-none
+          components: llvm-tools-preview
+
+      - name: Install stellar-cli
+        uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        with:
+          version: "30.0.1"
+
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-coverage-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Install cargo-llvm-cov
+        # Installed from crates.io (not a floating third-party action tag) to
+        # keep every action in this workflow pinned by SHA.
+        run: cargo install cargo-llvm-cov --locked
+
+      - name: Collect coverage (milestone-escrow)
+        run: |
+          cargo llvm-cov --manifest-path contracts/milestone-escrow/Cargo.toml \
+            --lcov --output-path lcov.info || true
+          cargo llvm-cov report --manifest-path contracts/milestone-escrow/Cargo.toml \
+            --json --output-path coverage.json || true
+
+      - name: Publish coverage summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          path = "coverage.json"
+          if not os.path.exists(path):
+              print("### Coverage (milestone-escrow)\n\nCoverage report was not produced.")
+              raise SystemExit(0)
+          data = json.load(open(path))
+          totals = data.get("data", [{}])[0].get("totals", {})
+          lines = totals.get("lines", {})
+          funcs = totals.get("functions", {})
+          def pct(d):
+              return f"{d.get('percent', 0):.2f}% ({d.get('covered', 0)}/{d.get('count', 0)})"
+          print("### Coverage (milestone-escrow)\n")
+          print("| metric | coverage |")
+          print("|---|---|")
+          print(f"| lines | {pct(lines)} |")
+          print(f"| functions | {pct(funcs)} |")
+          PY
+
+      - name: Upload lcov artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: milestone-escrow-lcov-${{ github.sha }}
+          path: lcov.info
+          if-no-files-found: warn
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20

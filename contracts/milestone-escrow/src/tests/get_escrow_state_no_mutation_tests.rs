@@ -92,6 +92,12 @@ fn get_escrow_state_bundles_the_full_render_state() {
         state.fee_allocation_set,
         escrow.try_get_platform_fee_allocation().is_ok()
     );
+
+    // Fields added in #1190 mirror the dedicated getters.
+    assert_eq!(state.funding_mode, escrow.get_funding_mode());
+    let (freelancer_accepted, arbiter_accepted) = escrow.get_acceptance();
+    assert_eq!(state.accepted, freelancer_accepted && arbiter_accepted);
+    assert_eq!(state.owed_total, 0, "nothing credited yet");
 }
 
 #[test]

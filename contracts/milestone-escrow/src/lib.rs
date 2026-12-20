@@ -499,6 +499,14 @@ pub struct EscrowState {
     pub fee_allocation: PlatformFeeAllocation,
     /// Code version of the WASM serving this read (`CONTRACT_VERSION`).
     pub version: String,
+    /// Funding mode fixed at deployment (`EscrowSettings::funding_mode`).
+    pub funding_mode: FundingMode,
+    /// Whether both the freelancer and the arbiter have accepted the job
+    /// (issue #1190); same condition `require_accepted` enforces.
+    pub accepted: bool,
+    /// Total credited to recipients and not yet withdrawn, in the escrow
+    /// token's smallest unit (issue #1190).
+    pub owed_total: i128,
 }
 
 #[contracttype]
@@ -9543,6 +9551,9 @@ impl MilestoneEscrow {
                 locked: false,
             }),
             version: String::from_str(&env, CONTRACT_VERSION),
+            funding_mode: Self::load_funding_mode(&env),
+            accepted: Self::load_acceptance(&env) == 3,
+            owed_total: Self::load_total_owed(&env),
         })
     }
 

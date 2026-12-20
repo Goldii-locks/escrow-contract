@@ -12,6 +12,14 @@ See "Verifying the deployed contract" in the README.
 WASM: build with `scripts/build-reproducible.sh <commit>`; CI publishes the
 hash for every commit in the `reproducible-wasm` job summary.
 
+### Changed (milestone-escrow, wire format)
+
+- **`get_escrow_state` now also returns `funding_mode`, `accepted` (both
+  parties accepted) and `owed_total` (credits not yet withdrawn) (#1190).**
+  `EscrowState` gained three trailing fields, so generated bindings and the
+  backend decoder must be regenerated. Storage layout is unchanged, so
+  `SCHEMA_VERSION` is not bumped.
+
 ### Changed (escrow-factory, wire format — before first mainnet deploy)
 
 - **Factory error codes renumbered into a dedicated 1001+ range (#1082).**
