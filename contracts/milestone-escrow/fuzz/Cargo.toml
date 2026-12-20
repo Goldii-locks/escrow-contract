@@ -1,0 +1,21 @@
+[package]
+name = "milestone-escrow-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+arbitrary = { version = "1", features = ["derive"] }
+libfuzzer-sys = "0.4"
+milestone-escrow = { path = ".." }
+soroban-sdk = { version = "30.0.0", features = ["testutils"] }
+
+[[bin]]
+name = "state_machine"
+path = "fuzz_targets/state_machine.rs"
+test = false
+doc = false
+bench = false
