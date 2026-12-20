@@ -1,0 +1,50 @@
+name: Deployed WASM check
+
+# The code installed at a deployed contract address can drift from the
+# wasm_sha256 recorded in deployments/*.json (an upgrade, a redeploy, or a
+# tampered record). This re-checks every deployment daily and opens (or
+# comments on) a tracking issue when it fails, using the same pattern as
+# advisories.yml (#1193).
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Daily at 06:00 UTC.
+    - cron: "0 6 * * *"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  deployed-wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install stellar-cli
+        uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        with:
+          # A SHA ref carries no version, so name the release to download.
+          version: "30.0.1"
+
+      - name: Check deployed wasm matches deployments/*.json
+        run: bash scripts/check-deployed-wasm.sh
+
+      - name: Open or update tracking issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "Scheduled deployed wasm check failed"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="The scheduled \`scripts/check-deployed-wasm.sh\` run failed: $RUN_URL"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search "\"$TITLE\" in:title" --json number,title \
+            --jq "map(select(.title == env.TITLE)) | .[0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$body"
+          fi
