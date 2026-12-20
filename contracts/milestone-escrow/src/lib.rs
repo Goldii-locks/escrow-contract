@@ -7665,14 +7665,10 @@ impl MilestoneEscrow {
     /// Takes no reentrancy lock.
     /// Emits a `PlatformFeeAllocationSetEvent`.
     ///
-    /// ## Storage-footprint note
-    ///
-    /// This function uses `require_admin_from_instance` rather than the
-    /// standard `require_admin` helper so that the admin verification read
-    /// (`DataKey::Admin`, instance) and all subsequent instance reads/writes
-    /// (`DataKey::PlatformFeeAllocation`) touch
-    /// the **same single ledger entry** (instance storage) instead of two
-    /// (persistent + instance).
+    /// # Authorization
+    /// Authorization is performed via `Self::require_role(&env, &admin, AdminRole::FeeManager)`.
+    /// `require_role` reads the instance `DataKey::AdminRole(FeeManager)` delegate entry and, when
+    /// no delegate is set, falls back to the instance `DataKey::Admin` key through `require_admin`.
     ///
     /// # Returns
     /// * `Ok(())` on a successful update of the platform fee allocation.
@@ -8504,28 +8500,16 @@ impl MilestoneEscrow {
     /// `Unauthorized` / `AlreadyInitialized` / `MultiSig*`) publishes nothing.
     ///
     /// # Storage footprint (issue #456)
-    /// Two reductions, both measured by
-    /// `multisig_approval_init_footprint_tests`:
-    ///
     /// 1. The signer set and the threshold are persisted as **one**
     ///    `DataKey::MultiSigConfig` entry, so the call writes a single distinct
     ///    multisig storage key instead of the two separate `MultiSigSigners` /
-    ///    `MultiSigThreshold` entries used before, and the contract-instance
-    ///    ledger entry ends up 28 bytes smaller for a three-signer set.  The
-    ///    already-initialised guard probes that same consolidated key — it is
-    ///    the only key this call writes, so it *is* the initialisation
-    ///    condition.
-    /// 2. Authorization uses `require_admin_from_instance` rather than
-    ///    `require_admin`, so the admin verification read lands on the same
-    ///    instance entry as every other access of this call instead of adding
-    ///    the persistent `Admin` entry to the invocation footprint — the same
-    ///    consolidation already landed for `multisig_lock` (#460),
-    ///    `set_escrow_interest_yield` (#463), `set_platform_fee_allocation`
-    ///    (#472) and `admin_resume_escrow` (#449).  `initialize` writes both
-    ///    `Admin` copies atomically and every admin-transfer path keeps them in
-    ///    sync, so the check is logically identical; a contract whose only
-    ///    `Admin` copy is the instance one is accepted, exactly like those
-    ///    endpoints.
+    ///    `MultiSigThreshold` entries used before. The already-initialised guard
+    ///    probes that same consolidated key (and the legacy `MultiSigSigners`
+    ///    key for pre-#456 deployments) before writing.
+    /// 2. Authorization uses `Self::require_role(&env, &admin, AdminRole::Resolver)`.
+    ///    `require_role` reads the instance `DataKey::AdminRole(Resolver)` delegate
+    ///    entry and, when no delegate is set, falls back to the instance `DataKey::Admin`
+    ///    key through `require_admin`.
     pub fn multisig_approval_init(
         env: Env,
         admin: Address,
