@@ -192,6 +192,25 @@ jobs:
             exit 1
           fi
 
+      - name: Install twiggy
+        # Report-only dependency for the largest-functions step below. Installed
+        # from crates.io to keep the action pinned by SHA; the cargo registry
+        # cache above keeps this fast.
+        run: cargo install twiggy --locked
+
+      - name: Report largest functions in optimized wasm
+        # Diagnostic only: lists the 25 largest items by size with their share
+        # of the total. Does not fail the build.
+        run: |
+          set +e
+          {
+            echo "### Largest functions in optimized milestone_escrow.wasm"
+            echo ""
+            echo '```'
+            twiggy top -n 25 dist/optimized/milestone_escrow.wasm
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload optimized wasm
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

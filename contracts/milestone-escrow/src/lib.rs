@@ -4342,7 +4342,140 @@ impl MilestoneEscrow {
         Ok(())
     }
 
-    /// Current funding mode. Missing storage defaults to `Upfront`.
+    /// Fund several milestones in one transaction when the escrow uses
+    /// `FundingMode::PerMilestone`.
+    ///
+    /// One token transfer for the sum of the listed milestones' amounts; each
+    /// listed milestone is marked funded. The call is all-or-nothing: every
+    /// index is validated before any state is written, and any invalid,
+    /// duplicated, already-funded or out-of-range index fails the whole call
+    /// with nothing funded.
+    ///
+    /// One `msfund` event is emitted per milestone, in the order given, so
+    /// indexers that expect the single-milestone event keep working.
+    ///
+    /// # Parameters
+    /// * `client`  – Must match the job's stored client. Must authorize the
+    ///               call.
+    /// * `indices` – Milestones to fund: 1 to `MAX_BATCH_APPROVALS` (10)
+    ///               distinct indices.
+    ///
+    /// # Errors
+    /// * `Paused`           – The contract is emergency-paused.
+    /// * `InvalidAddress`   – `client` is a zero address.
+    /// * `NotInitialized`   – Contract has not been initialized.
+    /// * `Unauthorized`     – `client` does not match the job's client.
+    /// * `InvalidFundingMode` – The escrow is not in `PerMilestone` mode.
+    /// * `InvalidMilestone` – `indices` is empty, longer than the cap,
+    ///                        contains a duplicate, or contains an
+    ///                        out-of-range index.
+    /// * `AlreadyFunded`    – A listed milestone is already funded.
+    /// * `InvalidAmount`    – A listed milestone's amount is not positive,
+    ///                        or the sum overflows.
+    /// * `InsufficientBalance` – The token transfer did not deliver the full
+    ///                        summed amount.
+    pub fn fund_milestones(env: Env, client: Address, indices: Vec<u32>) -> Result<(), Error> {
+        Self::ensure_migrated(&env)?;
+        Self::ensure_not_paused(&env)?;
+
+        Self::validate_fund_client(&env, &client)?;
+        client.require_auth();
+        let mut meta = Self::load_job_meta(&env)?;
+
+        if Self::load_funding_mode(&env) != FundingMode::PerMilestone {
+            return Err(Error::InvalidFundingMode);
+        }
+        if meta.client != client {
+            return Err(Error::Unauthorized);
+        }
+
+        let count = indices.len();
+        if count == 0 || count > MAX_BATCH_APPROVALS as usize {
+            return Err(Error::InvalidMilestone);
+        }
+
+        // CHECKS: validate every index and sum the amounts before writing
+        // anything, so a bad entry anywhere in the list leaves state untouched.
+        let mut milestones: Vec<Milestone> = Vec::new(&env);
+        let mut total: i128 = 0;
+        for (position, milestone_index) in indices.iter().enumerate() {
+            if milestone_index >= meta.milestone_count {
+                return Err(Error::InvalidMilestone);
+            }
+            // `count` is capped at MAX_BATCH_APPROVALS, so this scan is bounded.
+            for earlier in indices.iter().take(position) {
+                if earlier == milestone_index {
+                    return Err(Error::InvalidMilestone);
+                }
+            }
+
+            let milestone = Self::load_milestone(&env, milestone_index)?;
+            if milestone.funded {
+                return Err(Error::AlreadyFunded);
+            }
+            if milestone.amount <= 0 {
+                return Err(Error::InvalidAmount);
+            }
+            total = total.checked_add(milestone.amount).ok_or(Error::InvalidAmount)?;
+            milestones.push_back(milestone);
+        }
+
+        // INTERACTION: one transfer for the whole batch.
+        let token_client = token::Client::new(&env, &meta.token);
+        let before = token_client.balance(&env.current_contract_address());
+        token_client.transfer(&client, env.current_contract_address(), &total);
+        let after = token_client.balance(&env.current_contract_address());
+        let received = after.checked_sub(before).unwrap_or(0);
+        if received != total {
+            return Err(Error::InsufficientBalance);
+        }
+
+        let base_funded_count = Self::load_funded_count(&env, &meta)?;
+        let funded_count = base_funded_count
+            .checked_add(count as u32)
+            .ok_or(Error::ArithmeticOverflow)?;
+
+        // EFFECTS: commit every milestone's funded state.
+        for (milestone_index, mut milestone) in indices.iter().zip(milestones.iter()) {
+            milestone.funded = true;
+            Self::store_milestone(&env, *milestone_index, &milestone);
+        }
+
+        // The first funded milestone starts the acceptance window (#757).
+        if !env.storage().instance().has(&DataKey::FundedAt) {
+            env.storage()
+                .instance()
+                .set(&DataKey::FundedAt, &env.ledger().timestamp());
+        }
+
+        env.storage()
+            .instance()
+            .set(&DataKey::FundedCount, &funded_count);
+        if funded_count == meta.milestone_count {
+            meta.funded = true;
+            Self::store_job_meta(&env, &meta);
+        }
+
+        for (milestone_index, milestone) in indices.iter().zip(milestones.iter()) {
+            env.events().publish(
+                (
+                    symbol_short!("msfund"),
+                    client.clone(),
+                    meta.freelancer.clone(),
+                ),
+                MilestoneFundedEvent {
+                    client: client.clone(),
+                    milestone_index: *milestone_index,
+                    amount: milestone.amount,
+                    token: meta.token.clone(),
+                },
+            );
+        }
+
+        Ok(())
+    }
+
+        /// Current funding mode. Missing storage defaults to `Upfront`.
     pub fn get_funding_mode(env: Env) -> Result<FundingMode, Error> {
         let _ = Self::load_job_meta(&env)?;
         Ok(Self::load_funding_mode(&env))
