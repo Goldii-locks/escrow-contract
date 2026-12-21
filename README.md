@@ -477,6 +477,11 @@ Read-only getters for frontends and deploy scripts. None needs a signature.
 - `get_allowed_tokens() -> Vec<Address>` — the token contracts new escrows may
   use, as managed by `allow_token` and `disallow_token`. `NotInitialized`
   (1001) if the constructor has not run.
+- `is_token_allowed(token) -> bool` — check whether a specific token is allowed
+  without fetching the entire allow-list. Returns `true` if the token is on the
+  allow-list, `false` otherwise (including when the factory is not initialized).
+  Reuses the same membership test that `create_escrow` performs internally.
+
 
 ### Factory error codes
 

@@ -529,6 +529,78 @@ fn disallow_token_removes_allowed_token_and_blocks_new_escrows() {
 }
 
 #[test]
+fn is_token_allowed_matches_create_escrow_check() {
+    let (env, fid, admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+
+    // Setup test matrix: allowed token, disallowed token, and one to disallow later
+    let allowed = token.clone();
+    let never_allowed = env
+        .register_stellar_asset_contract_v2(Address::generate(&env))
+        .address();
+    let to_disallow = env
+        .register_stellar_asset_contract_v2(Address::generate(&env))
+        .address();
+    factory.allow_token(&admin, &to_disallow);
+
+    // Test 1: is_token_allowed returns true for allowed tokens
+    assert_eq!(factory.is_token_allowed(&allowed), true);
+    assert_eq!(factory.is_token_allowed(&to_disallow), true);
+
+    // Test 2: is_token_allowed returns false for never-allowed tokens
+    assert_eq!(factory.is_token_allowed(&never_allowed), false);
+
+    // Test 3: is_token_allowed agrees with create_escrow for allowed tokens
+    // (create_escrow succeeds with allowed token)
+    let result = factory.try_create_escrow(
+        &Address::generate(&env),
+        &Address::generate(&env),
+        &Address::generate(&env),
+        &allowed,
+        &604800u64,
+        &vec![&env, 1_000_i128],
+        &zero_hashes(&env, 1),
+        &default_settings(),
+        &BytesN::from_array(&env, &[1u8; 32]),
+    );
+    assert!(result.is_ok());
+
+    // Test 4: is_token_allowed agrees with create_escrow for never-allowed tokens
+    // (create_escrow fails with never-allowed token)
+    let result = factory.try_create_escrow(
+        &Address::generate(&env),
+        &Address::generate(&env),
+        &Address::generate(&env),
+        &never_allowed,
+        &604800u64,
+        &vec![&env, 1_000_i128],
+        &zero_hashes(&env, 1),
+        &default_settings(),
+        &BytesN::from_array(&env, &[2u8; 32]),
+    );
+    assert_eq!(result, Err(Ok(Error::TokenNotAllowed)));
+
+    // Test 5: Disallow a token and verify is_token_allowed reflects the change
+    factory.disallow_token(&admin, &to_disallow);
+    assert_eq!(factory.is_token_allowed(&to_disallow), false);
+
+    // Test 6: create_escrow also rejects the disallowed token
+    let result = factory.try_create_escrow(
+        &Address::generate(&env),
+        &Address::generate(&env),
+        &Address::generate(&env),
+        &to_disallow,
+        &604800u64,
+        &vec![&env, 1_000_i128],
+        &zero_hashes(&env, 1),
+        &default_settings(),
+        &BytesN::from_array(&env, &[3u8; 32]),
+    );
+    assert_eq!(result, Err(Ok(Error::TokenNotAllowed)));
+}
+
+
+#[test]
 fn salt_is_bound_to_client_and_address_is_predictable() {
     let (env, fid, _admin, token, _wasm_hash) = setup();
     let factory = EscrowFactoryClient::new(&env, &fid);
