@@ -10922,17 +10922,12 @@ impl MilestoneEscrow {
     // * `Unauthorized`   – `admin` is neither the `Operator` delegate nor, if none is set, the
     //   stored admin.
     // * `AlreadyPaused`  – The escrow is already paused.
-    // * `EmergencyPauseInProgress` – A pause/resume transition is already
-    //   in flight; the escrow cannot be re-paused mid-transition.
     pub fn admin_pause_escrow(env: Env, admin: Address) -> Result<(), Error> {
         // Authorization: only the `Operator` delegate (or, if none is set, the
         // stored admin) may pause the escrow.  Any other caller is rejected
         // with `Unauthorized`, and a contract that has never been initialised
         // with `NotInitialized`, before any ledger entry is read or written.
         Self::require_role(&env, &admin, AdminRole::Operator)?;
-
-        // Precondition: reject an illegal source state — an emergency
-        // pause/resume transition already in flight — before any write.
 
         // Reject redundant pause calls so an operator cannot mistake a
         // redundant call for having taken fresh action.
@@ -10966,8 +10961,6 @@ impl MilestoneEscrow {
     //    reads instance `AdminRole(Operator)`, falling back to instance
     //    `Admin` when the role is unassigned.
     // 2. Contract must currently be paused (`NotPaused`).
-    // 3. No pause transition may already be mid-execution
-    //    (`EmergencyPauseInProgress`).
     //
     // # Parameters
     // * `admin` – Must hold the `Operator` role (root admin by default).
@@ -10977,7 +10970,8 @@ impl MilestoneEscrow {
     // * `Unauthorized`             – `admin` is neither the `Operator` delegate nor, if none is
     //   set, the stored admin.
     // * `NotPaused`                – The escrow is not currently paused.
-    // * `EmergencyPauseInProgress` – A pause transition is already running.
+    // * `ArithmeticOverflow`      – Closing the pause interval overflowed the accumulated paused
+    //   seconds.
     pub fn admin_resume_escrow(env: Env, admin: Address) -> Result<(), Error> {
         // `require_role` reads instance `AdminRole(Operator)`, falling back to
         // instance `Admin` when the role is unassigned. The pause-state
@@ -12211,8 +12205,7 @@ impl MilestoneEscrow {
     // call writes no ledger entry and publishes no event:
     // 1. `caller.require_auth()`, then the caller must be the stored admin,
     //    client or freelancer (`NotInitialized` / `Unauthorized`).
-    // 2. No pause transition may be half-applied (`EmergencyPauseInProgress`).
-    // 3. The escrow must actually be emergency-paused (`NotPaused`) — this
+    // 2. The escrow must actually be emergency-paused (`NotPaused`) — this
     //    endpoint describes the refund split *while frozen*, so producing a
     //    figure for a running escrow is an illegal source state.
     //
@@ -12236,7 +12229,6 @@ impl MilestoneEscrow {
     // * `NotInitialized`           – The escrow has not been initialized.
     // * `Unauthorized`             – `caller` is not the admin, client or
     //   freelancer.
-    // * `EmergencyPauseInProgress` – A pause transition is already running.
     // * `NotPaused`                – The escrow is not emergency-paused.
     // * `InvalidAmount`            – `total_amount` ≤ 0.
     // * `InvalidRatio`             – Ratios do not sum to `BPS_SCALE`.
@@ -12530,16 +12522,14 @@ impl MilestoneEscrow {
     //    reads instance `AdminRole(Resolver)`, falling back to instance
     //    `Admin` when the role is unassigned (`NotInitialized` /
     //    `Unauthorized`).
-    // 2. No pause transition mid-execution (`EmergencyPauseInProgress`) — a
-    //    refund must not be computed against a half-applied freeze.
-    // 3. The contract **is** paused (`NotPaused`).  Settling an emergency
+    // 2. The contract **is** paused (`NotPaused`).  Settling an emergency
     //    refund on a running escrow would bypass the normal release and
     //    dispute paths.
-    // 4. `total_amount` > 0 (`InvalidAmount`) and the two shares sum to
+    // 3. `total_amount` > 0 (`InvalidAmount`) and the two shares sum to
     //    exactly `BPS_SCALE` (`InvalidRatio`).
-    // 5. The split is computed with checked `i128` arithmetic only
+    // 4. The split is computed with checked `i128` arithmetic only
     //    (`ArithmeticOverflow`).
-    // 6. The contract holds a non-zero balance (`EmptyBalance`) that covers
+    // 5. The contract holds a non-zero balance (`EmptyBalance`) that covers
     //    `total_amount` (`InsufficientBalance`).
     //
     // # Storage footprint
@@ -12561,7 +12551,6 @@ impl MilestoneEscrow {
     // * `NotInitialized`           – Admin key has never been stored.
     // * `Unauthorized`             – `admin` is neither the `Resolver` delegate nor, if none is
     //   set, the stored admin.
-    // * `EmergencyPauseInProgress` – A pause transition is already running.
     // * `NotPaused`                – The contract is not frozen.
     // * `InvalidAmount`            – `total_amount` ≤ 0.
     // * `InvalidRatio`             – Shares do not sum to 10 000 bps.
