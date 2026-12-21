@@ -318,8 +318,9 @@ Upgrade procedure: call `upgrade` to install the new WASM, then call `migrate` b
 
 ### Calculation endpoints
 
-These return a computed split and publish an event, but move no tokens and
-change no milestone or escrow state.
+These return a computed split, but move no tokens and change no milestone or
+escrow state. Most publish an event; `emergency_pause_split_refund` and
+`compute_ratio_allocation` are pure calculations that publish nothing.
 
 | Entry point | Signer(s) | Guards | Event |
 |---|---|---|---|
@@ -333,8 +334,8 @@ change no milestone or escrow state.
 | `multisig_split_refund` | admin | `MultisigLocked` set | `splitref` |
 | `compute_ratio_allocation` | none (read-only calculation) | `total_amount` > 0; non-empty `ratios` with no negative entry and a positive sum; at most `MAX_MULTISIG_RATIO_COUNT` entries | none |
 | `admin_tax_withholding_deductions` | admin | funded | `taxwh` |
-| `emergency_pause_split_refund` | client, freelancer or admin | emergency paused | `epspltref` |
-| `emergency_pause_claim_refund` | admin | emergency paused | `emergency_pause_claim_refund` |
+| `emergency_pause_split_refund` | client, freelancer or admin | emergency paused | none |
+| `emergency_pause_claim_refund` | admin | emergency paused | `epclaim` |
 | `emergency_pause_allocation` | client, freelancer or admin | emergency paused | `epalloc` |
 | `payment_streaming_milestones` | contract, client and freelancer | not paused | `p_stream` |
 | `payment_streaming_consent` | client and freelancer | not paused | `p_strcns` |
