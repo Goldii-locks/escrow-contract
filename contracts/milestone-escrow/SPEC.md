@@ -324,7 +324,7 @@ escrow state. Event publication, if any, is shown per endpoint.
 | Entry point | Signer(s) | Guards | Event |
 |---|---|---|---|
 | `split_refund_net_distribution` | none | not paused | none |
-| `calculate_platform_fee_split` | none | allocation initialised | `pf_split` |
+| `calculate_platform_fee_split` | none | allocation initialised | none |
 | `escrow_interest_yield` | none | valid inputs | none |
 | `interest_yield_split_refund` | none | not paused; yield state unlocked | none |
 | `tax_withholding_split_refund` | none | valid inputs | `twspltref` |
