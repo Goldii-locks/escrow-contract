@@ -12083,8 +12083,7 @@ impl MilestoneEscrow {
     /// call writes no ledger entry and publishes no event:
     /// 1. `caller.require_auth()`, then the caller must be the stored admin,
     ///    client or freelancer (`NotInitialized` / `Unauthorized`).
-    /// 2. No pause transition may be half-applied (`EmergencyPauseInProgress`).
-    /// 3. The escrow must actually be emergency-paused (`NotPaused`) — this
+    /// 2. The escrow must actually be emergency-paused (`NotPaused`) — this
     ///    endpoint describes the refund split *while frozen*, so producing a
     ///    figure for a running escrow is an illegal source state.
     ///
@@ -12108,10 +12107,10 @@ impl MilestoneEscrow {
     /// * `NotInitialized`           – The escrow has not been initialized.
     /// * `Unauthorized`             – `caller` is not the admin, client or
     ///   freelancer.
-    /// * `EmergencyPauseInProgress` – A pause transition is already running.
     /// * `NotPaused`                – The escrow is not emergency-paused.
     /// * `InvalidAmount`            – `total_amount` ≤ 0.
     /// * `InvalidRatio`             – Ratios do not sum to `BPS_SCALE`.
+    /// * `ArithmeticOverflow`       – The split arithmetic overflowed `i128`.
     pub fn emergency_pause_split_refund(
         env: Env,
         caller: Address,
