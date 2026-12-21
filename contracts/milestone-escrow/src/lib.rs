@@ -162,8 +162,8 @@ pub enum Error {
     /// `28` so off-chain decoders stay valid.
     EmergencyPauseInProgress = 28,
     /// `emergency_pause` was called while the contract is already paused.
-    /// Re-pausing is rejected rather than silently no-opping so an operator
-    /// cannot mistake a redundant call for having taken fresh action.
+    // Re-pausing is rejected rather than silently no-opping so an operator
+    // cannot mistake a redundant call for having taken fresh action.
     AlreadyPaused = 29,
     /// `emergency_unpause`, or a pause-gated endpoint such as
     /// `emergency_pause_claim_refund`, was called while the contract is
@@ -189,20 +189,20 @@ pub enum Error {
     FeeTooHigh = 35,
     /// A checked `i128` operation inside a ratio/allocation computation would
     /// have overflowed or underflowed.
-    ///
-    /// Ratio maths (platform-fee splits, refund splits, streaming splits,
-    /// emergency-pause allocations) is reached with caller-supplied amounts, so
-    /// an `i128::MAX` total combined with a non-zero basis-point weight is a
-    /// reachable input. Every such step is evaluated with `checked_mul`,
-    /// `checked_add`, `checked_sub`, `checked_div`, and `checked_rem`; when one
-    /// of them cannot be represented the endpoint aborts with this variant
-    /// instead of panicking (release builds abort on overflow) or silently
-    /// wrapping and returning a nonsensical split.
-    ///
-    /// This variant is deliberately distinct from `InvalidAmount`: the input
-    /// was not merely out of range, the arithmetic itself was unrepresentable.
-    /// It is also distinct from `NotInitialized`, so an indexer can tell a
-    /// failed calculation apart from a missing configuration.
+    //
+    // Ratio maths (platform-fee splits, refund splits, streaming splits,
+    // emergency-pause allocations) is reached with caller-supplied amounts, so
+    // an `i128::MAX` total combined with a non-zero basis-point weight is a
+    // reachable input. Every such step is evaluated with `checked_mul`,
+    // `checked_add`, `checked_sub`, `checked_div`, and `checked_rem`; when one
+    // of them cannot be represented the endpoint aborts with this variant
+    // instead of panicking (release builds abort on overflow) or silently
+    // wrapping and returning a nonsensical split.
+    //
+    // This variant is deliberately distinct from `InvalidAmount`: the input
+    // was not merely out of range, the arithmetic itself was unrepresentable.
+    // It is also distinct from `NotInitialized`, so an indexer can tell a
+    // failed calculation apart from a missing configuration.
     ArithmeticOverflow = 36,
     /// A settlement asked to distribute more than the contract currently
     /// holds in the escrowed token.
@@ -392,9 +392,9 @@ struct MilestoneV2 {
 }
 
 /// Evidence attached to a dispute by one of the parties (#712).
-///
-/// `evidence_hash` is a hash of an off-chain statement or evidence bundle —
-/// the contract never sees the underlying document, only its commitment.
+//
+// `evidence_hash` is a hash of an off-chain statement or evidence bundle —
+// the contract never sees the underlying document, only its commitment.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EvidenceRecord {
@@ -407,10 +407,10 @@ pub struct EvidenceRecord {
 }
 
 /// Persistent record of an open dispute (#712).
-///
-/// Written by `raise_dispute`, read by `escalate_dispute` and exposed through
-/// `get_dispute_info`. Kept as one struct-valued key so raising a dispute costs
-/// a single persistent write.
+//
+// Written by `raise_dispute`, read by `escalate_dispute` and exposed through
+// `get_dispute_info`. Kept as one struct-valued key so raising a dispute costs
+// a single persistent write.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DisputeInfo {
@@ -474,9 +474,9 @@ pub struct EscrowCancelState {
 }
 
 /// Per-milestone timing, index-aligned with `Job::milestones`.
-/// `deadline` is the auto-release deadline (delivery time +
-/// `auto_release_seconds` + extension); `None` unless the milestone is
-/// `Delivered`, the only status auto-release applies to.
+// `deadline` is the auto-release deadline (delivery time +
+// `auto_release_seconds` + extension); `None` unless the milestone is
+// `Delivered`, the only status auto-release applies to.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MilestoneTiming {
@@ -584,8 +584,8 @@ pub enum DataKey {
     /// Persistent: holds the `YieldConfig` struct (annual yield rate in basis
     /// points, 1 bp = 0.01 %, range 0–10 000 / 0 %–100 %).  Written by
     /// `admin_set_yield_rate`, read by `get_yield_info` and `admin_accrue_yield`.
-    /// Consolidated into a single struct-valued key to minimise the ledger
-    /// footprint versus one key per field.
+    // Consolidated into a single struct-valued key to minimise the ledger
+    // footprint versus one key per field.
     YieldConfig,
     /// Persistent: total interest (in token stroops) accrued so far by the
     /// admin via `admin_accrue_yield`.  Reset to zero on admin override release
@@ -603,17 +603,17 @@ pub enum DataKey {
     DisputeFlag(u32),
     /// Persistent: boolean flag set to `true` when the multisig approval
     /// workflow enters a locked condition that requires admin intervention.
-    /// Written by multisig-related functions when a deadlock is detected,
-    /// cleared by `multisig_admin_override_release` or
-    /// `multisig_admin_override_refund`.
+    // Written by multisig-related functions when a deadlock is detected,
+    // cleared by `multisig_admin_override_release` or
+    // `multisig_admin_override_refund`.
     MultisigLocked,
     /// Persistent key: cumulative extension seconds applied to a Delivered
     /// milestone. Written by `extend_milestone_deadline`, read by
     /// `claim_auto_release` and `time_until_auto_release`. Stored in persistent
     /// storage so the extension survives TTL eviction and remains valid until
     /// the milestone reaches a terminal state.
-    ///
-    /// Short key `TimeExt` (7 chars vs 22) to minimise on-ledger symbol bytes.
+    //
+    // Short key `TimeExt` (7 chars vs 22) to minimise on-ledger symbol bytes.
     TimeExt(u32),
     /// Instance key for the cancel_escrow lock.
     CancelLock,
@@ -623,8 +623,8 @@ pub enum DataKey {
     /// approved; bit 1 (value 2) = freelancer has approved.  Written by
     /// `cancel_escrow` when a party signals intent, cleared when both bits are
     /// set (lock fires) or when `revoke_cancel_approval` removes a party's bit.
-    /// A record older than [`CANCEL_APPROVAL_TTL_SECONDS`] is treated as absent
-    /// by `cancel_escrow` (issue #713).
+    // A record older than [`CANCEL_APPROVAL_TTL_SECONDS`] is treated as absent
+    // by `cancel_escrow` (issue #713).
     CancelApproval,
     // ── tax_withholding_deductions storage keys ──────────────────────────────
     /// Persistent: tax rate in basis points (1 bp = 0.01 %) set by
@@ -632,9 +632,9 @@ pub enum DataKey {
     TaxRate,
     /// Persistent per-milestone: written by `tax_withholding_deductions` when
     /// tax has been computed and the milestone is pending admin resolution.
-    /// Stores a `TaxWithholdingRecord` containing the computed net payout and
-    /// withheld tax amount.  Cleared by the admin override endpoints once
-    /// the locked condition is resolved.
+    // Stores a `TaxWithholdingRecord` containing the computed net payout and
+    // withheld tax amount.  Cleared by the admin override endpoints once
+    // the locked condition is resolved.
     TaxWithholdingLock(u32),
     // ── multisig approval compact storage keys ─────────────────────────────
     /// **Superseded (issue #456).**  Previously held the registered multisig
@@ -645,8 +645,8 @@ pub enum DataKey {
     /// `multisig_approval_init` already-initialised guard) so a contract
     /// initialised before the change and then upgraded keeps its multisig
     /// regime.  The variant is kept, and no variant is reordered, so existing
-    /// variant discriminants stay stable — serialization compatibility for
-    /// already-written ledger entries.
+    // variant discriminants stay stable — serialization compatibility for
+    // already-written ledger entries.
     MultiSigSigners,
     /// **Superseded (issue #456).**  See `MultiSigSigners` above: the approval
     /// threshold now lives inside the consolidated `DataKey::MultiSigConfig`
@@ -659,9 +659,9 @@ pub enum DataKey {
     /// governance that spans days (issue #716).  Each bit position corresponds
     /// to a signer index in the
     /// `MultiSigSigners` vec; a set bit means that signer has approved.
-    /// The `u32` value is treated as a bitset, supporting up to 32 signers.
-    /// Key type: `u32` (the proposal index) — significantly smaller than a
-    /// composite `(Address, u32)` alternative.
+    // The `u32` value is treated as a bitset, supporting up to 32 signers.
+    // Key type: `u32` (the proposal index) — significantly smaller than a
+    // composite `(Address, u32)` alternative.
     MultiSigApproval(u32),
     /// Retired (#1001): no longer read or written; the applied split is
     /// reported by `ArbitrationSplitAppliedEvent`. Kept for discriminant
@@ -674,10 +674,10 @@ pub enum DataKey {
     /// (`cancel_admin_transfer_proposal`), so the signer approvals already
     /// collected can never be silently redirected to a different
     /// `new_admin` mid-flight.
-    ///
-    /// Appended at the end of `DataKey` so existing variant discriminants
-    /// stay stable (serialization compatibility for already-written ledger
-    /// entries).
+    //
+    // Appended at the end of `DataKey` so existing variant discriminants
+    // stay stable (serialization compatibility for already-written ledger
+    // entries).
     PendingAdminTransfer,
     // ── execution locks (see `assert_no_*_in_progress` guards) ─────────────
     //
@@ -697,14 +697,14 @@ pub enum DataKey {
     /// therefore touches one distinct multisig storage key instead of the two
     /// separate `MultiSigSigners` / `MultiSigThreshold` entries it replaced,
     /// and the contract-instance entry needs 28 bytes less for a three-signer
-    /// set (the removed key/value pair costs more than the tuple wrapper the
-    /// consolidated value adds).
-    ///
-    /// Appended at the end of `DataKey` so existing variant discriminants stay
-    /// stable (serialization compatibility for already-written ledger entries).
+    // set (the removed key/value pair costs more than the tuple wrapper the
+    // consolidated value adds).
+    //
+    // Appended at the end of `DataKey` so existing variant discriminants stay
+    // stable (serialization compatibility for already-written ledger entries).
     MultiSigConfig,
     /// Persistent: records a dispute start time and prior milestone status.
-    /// Appended to preserve existing key discriminants.
+    // Appended to preserve existing key discriminants.
     DisputeInfo(u32),
     /// Instance: the configured timeout for dispute escalation.
     DisputeTimeout,
@@ -732,16 +732,16 @@ pub enum DataKey {
     /// `ACCEPTANCE_WINDOW_SECONDS` window checked by `withdraw_unaccepted`.
     FundedAt,
     /// Instance: number of milestones that hold their own deposit (#999).
-    /// `fund_milestone` advances it by one, so deciding whether the job is
-    /// fully funded is a comparison with `milestone_count` instead of a scan
-    /// over every milestone.  `fund` sets it to `milestone_count` and
-    /// `add_milestone` keeps it equal to the new count, so a funded job
-    /// always satisfies `FundedCount == milestone_count`.  `reduce_milestone`
-    /// leaves it alone: a reduced milestone stays funded.  There is no
-    /// milestone-removal endpoint; one would have to decrement it for every
-    /// funded milestone it removes.  Escrows created before this key existed
-    /// have no entry; `load_funded_count` counts their milestones once and
-    /// the next `fund_milestone` stores the result.
+    // `fund_milestone` advances it by one, so deciding whether the job is
+    // fully funded is a comparison with `milestone_count` instead of a scan
+    // over every milestone.  `fund` sets it to `milestone_count` and
+    // `add_milestone` keeps it equal to the new count, so a funded job
+    // always satisfies `FundedCount == milestone_count`.  `reduce_milestone`
+    // leaves it alone: a reduced milestone stays funded.  There is no
+    // milestone-removal endpoint; one would have to decrement it for every
+    // funded milestone it removes.  Escrows created before this key existed
+    // have no entry; `load_funded_count` counts their milestones once and
+    // the next `fund_milestone` stores the result.
     FundedCount,
     /// Persistent: the monotonic counter behind contract-assigned
     /// admin-transfer proposal IDs (issue #785).  `propose_admin_transfer`
@@ -759,14 +759,14 @@ pub enum DataKey {
     AdminProposal(u32),
     /// Persistent: the address that receives withheld tax, configured by the
     /// admin through `set_tax_recipient` (issue #788).
-    /// `tax_withholding_deductions` refuses to record a withholding unless a
-    /// recipient exists, so a withheld amount can never be created with no
-    /// destination.
+    // `tax_withholding_deductions` refuses to record a withholding unless a
+    // recipient exists, so a withheld amount can never be created with no
+    // destination.
     TaxRecipient,
     /// Persistent: the tax recipient captured for milestone `u32` at the
     /// moment `tax_withholding_deductions` withheld its tax (issue #788).
-    /// Every tax settlement path pays this address; records written before
-    /// the capture existed fall back to `DataKey::TaxRecipient`.
+    // Every tax settlement path pays this address; records written before
+    // the capture existed fall back to `DataKey::TaxRecipient`.
     TaxWithholdingRecipient(u32),
     /// Instance: the arbiter's fee in basis points of a disputed milestone's
     /// remaining balance, fixed at construction (issue #738).  Absent means
@@ -789,8 +789,8 @@ pub enum DataKey {
     /// set by `set_milestone_due_dates`.  Absent or `0` means no deadline.
     DueAt(u32),
     /// Instance: address receiving the configured treasury share of payouts.
-    /// Absent means the admin address is used, so existing deployments keep
-    /// working without a migration.
+    // Absent means the admin address is used, so existing deployments keep
+    // working without a migration.
     Treasury,
     /// Instance: admin-timelocked treasury change awaiting execution.
     PendingTreasury,
@@ -801,7 +801,7 @@ pub enum DataKey {
     /// blocking state is active. Overlapping states share one interval.
     PausedAt,
     /// Instance: completed pause seconds accumulated across all intervals.
-    /// Together with `PausedAt` this gives the cumulative pause clock.
+    // Together with `PausedAt` this gives the cumulative pause clock.
     PausedSeconds,
     /// Persistent per-milestone: value of the cumulative pause clock when the
     /// milestone's current clock (due date, review window or dispute timeout)
@@ -945,10 +945,10 @@ pub struct MilestoneDueDatesSetEvent {
 
 /// Emitted once per approved milestone by `approve_partial`,
 /// `approve_milestone` and `approve_milestones`.
-///
-/// Carries only what the approval changed. Parties, token, milestone count,
-/// total and auto-release window never change after `initialize` and are in
-/// `InitializedEvent`; consumers join on the contract ID (#742).
+//
+// Carries only what the approval changed. Parties, token, milestone count,
+// total and auto-release window never change after `initialize` and are in
+// `InitializedEvent`; consumers join on the contract ID (#742).
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ApprovedEvent {
@@ -988,7 +988,7 @@ pub struct EvidenceSubmittedEvent {
 }
 
 /// Emitted by `resolve_dispute` and `apply_dispute_arbitration_split`.
-/// Client, freelancer and token are in `InitializedEvent` (#742).
+// Client, freelancer and token are in `InitializedEvent` (#742).
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DisputeEscalatedEvent {
@@ -1027,13 +1027,13 @@ pub struct DisputeResolvedEvent {
 }
 
 /// Immutable record of a successful `apply_dispute_arbitration_split` call.
-///
-/// Every field reconciles exactly with the state the call persisted:
-/// `client_refund` / `freelancer_payout` are the amounts actually transferred
-/// (capped to the contract balance), `client_refund_bps` is the BPS the arbiter
-/// applied, `released_amount` is the
-/// milestone's cumulative release after the split, and `status` is the terminal
-/// milestone status stored by the call. Emitted only on the success path.
+//
+// Every field reconciles exactly with the state the call persisted:
+// `client_refund` / `freelancer_payout` are the amounts actually transferred
+// (capped to the contract balance), `client_refund_bps` is the BPS the arbiter
+// applied, `released_amount` is the
+// milestone's cumulative release after the split, and `status` is the terminal
+// milestone status stored by the call. Emitted only on the success path.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ArbitrationSplitAppliedEvent {
@@ -1106,7 +1106,7 @@ pub struct PendingTreasury {
 }
 
 /// Emitted on every freelancer payout that charges a treasury fee (#674).
-/// Published by `apply_treasury_update` when the fee treasury changes.
+// Published by `apply_treasury_update` when the fee treasury changes.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TreasuryUpdatedEvent {
@@ -1212,10 +1212,10 @@ pub struct RatioSplit {
 }
 
 /// Escrow interest/yield share configuration with an execution lock.
-///
-/// `client_share_bps + freelancer_share_bps` must equal `BPS_SCALE` (10_000).
-/// When `locked` is true, share modifications via `set_escrow_interest_yield`
-/// are rejected until an admin unlocks the state.
+//
+// `client_share_bps + freelancer_share_bps` must equal `BPS_SCALE` (10_000).
+// When `locked` is true, share modifications via `set_escrow_interest_yield`
+// are rejected until an admin unlocks the state.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EscrowInterestYieldState {
@@ -1283,16 +1283,16 @@ pub struct OverdueReclaimedEvent {
 
 /// Emitted by `replace_arbiter` when the client and the freelancer jointly
 /// appoint a new arbiter (issue #731).
-///
-/// `old` is the arbiter recorded in `JobMeta` immediately before the call and
-/// `new` is the arbiter persisted by it.  From the next call onward every
-/// arbitration endpoint (`resolve_dispute`,
-/// `apply_dispute_arbitration_split`) authorises against `new`, because they
-/// compare their caller against the stored `JobMeta::arbiter` field that this
-/// call rewrites.  Emitted only on the success path — every rejection
-/// (`Paused` / `EscrowLocked` / `InvalidAddress` / `NotInitialized` /
-/// `InvalidParties` / `DisputePending`) returns before the publish, so a
-/// failed call publishes nothing.
+//
+// `old` is the arbiter recorded in `JobMeta` immediately before the call and
+// `new` is the arbiter persisted by it.  From the next call onward every
+// arbitration endpoint (`resolve_dispute`,
+// `apply_dispute_arbitration_split`) authorises against `new`, because they
+// compare their caller against the stored `JobMeta::arbiter` field that this
+// call rewrites.  Emitted only on the success path — every rejection
+// (`Paused` / `EscrowLocked` / `InvalidAddress` / `NotInitialized` /
+// `InvalidParties` / `DisputePending`) returns before the publish, so a
+// failed call publishes nothing.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ArbiterReplacedEvent {
@@ -1329,17 +1329,17 @@ pub struct CancelEscrowInitiatedEvent {
 
 /// Stored under `DataKey::CancelApproval` between the first and the second
 /// `cancel_escrow` approval.
-///
-/// Carries the ledger timestamp at which the approval round started so that an
-/// approval older than [`CANCEL_APPROVAL_TTL_SECONDS`] can be expired instead of
-/// being completed by the counter-party (issue #713).
+//
+// Carries the ledger timestamp at which the approval round started so that an
+// approval older than [`CANCEL_APPROVAL_TTL_SECONDS`] can be expired instead of
+// being completed by the counter-party (issue #713).
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CancelApprovalRecord {
     /// Bitmask of the approvals recorded so far.
-    /// bit 0 (value 1) = client approved, bit 1 (value 2) = freelancer approved.
-    /// A stored record only ever holds an unexpired, single-party approval,
-    /// because the second approval fires the lock and clears the record.
+    // bit 0 (value 1) = client approved, bit 1 (value 2) = freelancer approved.
+    // A stored record only ever holds an unexpired, single-party approval,
+    // because the second approval fires the lock and clears the record.
     pub mask: u32,
     /// Ledger timestamp of the round's first approval.  The approval expires
     /// `CANCEL_APPROVAL_TTL_SECONDS` after this instant, and a fresh round
@@ -1349,14 +1349,14 @@ pub struct CancelApprovalRecord {
 
 /// Emitted by `cancel_escrow` when a party records their cancellation approval
 /// but the counter-party has not yet approved (single-signature stage).
-/// Lets indexers track partial cancel intent without treating it as a finalized
-/// cancel.
+// Lets indexers track partial cancel intent without treating it as a finalized
+// cancel.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CancelApprovalRecordedEvent {
     pub caller: Address,
     /// Current bitmask after recording this approval.
-    /// bit 0 = client approved, bit 1 = freelancer approved.
+    // bit 0 = client approved, bit 1 = freelancer approved.
     pub approval_mask: u32,
     /// Ledger timestamp of the round's first approval — the instant the
     /// `CANCEL_APPROVAL_TTL_SECONDS` window started.  Lets indexers tell a
@@ -1419,10 +1419,10 @@ pub struct EmergencyPartyUnpausedEvent {
 }
 
 /// Emitted by `emergency_pause_claim_refund` on its success path only.
-///
-/// Published under the topics
-/// `(symbol_short!("epclaim"), admin)` so indexers can track
-/// emergency refund settlements without replaying storage transitions.
+//
+// Published under the topics
+// `(symbol_short!("epclaim"), admin)` so indexers can track
+// emergency refund settlements without replaying storage transitions.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EmergencyPauseClaimRefundEvent {
@@ -1441,8 +1441,8 @@ pub struct EmergencyPauseClaimRefundEvent {
 
 /// Emitted by `emergency_pause_admin_override` when the admin overrides the
 /// pause state. Every field reconciles with the state the call persisted:
-/// `paused` is the new value written to `DataKey::Paused` and `previous` is
-/// whether any pause was in effect before. Emitted only on the success path.
+// `paused` is the new value written to `DataKey::Paused` and `previous` is
+// whether any pause was in effect before. Emitted only on the success path.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EmergencyPauseAdminOverrideEvent {
@@ -1570,8 +1570,8 @@ pub struct TaxPaidEvent {
 // ── escrow_interest_yield admin-override config ──────────────────────────────
 
 /// Consolidated yield configuration stored under `DataKey::YieldConfig`.
-/// Bundles all yield-related settings into a single struct-valued ledger
-/// entry so `admin_set_yield_rate` touches one key instead of several.
+// Bundles all yield-related settings into a single struct-valued ledger
+// entry so `admin_set_yield_rate` touches one key instead of several.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct YieldConfig {
@@ -1654,7 +1654,7 @@ pub struct EscrowInterestYieldEvent {
 }
 
 /// Emitted by set_escrow_interest_yield when the admin updates the yield-share configuration.
-/// Every field reconciles with the state persisted under DataKey::InterestYieldState.
+// Every field reconciles with the state persisted under DataKey::InterestYieldState.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EscrowInterestYieldSetEvent {
@@ -1665,7 +1665,7 @@ pub struct EscrowInterestYieldSetEvent {
 }
 
 /// Emitted by unlock_escrow_interest_yield when the admin clears the execution lock.
-/// Every field reconciles with the state persisted under DataKey::InterestYieldState.
+// Every field reconciles with the state persisted under DataKey::InterestYieldState.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EscrowInterestYieldUnlockedEvent {
@@ -1678,10 +1678,10 @@ pub struct EscrowInterestYieldUnlockedEvent {
 /// Emitted by `lock_escrow_interest_yield` when the admin takes the execution
 /// lock on the interest/yield share configuration. Every field reconciles with
 /// the state the call persisted under `DataKey::InterestYieldState`:
-/// `client_share_bps` / `freelancer_share_bps` are the shares the lock freezes
-/// (which always sum to `BPS_SCALE`) and `locked` is `true` because the lock is
-/// what the call applied. Emitted only on the success path — a rejected call
-/// (`Unauthorized` / `NotInitialized`) publishes nothing.
+// `client_share_bps` / `freelancer_share_bps` are the shares the lock freezes
+// (which always sum to `BPS_SCALE`) and `locked` is `true` because the lock is
+// what the call applied. Emitted only on the success path — a rejected call
+// (`Unauthorized` / `NotInitialized`) publishes nothing.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EscrowInterestYieldLockedEvent {
@@ -1710,8 +1710,8 @@ pub struct AdminOverrideStreamingReleaseEvent {
 }
 
 /// Result of checking whether a multisig proposal has reached the threshold.
-/// Returned by `is_multisig_approved` to give callers both the boolean
-/// decision and the raw approval bitmap for off-chain inspection.
+// Returned by `is_multisig_approved` to give callers both the boolean
+// decision and the raw approval bitmap for off-chain inspection.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MultiSigApprovalState {
@@ -1724,14 +1724,14 @@ pub struct MultiSigApprovalState {
 /// Consolidated multisig configuration (issue #456): the registered signer set
 /// and the approval threshold, persisted together in the single instance entry
 /// `DataKey::MultiSigConfig`.
-///
-/// The fields are positional on purpose: field `0` is the signer set, field `1`
-/// the threshold.  `#[contracttype]` encodes a tuple struct as a compact
-/// `ScVec`, whereas a named-field struct would be encoded as a symbol-keyed
-/// `ScMap` whose field symbols alone (`signers`, `threshold`) cost 36 bytes —
-/// more than the 28-byte saving this consolidation achieves — while still using
-/// one key.  Positional fields keep the entry smaller than the legacy two-key
-/// layout, for the same signer set.
+//
+// The fields are positional on purpose: field `0` is the signer set, field `1`
+// the threshold.  `#[contracttype]` encodes a tuple struct as a compact
+// `ScVec`, whereas a named-field struct would be encoded as a symbol-keyed
+// `ScMap` whose field symbols alone (`signers`, `threshold`) cost 36 bytes —
+// more than the 28-byte saving this consolidation achieves — while still using
+// one key.  Positional fields keep the entry smaller than the legacy two-key
+// layout, for the same signer set.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MultiSigConfig(pub Vec<Address>, pub u32);
@@ -1750,9 +1750,9 @@ pub struct MultiSigApprovedEvent {
 }
 
 /// Stored in `DataKey::PendingAdminTransfer` by `propose_admin_transfer`.
-/// Read by `execute_admin_transfer` (to check the multisig threshold and
-/// apply the swap) and `cancel_admin_transfer_proposal` /
-/// `get_pending_admin_transfer`.
+// Read by `execute_admin_transfer` (to check the multisig threshold and
+// apply the swap) and `cancel_admin_transfer_proposal` /
+// `get_pending_admin_transfer`.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PendingAdminTransfer {
@@ -1831,12 +1831,12 @@ pub struct AdminTransferCancelledEvent {
 }
 
 /// Lifecycle status of an admin-transfer proposal record (issue #785).
-///
-/// `Pending` is the only state that accepts approvals or can execute.
-/// `Executed` and `Cancelled` are terminal: the record stays on the ledger
-/// with its approval bitmap cleared as the tombstone that makes its ID — and
-/// every approval it ever held — permanently unusable, since the proposal ID
-/// counter only ever moves forward.
+//
+// `Pending` is the only state that accepts approvals or can execute.
+// `Executed` and `Cancelled` are terminal: the record stays on the ledger
+// with its approval bitmap cleared as the tombstone that makes its ID — and
+// every approval it ever held — permanently unusable, since the proposal ID
+// counter only ever moves forward.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum AdminProposalStatus {
@@ -1847,11 +1847,11 @@ pub enum AdminProposalStatus {
 
 /// Stored in `DataKey::AdminProposal(proposal_id)` by `propose_admin_transfer`
 /// (issue #785).  This record is what a multisig approval is bound to:
-/// `multisig_approve` only accepts an ID whose record exists and is still
-/// `Pending`, the approval bitmap lives inside the record beside the
-/// `new_admin` it would install, and `execute_admin_transfer` /
-/// `cancel_admin_transfer_proposal` mark it terminal and clear the bitmap, so
-/// neither the ID nor its approvals can ever be replayed.
+// `multisig_approve` only accepts an ID whose record exists and is still
+// `Pending`, the approval bitmap lives inside the record beside the
+// `new_admin` it would install, and `execute_admin_transfer` /
+// `cancel_admin_transfer_proposal` mark it terminal and clear the bitmap, so
+// neither the ID nor its approvals can ever be replayed.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AdminTransferProposal {
@@ -1945,18 +1945,18 @@ pub struct EmergencyPauseAllocationEvent {
 
 /// Emitted by `multisig_approval_init` when the multisig signer set and
 /// approval threshold are successfully registered (issue #455).
-///
-/// The initialisation is a one-time state transition: it is the *only* write
-/// path for the multisig configuration (`DataKey::MultiSigConfig`), so
-/// without an event the original configuration could only be recovered by
-/// replaying the ledger.  Both payload fields therefore reconcile exactly with
-/// what the call persisted — `signers` and `threshold` are the two fields of
-/// the `MultiSigConfig` written under `DataKey::MultiSigConfig` (read back from
-/// instance storage after the write).  Emitted only on the success path: every rejection
-/// (`NotInitialized` / `Unauthorized` / `AlreadyInitialized` /
-/// `MultiSigNoSigners` / `MultiSigTooManySigners` /
-/// `MultiSigInvalidThreshold` / `MultiSigDuplicateSigner`) returns before the
-/// publish, so a failed call publishes nothing.
+//
+// The initialisation is a one-time state transition: it is the *only* write
+// path for the multisig configuration (`DataKey::MultiSigConfig`), so
+// without an event the original configuration could only be recovered by
+// replaying the ledger.  Both payload fields therefore reconcile exactly with
+// what the call persisted — `signers` and `threshold` are the two fields of
+// the `MultiSigConfig` written under `DataKey::MultiSigConfig` (read back from
+// instance storage after the write).  Emitted only on the success path: every rejection
+// (`NotInitialized` / `Unauthorized` / `AlreadyInitialized` /
+// `MultiSigNoSigners` / `MultiSigTooManySigners` /
+// `MultiSigInvalidThreshold` / `MultiSigDuplicateSigner`) returns before the
+// publish, so a failed call publishes nothing.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MultisigApprovalInitEvent {
@@ -2048,7 +2048,7 @@ pub struct SplitRefundNetDistributionEvent {
 }
 
 /// Emitted by `upgrade` recording the outcome of a contract WASM upgrade.
-/// Emitted by `set_admin_role`.
+// Emitted by `set_admin_role`.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AdminRoleChangedEvent {
@@ -2577,40 +2577,40 @@ impl MilestoneEscrow {
     /// Calculate net distributions for a split refund by applying the platform
     /// fee allocation only to the freelancer's payout portion. The client's refund
     /// is fee-exempt.
-    ///
-    /// # Rounding Specification
-    /// When basis-point calculations do not divide evenly:
-    /// * Rounding Direction: Uses explicit round-to-nearest arithmetic (half rounds up)
-    ///   via `split_round_nearest` (`(amount * bps + 5_000) / 10_000`).
-    /// * Gross Split: `client_net_refund` is rounded to nearest stroop; `gross_payout`
-    ///   receives the exact remainder (`total_amount - client_net_refund`), ensuring
-    ///   no unit is created or destroyed.
-    /// * Fee Deductions: `client_fee_share` and `treasury_fee_share` are rounded to
-    ///   nearest stroop; `freelancer_net_payout` receives the remaining balance
-    ///   (`gross_payout - client_fee_share - treasury_fee_share`).
-    /// * Conservation Invariant: All four return values sum exactly to the input amount:
-    ///   `client_net_refund + client_fee_share + freelancer_net_payout + treasury_fee_share == total_amount`.
-    ///   Remainders are never silently discarded.
-    ///
-    /// # Parameters
-    /// * `total_amount`          – Total amount to split; must be > 0.
-    /// * `client_refund_bps`     – Client refund share in basis points (0–10 000).
-    /// * `freelancer_payout_bps` – Freelancer payout share in basis points (0–10 000).
-    ///                             The two BPS values must sum to `BPS_SCALE` (10 000).
-    /// * `fee_allocation`        – Platform fee allocation applied to the freelancer's gross payout.
-    ///
-    /// # Returns
-    /// A `SplitRefundFeeDistribution` detailing net amounts and fee shares.
-    ///
-    /// # Errors
-    /// * `Paused`        – Contract is currently paused.
-    /// * `InvalidAmount` – `total_amount` ≤ 0 or arithmetic underflow.
-    /// * `InvalidRatio`  – `client_refund_bps + freelancer_payout_bps != 10_000`.
-    ///
-    /// # Validation order
-    /// `total_amount` and the BPS ratio are validated before any storage read,
-    /// so an invalid argument is rejected without touching the ledger; the
-    /// admin and emergency pause checks run afterwards.
+    //
+    // # Rounding Specification
+    // When basis-point calculations do not divide evenly:
+    // * Rounding Direction: Uses explicit round-to-nearest arithmetic (half rounds up)
+    //   via `split_round_nearest` (`(amount * bps + 5_000) / 10_000`).
+    // * Gross Split: `client_net_refund` is rounded to nearest stroop; `gross_payout`
+    //   receives the exact remainder (`total_amount - client_net_refund`), ensuring
+    //   no unit is created or destroyed.
+    // * Fee Deductions: `client_fee_share` and `treasury_fee_share` are rounded to
+    //   nearest stroop; `freelancer_net_payout` receives the remaining balance
+    //   (`gross_payout - client_fee_share - treasury_fee_share`).
+    // * Conservation Invariant: All four return values sum exactly to the input amount:
+    //   `client_net_refund + client_fee_share + freelancer_net_payout + treasury_fee_share == total_amount`.
+    //   Remainders are never silently discarded.
+    //
+    // # Parameters
+    // * `total_amount`          – Total amount to split; must be > 0.
+    // * `client_refund_bps`     – Client refund share in basis points (0–10 000).
+    // * `freelancer_payout_bps` – Freelancer payout share in basis points (0–10 000).
+    //                             The two BPS values must sum to `BPS_SCALE` (10 000).
+    // * `fee_allocation`        – Platform fee allocation applied to the freelancer's gross payout.
+    //
+    // # Returns
+    // A `SplitRefundFeeDistribution` detailing net amounts and fee shares.
+    //
+    // # Errors
+    // * `Paused`        – Contract is currently paused.
+    // * `InvalidAmount` – `total_amount` ≤ 0 or arithmetic underflow.
+    // * `InvalidRatio`  – `client_refund_bps + freelancer_payout_bps != 10_000`.
+    //
+    // # Validation order
+    // `total_amount` and the BPS ratio are validated before any storage read,
+    // so an invalid argument is rejected without touching the ledger; the
+    // admin and emergency pause checks run afterwards.
     pub fn split_refund_net_distribution(
         env: Env,
         total_amount: i128,
@@ -3351,123 +3351,123 @@ impl MilestoneEscrow {
     }
 
     /// Initialize a new milestone escrow job.
-    ///
-    /// Sets up the client/freelancer/arbiter relationship, the settlement
-    /// token, and the milestone schedule. Must be called exactly once; every
-    /// other state-mutating endpoint checks for prior initialization and
-    /// returns `NotInitialized` if this call was never made. The settlement
-    /// token is automatically added to the whitelist, and the platform fee
-    /// allocation defaults to 100 % freelancer / 0 % client / 0 % treasury.
-    ///
-    /// All integer arithmetic (summing `milestone_amounts`) is performed via
-    /// the internal `checked_initialize_total` helper, which uses
-    /// `i128::checked_add` on every addition and rejects non-positive amounts,
-    /// so no arithmetic can overflow or wrap silently — a typed `InvalidAmount`
-    /// error is returned instead.
-    ///
-    /// # Parameters
-    /// * `admin`                – Address that will control admin-only
-    ///                           endpoints (whitelist management, pause /
-    ///                           resume, admin overrides, yield config).
-    ///                           Must authorize the call.
-    /// * `client`               – Address that funds the job and approves
-    ///                           milestone releases.
-    /// * `freelancer`           – Address that delivers milestones and
-    ///                           receives payouts.
-    /// * `arbiter`              – Address that resolves disputes via
-    ///                           `resolve_dispute`.
-    /// * `token`                – Settlement token contract address used for
-    ///                           all deposits and payouts.
-    /// * `auto_release_seconds` – Seconds after a milestone is marked
-    ///                           delivered before it becomes eligible for
-    ///                           `claim_auto_release`.  Must be non-zero.
-    ///                           The default dispute timeout is 30 days; use
-    ///                           `initialize_with_dispute_timeout` to set a
-    ///                           custom timeout.
-    /// * `milestone_amounts`    – Ordered list of token amounts owed per
-    ///                           milestone.  Must be non-empty; every
-    ///                           individual amount must be strictly positive
-    ///                           (`> 0`).
-    /// * `milestone_spec_hashes` – Ordered 32-byte hashes of the corresponding
-    ///                            off-chain milestone descriptions.
-    ///
-    /// # Returns
-    /// `Ok(())` on success.  At that point the following state has been
-    /// committed atomically:
-    /// * `DataKey::Job` (instance storage) – `JobMeta` with the supplied
-    ///   parties, token, `auto_release_seconds`, milestone count, and the sum
-    ///   of `milestone_amounts` as `total_amount`.
-    /// * `DataKey::Milestone(i)` (persistent storage) – one `Milestone` entry
-    ///   per element of `milestone_amounts`, each starting in
-    ///   `MilestoneStatus::Pending` with `released_amount = 0`.
-    /// * Each `Milestone.spec_hash` – the corresponding hash from
-    ///   `milestone_spec_hashes`.
-    /// * `DataKey::Admin` (instance storage only) – the `admin`
-    ///   address.
-    /// * `DataKey::Version` (instance storage) – version marker `1u32`.
-    /// * `DataKey::Ep` (instance storage) – emergency-pause flag set to
-    ///   `false`.
-    /// * `DataKey::PlatformFeeAllocation` (persistent storage) – fee allocation
-    ///   defaulting to 100 % freelancer / 0 % client / 0 % treasury.
-    /// * `DataKey::WhitelistedTokens` (persistent storage) – whitelist
-    ///   initialized with `token` as its sole entry.
-    ///
-    /// An `"init"` event carrying an [`InitializedEvent`] is published after
-    /// all state is written. It includes the full `milestone_amounts` vec and
-    /// corresponding `milestone_spec_hashes`.
-    ///
-    /// On any error path the Soroban host rolls back all storage writes made
-    /// during this invocation, so the contract remains in its uninitialized state
-    /// and a subsequent valid call will succeed.
-    ///
-    /// # Errors
-    /// Errors are returned in the order the corresponding checks appear in the
-    /// function body.
-    ///
-    /// * [`Error::AlreadyInitialized`] – `DataKey::Job` is already present in
-    ///   instance storage, meaning `initialize` has already completed
-    ///   successfully (or a prior attempt wrote the reentrancy sentinel and the
-    ///   transaction was not rolled back).  No state is mutated.
-    ///
-    /// * [`Error::InvalidAddress`] – Any address argument fails the internal
-    ///   `validate_address` check, which rejects:
-    ///   - The Stellar zero account,
-    ///   - The canonical Soroban zero contract address,
-    ///   - The escrow contract's own address
-    ///     (`env.current_contract_address()`).
-    ///   The check is applied in parameter order: `admin`, `client`,
-    ///   `freelancer`, `arbiter`, `token`.
-    ///
-    /// * [`Error::InvalidParties`] – Two or more party addresses collide.
-    ///   The escrow trust model requires four distinct addresses: the admin
-    ///   (platform), client, freelancer, and arbiter (neutral dispute
-    ///   resolver) must all be different.  Any of the following collisions
-    ///   is rejected: `client == freelancer`, `arbiter == client`,
-    ///   `arbiter == freelancer`, `admin == client`, `admin == freelancer`.
-    ///   The check runs immediately after the zero-address validation so a
-    ///   collision is caught before any milestone amount arithmetic runs.
-    ///
-    /// * [`Error::InvalidAmount`] – Any of the following conditions:
-    ///   - `milestone_amounts` is empty (no milestones to escrow).
-    ///   - `milestone_spec_hashes.len()` differs from
-    ///     `milestone_amounts.len()`.
-    ///   - Any individual milestone amount is `≤ 0` (zero or negative amounts
-    ///     are not valid escrow values).
-    ///   - The sum of all milestone amounts overflows `i128`.
-    ///
-    /// * [`Error::InvalidDuration`] – `auto_release_seconds` is `0` or exceeds
-    ///   `MAX_AUTO_RELEASE_SECONDS` (10 years), which would disable the
-    ///   auto-release window or risk arithmetic overflow in deadline
-    ///   calculations.
-    ///
-    /// * [`Error::InvalidMilestone`] – An element of `milestone_amounts` could
-    ///   not be retrieved by index during the milestone-storage loop.  In
-    ///   practice this indicates an internal SDK-level error rather than a
-    ///   caller mistake.
-    ///
-    /// Unit tests are built with a no-argument constructor instead (below), so
-    /// they can register the contract and call the test-only `initialize`;
-    /// `constructor_tests` deploys a release build to cover this one.
+    //
+    // Sets up the client/freelancer/arbiter relationship, the settlement
+    // token, and the milestone schedule. Must be called exactly once; every
+    // other state-mutating endpoint checks for prior initialization and
+    // returns `NotInitialized` if this call was never made. The settlement
+    // token is automatically added to the whitelist, and the platform fee
+    // allocation defaults to 100 % freelancer / 0 % client / 0 % treasury.
+    //
+    // All integer arithmetic (summing `milestone_amounts`) is performed via
+    // the internal `checked_initialize_total` helper, which uses
+    // `i128::checked_add` on every addition and rejects non-positive amounts,
+    // so no arithmetic can overflow or wrap silently — a typed `InvalidAmount`
+    // error is returned instead.
+    //
+    // # Parameters
+    // * `admin`                – Address that will control admin-only
+    //                           endpoints (whitelist management, pause /
+    //                           resume, admin overrides, yield config).
+    //                           Must authorize the call.
+    // * `client`               – Address that funds the job and approves
+    //                           milestone releases.
+    // * `freelancer`           – Address that delivers milestones and
+    //                           receives payouts.
+    // * `arbiter`              – Address that resolves disputes via
+    //                           `resolve_dispute`.
+    // * `token`                – Settlement token contract address used for
+    //                           all deposits and payouts.
+    // * `auto_release_seconds` – Seconds after a milestone is marked
+    //                           delivered before it becomes eligible for
+    //                           `claim_auto_release`.  Must be non-zero.
+    //                           The default dispute timeout is 30 days; use
+    //                           `initialize_with_dispute_timeout` to set a
+    //                           custom timeout.
+    // * `milestone_amounts`    – Ordered list of token amounts owed per
+    //                           milestone.  Must be non-empty; every
+    //                           individual amount must be strictly positive
+    //                           (`> 0`).
+    // * `milestone_spec_hashes` – Ordered 32-byte hashes of the corresponding
+    //                            off-chain milestone descriptions.
+    //
+    // # Returns
+    // `Ok(())` on success.  At that point the following state has been
+    // committed atomically:
+    // * `DataKey::Job` (instance storage) – `JobMeta` with the supplied
+    //   parties, token, `auto_release_seconds`, milestone count, and the sum
+    //   of `milestone_amounts` as `total_amount`.
+    // * `DataKey::Milestone(i)` (persistent storage) – one `Milestone` entry
+    //   per element of `milestone_amounts`, each starting in
+    //   `MilestoneStatus::Pending` with `released_amount = 0`.
+    // * Each `Milestone.spec_hash` – the corresponding hash from
+    //   `milestone_spec_hashes`.
+    // * `DataKey::Admin` (instance storage only) – the `admin`
+    //   address.
+    // * `DataKey::Version` (instance storage) – version marker `1u32`.
+    // * `DataKey::Ep` (instance storage) – emergency-pause flag set to
+    //   `false`.
+    // * `DataKey::PlatformFeeAllocation` (persistent storage) – fee allocation
+    //   defaulting to 100 % freelancer / 0 % client / 0 % treasury.
+    // * `DataKey::WhitelistedTokens` (persistent storage) – whitelist
+    //   initialized with `token` as its sole entry.
+    //
+    // An `"init"` event carrying an [`InitializedEvent`] is published after
+    // all state is written. It includes the full `milestone_amounts` vec and
+    // corresponding `milestone_spec_hashes`.
+    //
+    // On any error path the Soroban host rolls back all storage writes made
+    // during this invocation, so the contract remains in its uninitialized state
+    // and a subsequent valid call will succeed.
+    //
+    // # Errors
+    // Errors are returned in the order the corresponding checks appear in the
+    // function body.
+    //
+    // * [`Error::AlreadyInitialized`] – `DataKey::Job` is already present in
+    //   instance storage, meaning `initialize` has already completed
+    //   successfully (or a prior attempt wrote the reentrancy sentinel and the
+    //   transaction was not rolled back).  No state is mutated.
+    //
+    // * [`Error::InvalidAddress`] – Any address argument fails the internal
+    //   `validate_address` check, which rejects:
+    //   - The Stellar zero account,
+    //   - The canonical Soroban zero contract address,
+    //   - The escrow contract's own address
+    //     (`env.current_contract_address()`).
+    //   The check is applied in parameter order: `admin`, `client`,
+    //   `freelancer`, `arbiter`, `token`.
+    //
+    // * [`Error::InvalidParties`] – Two or more party addresses collide.
+    //   The escrow trust model requires four distinct addresses: the admin
+    //   (platform), client, freelancer, and arbiter (neutral dispute
+    //   resolver) must all be different.  Any of the following collisions
+    //   is rejected: `client == freelancer`, `arbiter == client`,
+    //   `arbiter == freelancer`, `admin == client`, `admin == freelancer`.
+    //   The check runs immediately after the zero-address validation so a
+    //   collision is caught before any milestone amount arithmetic runs.
+    //
+    // * [`Error::InvalidAmount`] – Any of the following conditions:
+    //   - `milestone_amounts` is empty (no milestones to escrow).
+    //   - `milestone_spec_hashes.len()` differs from
+    //     `milestone_amounts.len()`.
+    //   - Any individual milestone amount is `≤ 0` (zero or negative amounts
+    //     are not valid escrow values).
+    //   - The sum of all milestone amounts overflows `i128`.
+    //
+    // * [`Error::InvalidDuration`] – `auto_release_seconds` is `0` or exceeds
+    //   `MAX_AUTO_RELEASE_SECONDS` (10 years), which would disable the
+    //   auto-release window or risk arithmetic overflow in deadline
+    //   calculations.
+    //
+    // * [`Error::InvalidMilestone`] – An element of `milestone_amounts` could
+    //   not be retrieved by index during the milestone-storage loop.  In
+    //   practice this indicates an internal SDK-level error rather than a
+    //   caller mistake.
+    //
+    // Unit tests are built with a no-argument constructor instead (below), so
+    // they can register the contract and call the test-only `initialize`;
+    // `constructor_tests` deploys a release build to cover this one.
     #[cfg(not(test))]
     #[allow(clippy::too_many_arguments)]
     pub fn __constructor(
@@ -3592,15 +3592,15 @@ impl MilestoneEscrow {
     }
 
     /// Test-only: `initialize` with a custom dispute timeout.
-    ///
-    /// After `dispute_timeout_seconds`, either the client or freelancer may
-    /// call `escalate_dispute` to restore the milestone to its status before
-    /// the dispute was raised. The timeout must be within
-    /// `MIN_DISPUTE_TIMEOUT_SECONDS..=MAX_DISPUTE_TIMEOUT_SECONDS`.
-    ///
-    /// # Errors
-    /// * [`Error::InvalidDisputeTimeout`] – `dispute_timeout_seconds` is out
-    ///   of range.
+    //
+    // After `dispute_timeout_seconds`, either the client or freelancer may
+    // call `escalate_dispute` to restore the milestone to its status before
+    // the dispute was raised. The timeout must be within
+    // `MIN_DISPUTE_TIMEOUT_SECONDS..=MAX_DISPUTE_TIMEOUT_SECONDS`.
+    //
+    // # Errors
+    // * [`Error::InvalidDisputeTimeout`] – `dispute_timeout_seconds` is out
+    //   of range.
     #[cfg(test)]
     #[allow(clippy::too_many_arguments)]
     pub fn initialize_with_dispute_timeout(
@@ -3909,38 +3909,38 @@ impl MilestoneEscrow {
     }
 
     /// Transfer admin control of the contract to a new address.
-    ///
-    /// The new admin immediately gains access to all admin-only endpoints
-    /// (whitelist management, pause/resume, emergency overrides, etc.); the
-    /// previous admin loses that access.
-    ///
-    /// # Checks (in order)
-    /// 1. `current_admin.require_auth()` — SDK-level signature check.
-    /// 2. Contract must be initialised (`NotInitialized`).
-    /// 3. `require_admin` — verified admin key matches `DataKey::Admin`.
-    /// 4. No multisig approval regime may exist (`Unauthorized`) — issue #786:
-    ///    once `multisig_approval_init` has registered signers, a
-    ///    single-signature transfer would bypass them; the admin must use
-    ///    `propose_admin_transfer` → approvals → `execute_admin_transfer`.
-    /// 5. `new_admin` must not be a zero address, the contract itself, or the
-    ///    current admin (`InvalidAddress`).
-    /// 6. No multisig admin-transfer proposal may already be pending
-    ///    (`AdminTransferPending`).
-    ///
-    /// # Parameters
-    /// * `current_admin` – Must match the currently stored admin. Must
-    ///                     authorize the call.
-    /// * `new_admin`     – Address to become the new admin.
-    ///
-    /// # Errors
-    /// * `NotInitialized`       – Contract has not been initialized.
-    /// * `Unauthorized`         – `current_admin` is not the stored admin, or a
-    ///                            multisig regime is configured (issue #786;
-    ///                            use the multisig proposal flow instead).
-    /// * `InvalidAddress`       – `new_admin` is a zero address, the contract
-    ///                            itself, or the current admin.
-    /// * `AdminTransferPending` – A multisig admin-transfer proposal is already
-    ///                            pending; execute or cancel it first.
+    //
+    // The new admin immediately gains access to all admin-only endpoints
+    // (whitelist management, pause/resume, emergency overrides, etc.); the
+    // previous admin loses that access.
+    //
+    // # Checks (in order)
+    // 1. `current_admin.require_auth()` — SDK-level signature check.
+    // 2. Contract must be initialised (`NotInitialized`).
+    // 3. `require_admin` — verified admin key matches `DataKey::Admin`.
+    // 4. No multisig approval regime may exist (`Unauthorized`) — issue #786:
+    //    once `multisig_approval_init` has registered signers, a
+    //    single-signature transfer would bypass them; the admin must use
+    //    `propose_admin_transfer` → approvals → `execute_admin_transfer`.
+    // 5. `new_admin` must not be a zero address, the contract itself, or the
+    //    current admin (`InvalidAddress`).
+    // 6. No multisig admin-transfer proposal may already be pending
+    //    (`AdminTransferPending`).
+    //
+    // # Parameters
+    // * `current_admin` – Must match the currently stored admin. Must
+    //                     authorize the call.
+    // * `new_admin`     – Address to become the new admin.
+    //
+    // # Errors
+    // * `NotInitialized`       – Contract has not been initialized.
+    // * `Unauthorized`         – `current_admin` is not the stored admin, or a
+    //                            multisig regime is configured (issue #786;
+    //                            use the multisig proposal flow instead).
+    // * `InvalidAddress`       – `new_admin` is a zero address, the contract
+    //                            itself, or the current admin.
+    // * `AdminTransferPending` – A multisig admin-transfer proposal is already
+    //                            pending; execute or cancel it first.
     pub fn transfer_admin(
         env: Env,
         current_admin: Address,
@@ -3998,65 +3998,65 @@ impl MilestoneEscrow {
     }
 
     /// Add a token contract address to the escrow's settlement-token whitelist.
-    ///
-    /// The whitelist controls which tokens are acceptable as settlement
-    /// currencies. It is checked at funding time and any token in it may be
-    /// used as the job's settlement token. Only the admin may modify the
-    /// whitelist, and only before the escrow is funded.
-    ///
-    /// # Parameters
-    /// * `admin` – Must hold the `FeeManager` role (root admin by default). Must authorize the
-    ///             call (`admin.require_auth()` is called internally).
-    /// * `token` – Token contract address to add to the whitelist. Must not
-    ///             be a sentinel zero address or the escrow contract itself.
-    ///
-    /// # Returns
-    /// `Ok(())` on success. At that point:
-    /// * `token` has been appended to `DataKey::WhitelistedTokens` in
-    ///   instance storage.
-    /// * A `"wtok"` event carrying a [`TokenWhitelistedEvent`] has been
-    ///   published with the acting `admin` and the newly whitelisted `token`.
-    ///
-    /// # Errors
-    /// Errors are returned in the order the checks appear in the function body.
-    ///
-    /// * [`Error::NotInitialized`] – Returned from any of three call sites
-    ///   inside the function:
-    ///   1. `require_admin` fails to load `DataKey::Admin` from instance
-    ///      storage (the contract was never initialized).
-    ///   2. `load_job_meta` fails to load `DataKey::JobMeta` from instance
-    ///      storage (initialize was never called or storage was cleared).
-    ///   3. The whitelist load fails to find `DataKey::WhitelistedTokens` in
-    ///      instance storage (same root cause as case 2).
-    ///   In practice, all three keys are written atomically by `initialize`,
-    ///   so only case 1 is reachable after a fully successful initialization.
-    ///
-    /// * [`Error::Unauthorized`] – `admin` is neither the `FeeManager` delegate
-    ///   nor, if none is set, the stored admin, or `admin.require_auth()` was
-    ///   not satisfied by the transaction's authorization envelope.
-    ///
-    /// * [`Error::InvalidAddress`] – `token` is one of the sentinel invalid
-    ///   addresses (checked immediately after the admin check, before any
-    ///   storage reads for job metadata or the whitelist):
-    ///   - The Stellar zero account,
-    ///   - The canonical Soroban zero contract,
-    ///   - The escrow contract's own address
-    ///     (`env.current_contract_address()`).
-    ///
-    /// * [`Error::AlreadyFunded`] – The escrow has already been funded
-    ///   (`JobMeta::funded` is `true`). Token whitelist changes are locked
-    ///   once the client has deposited funds to prevent post-funding token
-    ///   substitution attacks.
-    ///
-    /// * [`Error::TokenAlreadyWhitelisted`] – `token` is already present in
-    ///   the whitelist. This check runs before the capacity check, so a
-    ///   duplicate token is always reported as `TokenAlreadyWhitelisted` even
-    ///   when the whitelist is at capacity.
-    ///
-    /// * [`Error::WhitelistFull`] – The whitelist already contains
-    ///   `MAX_WHITELIST_SIZE` (50) entries. Adding another would exceed the
-    ///   capacity cap. This guards against unbounded `Vec` growth and `u32`
-    ///   length-counter overflow.
+    //
+    // The whitelist controls which tokens are acceptable as settlement
+    // currencies. It is checked at funding time and any token in it may be
+    // used as the job's settlement token. Only the admin may modify the
+    // whitelist, and only before the escrow is funded.
+    //
+    // # Parameters
+    // * `admin` – Must hold the `FeeManager` role (root admin by default). Must authorize the
+    //             call (`admin.require_auth()` is called internally).
+    // * `token` – Token contract address to add to the whitelist. Must not
+    //             be a sentinel zero address or the escrow contract itself.
+    //
+    // # Returns
+    // `Ok(())` on success. At that point:
+    // * `token` has been appended to `DataKey::WhitelistedTokens` in
+    //   instance storage.
+    // * A `"wtok"` event carrying a [`TokenWhitelistedEvent`] has been
+    //   published with the acting `admin` and the newly whitelisted `token`.
+    //
+    // # Errors
+    // Errors are returned in the order the checks appear in the function body.
+    //
+    // * [`Error::NotInitialized`] – Returned from any of three call sites
+    //   inside the function:
+    //   1. `require_admin` fails to load `DataKey::Admin` from instance
+    //      storage (the contract was never initialized).
+    //   2. `load_job_meta` fails to load `DataKey::JobMeta` from instance
+    //      storage (initialize was never called or storage was cleared).
+    //   3. The whitelist load fails to find `DataKey::WhitelistedTokens` in
+    //      instance storage (same root cause as case 2).
+    //   In practice, all three keys are written atomically by `initialize`,
+    //   so only case 1 is reachable after a fully successful initialization.
+    //
+    // * [`Error::Unauthorized`] – `admin` is neither the `FeeManager` delegate
+    //   nor, if none is set, the stored admin, or `admin.require_auth()` was
+    //   not satisfied by the transaction's authorization envelope.
+    //
+    // * [`Error::InvalidAddress`] – `token` is one of the sentinel invalid
+    //   addresses (checked immediately after the admin check, before any
+    //   storage reads for job metadata or the whitelist):
+    //   - The Stellar zero account,
+    //   - The canonical Soroban zero contract,
+    //   - The escrow contract's own address
+    //     (`env.current_contract_address()`).
+    //
+    // * [`Error::AlreadyFunded`] – The escrow has already been funded
+    //   (`JobMeta::funded` is `true`). Token whitelist changes are locked
+    //   once the client has deposited funds to prevent post-funding token
+    //   substitution attacks.
+    //
+    // * [`Error::TokenAlreadyWhitelisted`] – `token` is already present in
+    //   the whitelist. This check runs before the capacity check, so a
+    //   duplicate token is always reported as `TokenAlreadyWhitelisted` even
+    //   when the whitelist is at capacity.
+    //
+    // * [`Error::WhitelistFull`] – The whitelist already contains
+    //   `MAX_WHITELIST_SIZE` (50) entries. Adding another would exceed the
+    //   capacity cap. This guards against unbounded `Vec` growth and `u32`
+    //   length-counter overflow.
     pub fn add_whitelisted_token(env: Env, admin: Address, token: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         Self::require_role(&env, &admin, AdminRole::FeeManager)?;
@@ -4097,18 +4097,18 @@ impl MilestoneEscrow {
     }
 
     /// Removes a token from the escrow's whitelist.
-    ///
-    /// # Returns
-    /// * `Ok(())`            - The token was successfully removed.
-    ///
-    /// # Errors
-    /// * `NotInitialized`      - The contract has not been initialized (missing admin, job, or whitelisted tokens data).
-    /// * `Unauthorized`        - `admin` is neither the `FeeManager` delegate nor, if none is set,
-    ///   the stored admin.
-    /// * `AlreadyFunded`       - The job has already been funded, preventing further whitelist modifications.
-    /// * `InvalidAddress`      - The provided `token` address is the zero account or the zero contract.
-    /// * `TokenNotWhitelisted` - The whitelist is empty, or the provided `token` is not present in the whitelist.
-    /// * `WhitelistMinimum`    - Removing the token would leave the whitelist empty (the contract requires at least one token to remain).
+    //
+    // # Returns
+    // * `Ok(())`            - The token was successfully removed.
+    //
+    // # Errors
+    // * `NotInitialized`      - The contract has not been initialized (missing admin, job, or whitelisted tokens data).
+    // * `Unauthorized`        - `admin` is neither the `FeeManager` delegate nor, if none is set,
+    //   the stored admin.
+    // * `AlreadyFunded`       - The job has already been funded, preventing further whitelist modifications.
+    // * `InvalidAddress`      - The provided `token` address is the zero account or the zero contract.
+    // * `TokenNotWhitelisted` - The whitelist is empty, or the provided `token` is not present in the whitelist.
+    // * `WhitelistMinimum`    - Removing the token would leave the whitelist empty (the contract requires at least one token to remain).
     pub fn remove_whitelisted_token(env: Env, admin: Address, token: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         Self::require_role(&env, &admin, AdminRole::FeeManager)?;
@@ -4157,38 +4157,38 @@ impl MilestoneEscrow {
     }
 
     /// Returns whether `token` is present in the stored whitelist.
-    ///
-    /// Returns `false` if the whitelist has not been stored, is empty, or does
-    /// not contain `token`. Returns `true` when it does. A full whitelist is
-    /// checked the same way; its size does not otherwise affect the result.
-    /// This read-only query requires no authorization.
+    //
+    // Returns `false` if the whitelist has not been stored, is empty, or does
+    // not contain `token`. Returns `true` when it does. A full whitelist is
+    // checked the same way; its size does not otherwise affect the result.
+    // This read-only query requires no authorization.
     pub fn is_token_whitelisted(env: Env, token: Address) -> bool {
         Self::read_whitelist(&env).is_some_and(|whitelist| whitelist.contains(&token))
     }
 
     /// Return the list of whitelisted token addresses.
-    ///
-    /// Strictly read-only: performs a single `get` on instance storage and no
-    /// writes to instance, persistent, or temporary storage. Keep it that way —
-    /// the storage handle is only ever used through `Self::read_whitelist`.
-    /// No `has` probe precedes the `get`: the `Option` it returns already
-    /// distinguishes "never written" from "written", so the key is resolved
-    /// exactly once per invocation (#484).
-    ///
-    /// # Errors
-    /// * `NotInitialized` – The whitelist has never been written (the contract
-    ///   has not been initialized). Returns a typed error rather than
-    ///   panicking or defaulting to an empty vector.
+    //
+    // Strictly read-only: performs a single `get` on instance storage and no
+    // writes to instance, persistent, or temporary storage. Keep it that way —
+    // the storage handle is only ever used through `Self::read_whitelist`.
+    // No `has` probe precedes the `get`: the `Option` it returns already
+    // distinguishes "never written" from "written", so the key is resolved
+    // exactly once per invocation (#484).
+    //
+    // # Errors
+    // * `NotInitialized` – The whitelist has never been written (the contract
+    //   has not been initialized). Returns a typed error rather than
+    //   panicking or defaulting to an empty vector.
     pub fn get_whitelisted_tokens(env: Env) -> Result<Vec<Address>, Error> {
         Self::read_whitelist(&env).ok_or(Error::NotInitialized)
     }
 
     /// The single settlement token fixed for this escrow at creation (issue #680).
-    ///
-    /// Read-only replacement for the legacy per-escrow whitelist: token
-    /// admission is enforced platform-wide by the factory's allow-list, not by
-    /// the escrow's whitelist, so callers should use this getter when they need
-    /// the currency a job actually settles in.
+    //
+    // Read-only replacement for the legacy per-escrow whitelist: token
+    // admission is enforced platform-wide by the factory's allow-list, not by
+    // the escrow's whitelist, so callers should use this getter when they need
+    // the currency a job actually settles in.
     pub fn token(env: Env) -> Result<Address, Error> {
         Ok(Self::load_job_meta(&env)?.token)
     }
@@ -4199,25 +4199,25 @@ impl MilestoneEscrow {
     }
 
     /// Deposit the full escrow amount into the contract.
-    ///
-    /// Transfers the sum of all milestone amounts from the client to the
-    /// contract in a single token transfer. The `funded` flag is set before
-    /// the transfer is executed to prevent reentrant double-funding. Must be
-    /// called once, after `initialize` and before any milestone can be
-    /// delivered or approved.
-    ///
-    /// # Parameters
-    /// * `client` – Must match the job's stored client. Must authorize the
-    ///              call.
-    ///
-    /// # Errors
-    /// * `Paused`           – The contract is emergency-paused.
-    /// * `NotInitialized`   – Contract has not been initialized.
-    /// * `AlreadyFunded`    – The job has already been funded.
-    /// * `Unauthorized`     – `client` does not match the job's client.
-    /// * `InvalidAddress`   – `client` is a zero address.
-    /// * `InvalidAmount`    – The total milestone amount is invalid (e.g.
-    ///                        overflow or non-positive).
+    //
+    // Transfers the sum of all milestone amounts from the client to the
+    // contract in a single token transfer. The `funded` flag is set before
+    // the transfer is executed to prevent reentrant double-funding. Must be
+    // called once, after `initialize` and before any milestone can be
+    // delivered or approved.
+    //
+    // # Parameters
+    // * `client` – Must match the job's stored client. Must authorize the
+    //              call.
+    //
+    // # Errors
+    // * `Paused`           – The contract is emergency-paused.
+    // * `NotInitialized`   – Contract has not been initialized.
+    // * `AlreadyFunded`    – The job has already been funded.
+    // * `Unauthorized`     – `client` does not match the job's client.
+    // * `InvalidAddress`   – `client` is a zero address.
+    // * `InvalidAmount`    – The total milestone amount is invalid (e.g.
+    //                        overflow or non-positive).
     pub fn fund(env: Env, client: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         Self::ensure_not_paused(&env)?;
@@ -4349,36 +4349,36 @@ impl MilestoneEscrow {
     }
 
     /// Append a new `Pending` milestone to a funded escrow (issue #737).
-    ///
-    /// Real freelance work changes scope after funding; without this endpoint
-    /// the only ways to add work are cancelling the whole escrow or leaving
-    /// the new deliverable unfunded.  Both parties must sign, and the client
-    /// deposits `amount` into escrow in the same call, so the conservation
-    /// invariant `total_amount == Î£ milestone.amounts` holds across the
-    /// amendment: `total_amount` grows by exactly `amount` and the escrow
-    /// token balance grows by exactly `amount`.
-    ///
-    /// # Authorization
-    /// `client` and `freelancer` must both match the addresses stored on the
-    /// job and both authorise the call — neither party can extend scope alone.
-    ///
-    /// # Parameters
-    /// * `client`     – The job's client; pays the new milestone.
-    /// * `freelancer` – The job's freelancer; consents to the extra scope.
-    /// * `amount`     – New milestone amount, must be > 0.
-    ///
-    /// # Errors
-    /// * `Paused` / `EscrowLocked`     – Emergency pause or cancel lock is on.
-    /// * `NotInitialized`              – Contract has not been initialized.
-    /// * `Unauthorized`                – `client` / `freelancer` do not match
-    ///                                    the stored job parties.
-    /// * `NotFunded`                   – The escrow has not been funded yet;
-    ///                                    extra milestones belong in the
-    ///                                    `initialize` amount vector.
-    /// * `InvalidAmount`               – `amount` ≤ 0, or `total_amount +
-    ///                                    amount` overflows `i128`.
-    /// * `TooManyMilestones`           – The job already carries
-    ///                                    `MAX_MILESTONES` milestones.
+    //
+    // Real freelance work changes scope after funding; without this endpoint
+    // the only ways to add work are cancelling the whole escrow or leaving
+    // the new deliverable unfunded.  Both parties must sign, and the client
+    // deposits `amount` into escrow in the same call, so the conservation
+    // invariant `total_amount == Î£ milestone.amounts` holds across the
+    // amendment: `total_amount` grows by exactly `amount` and the escrow
+    // token balance grows by exactly `amount`.
+    //
+    // # Authorization
+    // `client` and `freelancer` must both match the addresses stored on the
+    // job and both authorise the call — neither party can extend scope alone.
+    //
+    // # Parameters
+    // * `client`     – The job's client; pays the new milestone.
+    // * `freelancer` – The job's freelancer; consents to the extra scope.
+    // * `amount`     – New milestone amount, must be > 0.
+    //
+    // # Errors
+    // * `Paused` / `EscrowLocked`     – Emergency pause or cancel lock is on.
+    // * `NotInitialized`              – Contract has not been initialized.
+    // * `Unauthorized`                – `client` / `freelancer` do not match
+    //                                    the stored job parties.
+    // * `NotFunded`                   – The escrow has not been funded yet;
+    //                                    extra milestones belong in the
+    //                                    `initialize` amount vector.
+    // * `InvalidAmount`               – `amount` ≤ 0, or `total_amount +
+    //                                    amount` overflows `i128`.
+    // * `TooManyMilestones`           – The job already carries
+    //                                    `MAX_MILESTONES` milestones.
     pub fn add_milestone(
         env: Env,
         client: Address,
@@ -4453,33 +4453,33 @@ impl MilestoneEscrow {
 
     /// Reduce the amount of a `Pending` milestone and refund the difference to
     /// the client (issue #737).
-    ///
-    /// Both parties must sign.  Only `Pending` milestones can be reduced: a
-    /// `Delivered` or partially-released milestone has work behind it and its
-    /// remaining balance is already committed to a release/dispute path.  The
-    /// refund is exact, so the conservation invariant
-    /// `total_amount == Î£ milestone.amounts` holds across the amendment.
-    ///
-    /// # Parameters
-    /// * `client`          – The job's client; receives the refund.
-    /// * `freelancer`      – The job's freelancer; consents to reduced scope.
-    /// * `milestone_index` – Index of the milestone to reduce.
-    /// * `new_amount`      – Replacement amount.  Must be > 0 and strictly
-    ///                        below the milestone's current amount.
-    ///
-    /// # Errors
-    /// * `Paused` / `EscrowLocked`     – Emergency pause or cancel lock is on.
-    /// * `NotInitialized`              – Contract has not been initialized.
-    /// * `Unauthorized`                – `client` / `freelancer` do not match
-    ///                                    the stored job parties.
-    /// * `NotFunded`                   – Nothing was ever deposited to refund.
-    /// * `InvalidMilestone`            – `milestone_index` is out of range.
-    /// * `InvalidStatus`               – The milestone is not `Pending`.
-    /// * `InvalidAmount`               – `new_amount` ≤ 0, or it is not
-    ///                                    strictly below the current amount.
-    /// * `InsufficientBalance`         – The escrow holds less than the refund
-    ///                                    (defensive; unreachable while the
-    ///                                    conservation invariant holds).
+    //
+    // Both parties must sign.  Only `Pending` milestones can be reduced: a
+    // `Delivered` or partially-released milestone has work behind it and its
+    // remaining balance is already committed to a release/dispute path.  The
+    // refund is exact, so the conservation invariant
+    // `total_amount == Î£ milestone.amounts` holds across the amendment.
+    //
+    // # Parameters
+    // * `client`          – The job's client; receives the refund.
+    // * `freelancer`      – The job's freelancer; consents to reduced scope.
+    // * `milestone_index` – Index of the milestone to reduce.
+    // * `new_amount`      – Replacement amount.  Must be > 0 and strictly
+    //                        below the milestone's current amount.
+    //
+    // # Errors
+    // * `Paused` / `EscrowLocked`     – Emergency pause or cancel lock is on.
+    // * `NotInitialized`              – Contract has not been initialized.
+    // * `Unauthorized`                – `client` / `freelancer` do not match
+    //                                    the stored job parties.
+    // * `NotFunded`                   – Nothing was ever deposited to refund.
+    // * `InvalidMilestone`            – `milestone_index` is out of range.
+    // * `InvalidStatus`               – The milestone is not `Pending`.
+    // * `InvalidAmount`               – `new_amount` ≤ 0, or it is not
+    //                                    strictly below the current amount.
+    // * `InsufficientBalance`         – The escrow holds less than the refund
+    //                                    (defensive; unreachable while the
+    //                                    conservation invariant holds).
     pub fn reduce_milestone(
         env: Env,
         client: Address,
@@ -4549,35 +4549,35 @@ impl MilestoneEscrow {
     }
 
     /// Raise the amount of a `Pending` milestone (issue #1020).
-    ///
-    /// Both parties must sign.  Only `Pending` milestones can be raised, as
-    /// with `reduce_milestone`.  On a funded milestone the client deposits the
-    /// difference in the same call and the received amount is checked, so the
-    /// conservation invariant `total_amount == Σ milestone.amounts` holds
-    /// across the amendment.  In per-milestone mode an unfunded milestone only
-    /// has its stored amount changed; `fund_milestone` later collects it.
-    ///
-    /// # Parameters
-    /// * `client`          – The job's client; pays the difference.
-    /// * `freelancer`      – The job's freelancer; consents to the larger scope.
-    /// * `milestone_index` – Index of the milestone to raise.
-    /// * `new_amount`      – Replacement amount.  Must be strictly above the
-    ///                        milestone's current amount.
-    ///
-    /// # Errors
-    /// * `Paused` / `EscrowLocked`     – Emergency pause or cancel lock is on.
-    /// * `NotInitialized`              – Contract has not been initialized.
-    /// * `Unauthorized`                – `client` / `freelancer` do not match
-    ///                                    the stored job parties.
-    /// * `InvalidMilestone`            – `milestone_index` is out of range.
-    /// * `NotFunded`                   – An upfront escrow has not been funded
-    ///                                    yet.
-    /// * `InvalidStatus`               – The milestone is not `Pending`.
-    /// * `InvalidAmount`               – `new_amount` is not strictly above the
-    ///                                    current amount, or `total_amount`
-    ///                                    overflows `i128`.
-    /// * `InsufficientBalance`         – The escrow received less than the
-    ///                                    difference.
+    //
+    // Both parties must sign.  Only `Pending` milestones can be raised, as
+    // with `reduce_milestone`.  On a funded milestone the client deposits the
+    // difference in the same call and the received amount is checked, so the
+    // conservation invariant `total_amount == Σ milestone.amounts` holds
+    // across the amendment.  In per-milestone mode an unfunded milestone only
+    // has its stored amount changed; `fund_milestone` later collects it.
+    //
+    // # Parameters
+    // * `client`          – The job's client; pays the difference.
+    // * `freelancer`      – The job's freelancer; consents to the larger scope.
+    // * `milestone_index` – Index of the milestone to raise.
+    // * `new_amount`      – Replacement amount.  Must be strictly above the
+    //                        milestone's current amount.
+    //
+    // # Errors
+    // * `Paused` / `EscrowLocked`     – Emergency pause or cancel lock is on.
+    // * `NotInitialized`              – Contract has not been initialized.
+    // * `Unauthorized`                – `client` / `freelancer` do not match
+    //                                    the stored job parties.
+    // * `InvalidMilestone`            – `milestone_index` is out of range.
+    // * `NotFunded`                   – An upfront escrow has not been funded
+    //                                    yet.
+    // * `InvalidStatus`               – The milestone is not `Pending`.
+    // * `InvalidAmount`               – `new_amount` is not strictly above the
+    //                                    current amount, or `total_amount`
+    //                                    overflows `i128`.
+    // * `InsufficientBalance`         – The escrow received less than the
+    //                                    difference.
     pub fn increase_milestone(
         env: Env,
         client: Address,
@@ -4655,14 +4655,14 @@ impl MilestoneEscrow {
 
     /// Accept the job as its freelancer, agreeing on-chain to the milestone
     /// amounts and auto-release window set at `initialize`.
-    ///
-    /// `mark_delivered` and the dispute endpoints require both this and
-    /// `accept_arbiter`.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract has not been initialized.
-    /// * `Unauthorized`   – `freelancer` does not match the job's freelancer.
-    /// * `InvalidStatus`  – The freelancer has already accepted.
+    //
+    // `mark_delivered` and the dispute endpoints require both this and
+    // `accept_arbiter`.
+    //
+    // # Errors
+    // * `NotInitialized` – Contract has not been initialized.
+    // * `Unauthorized`   – `freelancer` does not match the job's freelancer.
+    // * `InvalidStatus`  – The freelancer has already accepted.
     pub fn accept_job(env: Env, freelancer: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         freelancer.require_auth();
@@ -4674,14 +4674,14 @@ impl MilestoneEscrow {
     }
 
     /// Accept the job as its arbiter, agreeing to resolve its disputes.
-    ///
-    /// `mark_delivered` and the dispute endpoints require both this and
-    /// `accept_job`.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract has not been initialized.
-    /// * `Unauthorized`   – `arbiter` does not match the job's arbiter.
-    /// * `InvalidStatus`  – The arbiter has already accepted.
+    //
+    // `mark_delivered` and the dispute endpoints require both this and
+    // `accept_job`.
+    //
+    // # Errors
+    // * `NotInitialized` – Contract has not been initialized.
+    // * `Unauthorized`   – `arbiter` does not match the job's arbiter.
+    // * `InvalidStatus`  – The arbiter has already accepted.
     pub fn accept_arbiter(env: Env, arbiter: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         arbiter.require_auth();
@@ -4694,48 +4694,48 @@ impl MilestoneEscrow {
 
     /// Appoint a new arbiter, jointly authorized by the client and the
     /// freelancer (issue #731).
-    ///
-    /// Lets the two contracting parties swap an arbiter who has become
-    /// unavailable (unreachable, unresponsive, or unwilling to act) without
-    /// waiting on the arbiter's own signature or an admin override.  Both the
-    /// client's and the freelancer's `require_auth()` are collected up front
-    /// by `require_client_and_freelancer_consent`, mirroring
-    /// `set_interest_yield_consent` and `payment_streaming_consent`: a
-    /// transaction missing either signature panics at the host level before
-    /// any storage is mutated, so neither party can ever unilaterally replace
-    /// the arbiter.
-    ///
-    /// Distinct-parties validation mirrors `initialize` (issue #667): the new
-    /// arbiter must differ from the stored client, the stored freelancer, and
-    /// the currently recorded arbiter.  A replacement is also refused while
-    /// any milestone is still `Disputed` — the sitting arbiter is the party
-    /// authorised to conclude an open dispute (`resolve_dispute` and
-    /// `apply_dispute_arbitration_split` both verify the stored
-    /// `meta.arbiter`), so the swap may only happen once every dispute has
-    /// been resolved, split, or timed out and escalated.  There is no
-    /// escape hatch past this guard: this is the deliberate design, because a
-    /// silent mid-dispute arbiter swap would let the parties steer the
-    /// outcome.  Once the swap succeeds it is recorded in `JobMeta::arbiter`,
-    /// so the very next dispute raise, resolution, or arbitration split is
-    /// checked and settled against the new arbiter automatically — no
-    /// additional plumbing is needed.  On success the `arbchg` event reports
-    /// the `old` and `new` arbiter addresses for indexers.
-    ///
-    /// # Parameters
-    /// * `new_arbiter` – The incoming arbiter. Must be a valid address
-    ///                   distinct from every recorded party.
-    ///
-    /// # Errors
-    /// * `MigrationRequired`– Storage predates this code; call `migrate`.
-    /// * `Paused`           – The contract is emergency-paused or
-    ///                        cancel-locked.
-    /// * `InvalidAddress`   – `new_arbiter` is a zero address, the canonical
-    ///                        Soroban zero contract address, or the escrow's
-    ///                        own address.
-    /// * `NotInitialized`   – Contract has not been initialized.
-    /// * `InvalidParties`   – `new_arbiter` equals the stored client, the
-    ///                        stored freelancer, or the current arbiter.
-    /// * `DisputePending`   – At least one milestone is currently `Disputed`.
+    //
+    // Lets the two contracting parties swap an arbiter who has become
+    // unavailable (unreachable, unresponsive, or unwilling to act) without
+    // waiting on the arbiter's own signature or an admin override.  Both the
+    // client's and the freelancer's `require_auth()` are collected up front
+    // by `require_client_and_freelancer_consent`, mirroring
+    // `set_interest_yield_consent` and `payment_streaming_consent`: a
+    // transaction missing either signature panics at the host level before
+    // any storage is mutated, so neither party can ever unilaterally replace
+    // the arbiter.
+    //
+    // Distinct-parties validation mirrors `initialize` (issue #667): the new
+    // arbiter must differ from the stored client, the stored freelancer, and
+    // the currently recorded arbiter.  A replacement is also refused while
+    // any milestone is still `Disputed` — the sitting arbiter is the party
+    // authorised to conclude an open dispute (`resolve_dispute` and
+    // `apply_dispute_arbitration_split` both verify the stored
+    // `meta.arbiter`), so the swap may only happen once every dispute has
+    // been resolved, split, or timed out and escalated.  There is no
+    // escape hatch past this guard: this is the deliberate design, because a
+    // silent mid-dispute arbiter swap would let the parties steer the
+    // outcome.  Once the swap succeeds it is recorded in `JobMeta::arbiter`,
+    // so the very next dispute raise, resolution, or arbitration split is
+    // checked and settled against the new arbiter automatically — no
+    // additional plumbing is needed.  On success the `arbchg` event reports
+    // the `old` and `new` arbiter addresses for indexers.
+    //
+    // # Parameters
+    // * `new_arbiter` – The incoming arbiter. Must be a valid address
+    //                   distinct from every recorded party.
+    //
+    // # Errors
+    // * `MigrationRequired`– Storage predates this code; call `migrate`.
+    // * `Paused`           – The contract is emergency-paused or
+    //                        cancel-locked.
+    // * `InvalidAddress`   – `new_arbiter` is a zero address, the canonical
+    //                        Soroban zero contract address, or the escrow's
+    //                        own address.
+    // * `NotInitialized`   – Contract has not been initialized.
+    // * `InvalidParties`   – `new_arbiter` equals the stored client, the
+    //                        stored freelancer, or the current arbiter.
+    // * `DisputePending`   – At least one milestone is currently `Disputed`.
     pub fn replace_arbiter(env: Env, new_arbiter: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         Self::ensure_not_paused(&env)?;
@@ -4788,19 +4788,19 @@ impl MilestoneEscrow {
     }
 
     /// Rotate the freelancer identity and payout destination (issue #732).
-    ///
-    /// Both the current freelancer and the client must authorize, so someone
-    /// holding only the freelancer's key cannot redirect payouts. The new
-    /// address becomes the identity checked by freelancer-only methods and
-    /// the recipient of every later payout. Credits already owed to the old
-    /// address (`Owed`) stay withdrawable by it.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Job metadata has not been initialized.
-    /// * `InvalidAddress` – `new_freelancer` is a zero address, this contract,
-    ///   or the current freelancer.
-    /// * `InvalidParties` – `new_freelancer` collides with the client, the
-    ///   arbiter or the admin.
+    //
+    // Both the current freelancer and the client must authorize, so someone
+    // holding only the freelancer's key cannot redirect payouts. The new
+    // address becomes the identity checked by freelancer-only methods and
+    // the recipient of every later payout. Credits already owed to the old
+    // address (`Owed`) stay withdrawable by it.
+    //
+    // # Errors
+    // * `NotInitialized` – Job metadata has not been initialized.
+    // * `InvalidAddress` – `new_freelancer` is a zero address, this contract,
+    //   or the current freelancer.
+    // * `InvalidParties` – `new_freelancer` collides with the client, the
+    //   arbiter or the admin.
     pub fn rotate_freelancer(env: Env, new_freelancer: Address) -> Result<(), Error> {
         let mut meta = Self::require_client_and_freelancer_consent(&env)?;
         Self::validate_address(&env, &new_freelancer)?;
@@ -4835,19 +4835,19 @@ impl MilestoneEscrow {
     /// Refund the client in full when the job was not accepted by both the
     /// freelancer and the arbiter within `ACCEPTANCE_WINDOW_SECONDS` of
     /// funding.
-    ///
-    /// Every milestone that is not already `Released` or `Refunded` moves to
-    /// `Refunded` and its remaining amount is paid to the client.
-    ///
-    /// # Errors
-    /// * `Paused` / `EscrowLocked` – The contract is emergency-paused or
-    ///                               cancel-locked.
-    /// * `NotInitialized`          – Contract has not been initialized.
-    /// * `Unauthorized`            – `client` does not match the job's client.
-    /// * `NotFunded`               – The escrow has not been funded yet.
-    /// * `InvalidStatus`           – Both parties have accepted the job.
-    /// * `DeadlineNotPassed`       – The acceptance window is still open.
-    /// * `InvalidAmount`           – Nothing remains to refund.
+    //
+    // Every milestone that is not already `Released` or `Refunded` moves to
+    // `Refunded` and its remaining amount is paid to the client.
+    //
+    // # Errors
+    // * `Paused` / `EscrowLocked` – The contract is emergency-paused or
+    //                               cancel-locked.
+    // * `NotInitialized`          – Contract has not been initialized.
+    // * `Unauthorized`            – `client` does not match the job's client.
+    // * `NotFunded`               – The escrow has not been funded yet.
+    // * `InvalidStatus`           – Both parties have accepted the job.
+    // * `DeadlineNotPassed`       – The acceptance window is still open.
+    // * `InvalidAmount`           – Nothing remains to refund.
     pub fn withdraw_unaccepted(env: Env, client: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         Self::ensure_not_paused(&env)?;
@@ -4925,15 +4925,15 @@ impl MilestoneEscrow {
     /// milestones.  `0` means no deadline.  Only allowed before any funding
     /// and before the freelancer accepts, so the deadlines are part of the
     /// terms the freelancer accepts.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract has not been initialized.
-    /// * `Unauthorized`   – `client` does not match the job's client.
-    /// * `AlreadyFunded`  – The escrow (or any milestone) is already funded.
-    /// * `InvalidStatus`  – The freelancer has already accepted the job.
-    /// * `InvalidAmount`  – `due_dates.len()` differs from the milestone count.
-    /// * `InvalidDeadline` – A non-zero due date is at or before the current
-    ///                       ledger timestamp (`0` still clears a deadline).
+    //
+    // # Errors
+    // * `NotInitialized` – Contract has not been initialized.
+    // * `Unauthorized`   – `client` does not match the job's client.
+    // * `AlreadyFunded`  – The escrow (or any milestone) is already funded.
+    // * `InvalidStatus`  – The freelancer has already accepted the job.
+    // * `InvalidAmount`  – `due_dates.len()` differs from the milestone count.
+    // * `InvalidDeadline` – A non-zero due date is at or before the current
+    //                       ledger timestamp (`0` still clears a deadline).
     pub fn set_milestone_due_dates(
         env: Env,
         client: Address,
@@ -4992,10 +4992,10 @@ impl MilestoneEscrow {
     }
 
     /// Delivery deadline of milestone `index`; `0` when it has none.
-    ///
-    /// # Errors
-    /// * `NotInitialized`   – Contract has not been initialized.
-    /// * `InvalidMilestone` – `index` is out of range.
+    //
+    // # Errors
+    // * `NotInitialized`   – Contract has not been initialized.
+    // * `InvalidMilestone` – `index` is out of range.
     pub fn get_milestone_due_at(env: Env, index: u32) -> Result<u64, Error> {
         let meta = Self::load_job_meta(&env)?;
         if index >= meta.milestone_count {
@@ -5015,18 +5015,18 @@ impl MilestoneEscrow {
     /// plus `OVERDUE_GRACE_SECONDS` has passed without delivery.  The
     /// milestone becomes `Refunded`.  A late `mark_delivered` stays possible
     /// until this is called.
-    ///
-    /// # Errors
-    /// * `Paused` / `EscrowLocked` – The contract is emergency-paused or
-    ///                               cancel-locked.
-    /// * `NotInitialized`    – Contract has not been initialized.
-    /// * `Unauthorized`      – `client` does not match the job's client.
-    /// * `InvalidMilestone`  – `milestone_index` is out of range.
-    /// * `InvalidStatus`     – The milestone is not `Pending`.
-    /// * `NotFunded`         – The milestone has not been funded.
-    /// * `DeadlineNotPassed` – The milestone has no deadline, or deadline plus
-    ///                         grace has not passed.
-    /// * `InvalidAmount`     – Nothing remains to refund.
+    //
+    // # Errors
+    // * `Paused` / `EscrowLocked` – The contract is emergency-paused or
+    //                               cancel-locked.
+    // * `NotInitialized`    – Contract has not been initialized.
+    // * `Unauthorized`      – `client` does not match the job's client.
+    // * `InvalidMilestone`  – `milestone_index` is out of range.
+    // * `InvalidStatus`     – The milestone is not `Pending`.
+    // * `NotFunded`         – The milestone has not been funded.
+    // * `DeadlineNotPassed` – The milestone has no deadline, or deadline plus
+    //                         grace has not passed.
+    // * `InvalidAmount`     – Nothing remains to refund.
     pub fn reclaim_overdue(env: Env, client: Address, milestone_index: u32) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         Self::ensure_not_paused(&env)?;
@@ -5089,31 +5089,31 @@ impl MilestoneEscrow {
     }
 
     /// Mark a milestone as delivered by the freelancer.
-    ///
-    /// Moves the milestone from `Pending` to `Delivered` and records the
-    /// ledger timestamp of delivery, which starts the clock for
-    /// `extend_milestone_deadline` and `claim_auto_release`.
-    ///
-    /// # Parameters
-    /// * `freelancer`      – Must match the job's stored freelancer. Must
-    ///                       authorize the call.
-    /// * `milestone_index` – Index of the milestone being delivered.
-    ///
-    /// # Errors
-    /// * `Paused`           – The contract is emergency-paused.
-    /// * `InvalidAddress`   – `freelancer` is a zero address.
-    /// * `NotInitialized`   – Contract has not been initialized.
-    /// * `Unauthorized`     – `freelancer` does not match the job's
-    ///                        freelancer.
-    /// * `NotFunded`        – The escrow has not been funded yet.
-    /// * `InvalidMilestone` – `milestone_index` is out of range.
-    /// * `InvalidAmount`    – The milestone's amount is not positive.
-    /// * `InvalidStatus`    – The milestone is not currently `Pending`.
-    /// * `NotAccepted`      – The freelancer or arbiter has not accepted the
-    ///                        job.
-    ///
-    /// Legacy path kept for migration: records an all-zero `deliverable`
-    /// hash. Prefer `mark_delivered_with_hash`.
+    //
+    // Moves the milestone from `Pending` to `Delivered` and records the
+    // ledger timestamp of delivery, which starts the clock for
+    // `extend_milestone_deadline` and `claim_auto_release`.
+    //
+    // # Parameters
+    // * `freelancer`      – Must match the job's stored freelancer. Must
+    //                       authorize the call.
+    // * `milestone_index` – Index of the milestone being delivered.
+    //
+    // # Errors
+    // * `Paused`           – The contract is emergency-paused.
+    // * `InvalidAddress`   – `freelancer` is a zero address.
+    // * `NotInitialized`   – Contract has not been initialized.
+    // * `Unauthorized`     – `freelancer` does not match the job's
+    //                        freelancer.
+    // * `NotFunded`        – The escrow has not been funded yet.
+    // * `InvalidMilestone` – `milestone_index` is out of range.
+    // * `InvalidAmount`    – The milestone's amount is not positive.
+    // * `InvalidStatus`    – The milestone is not currently `Pending`.
+    // * `NotAccepted`      – The freelancer or arbiter has not accepted the
+    //                        job.
+    //
+    // Legacy path kept for migration: records an all-zero `deliverable`
+    // hash. Prefer `mark_delivered_with_hash`.
     pub fn mark_delivered(
         env: Env,
         freelancer: Address,
@@ -5126,10 +5126,10 @@ impl MilestoneEscrow {
     /// Mark a milestone as delivered and record a hash of the deliverable
     /// (e.g. the SHA-256 of the artifact or an IPFS CID digest) so an arbiter
     /// can tie the delivery claim to a concrete artifact.
-    ///
-    /// Same parameters, behaviour and errors as `mark_delivered`, plus:
-    /// * `deliverable` – 32-byte hash of the delivered artifact. Stored on the
-    ///                   milestone and emitted in `DeliveredEvent`.
+    //
+    // Same parameters, behaviour and errors as `mark_delivered`, plus:
+    // * `deliverable` – 32-byte hash of the delivered artifact. Stored on the
+    //                   milestone and emitted in `DeliveredEvent`.
     pub fn mark_delivered_with_hash(
         env: Env,
         freelancer: Address,
@@ -5192,11 +5192,11 @@ impl MilestoneEscrow {
     }
 
     /// Ask the freelancer to revise a delivered milestone.
-    ///
-    /// Returns the milestone to `Pending`, clears `delivered_at` so the previous
-    /// auto-release clock cannot fire, and increments `revision_count` up to
-    /// `MAX_REVISIONS` (3). Accounting and funding are unchanged. Returns
-    /// `ReviewWindowClosed` once the auto-release deadline has passed.
+    //
+    // Returns the milestone to `Pending`, clears `delivered_at` so the previous
+    // auto-release clock cannot fire, and increments `revision_count` up to
+    // `MAX_REVISIONS` (3). Accounting and funding are unchanged. Returns
+    // `ReviewWindowClosed` once the auto-release deadline has passed.
     pub fn request_revision(
         env: Env,
         client: Address,
@@ -5338,24 +5338,24 @@ impl MilestoneEscrow {
     }
 
     /// Time-locked auto-release of a single milestone to the freelancer.
-    ///
-    /// # Gas complexity: O(1)
-    ///
-    /// This function performs a bounded, constant number of storage reads and
-    /// writes regardless of the total milestone count:
-    ///
-    /// - 1× instance read  (`DataKey::Job` → `JobMeta`)
-    /// - 1× persistent read  (`DataKey::Milestone(milestone_index)`)
-    /// - 1× persistent write (`DataKey::Milestone(milestone_index)`)
-    /// - 1× token transfer
-    ///
-    /// No loop over all milestones is performed here.  Functions that do loop
-    /// over all milestones (`assemble_job`) are
-    /// intentionally not called from this hot path.
-    ///
-    /// The payout always goes to the job's freelancer, so the signature only
-    /// attributes the claim; `trigger_auto_release` performs the same release
-    /// without it.
+    //
+    // # Gas complexity: O(1)
+    //
+    // This function performs a bounded, constant number of storage reads and
+    // writes regardless of the total milestone count:
+    //
+    // - 1× instance read  (`DataKey::Job` → `JobMeta`)
+    // - 1× persistent read  (`DataKey::Milestone(milestone_index)`)
+    // - 1× persistent write (`DataKey::Milestone(milestone_index)`)
+    // - 1× token transfer
+    //
+    // No loop over all milestones is performed here.  Functions that do loop
+    // over all milestones (`assemble_job`) are
+    // intentionally not called from this hot path.
+    //
+    // The payout always goes to the job's freelancer, so the signature only
+    // attributes the claim; `trigger_auto_release` performs the same release
+    // without it.
     pub fn claim_auto_release(
         env: Env,
         freelancer: Address,
@@ -5375,30 +5375,30 @@ impl MilestoneEscrow {
     }
 
     /// Permissionless auto-release of an overdue milestone (#740).
-    ///
-    /// Anyone (a keeper bot, a scheduled backend job, the freelancer, the
-    /// client) may call this once a milestone's auto-release deadline has
-    /// passed. No signature is required because the call cannot redirect
-    /// funds: the remaining balance is always transferred to the job's stored
-    /// freelancer, exactly as in `claim_auto_release`, and every other check
-    /// (pause and execution guards, index, `Delivered` status, deadline,
-    /// remaining > 0) is identical.
-    ///
-    /// # Parameters
-    /// * `caller`          – Recorded in the `claim` event for attribution.
-    ///                       It is **not** authenticated, so indexers must
-    ///                       not treat it as proof of who submitted the
-    ///                       transaction.
-    /// * `milestone_index` – Index of the milestone to release.
-    ///
-    /// # Errors
-    /// * `Paused`            – The contract is emergency-paused.
-    /// * `NotInitialized`    – Contract has not been initialized.
-    /// * `InvalidMilestone`  – `milestone_index` is out of range.
-    /// * `InvalidStatus`     – The milestone is not currently `Delivered`.
-    /// * `DeadlineNotPassed` – The auto-release deadline has not passed yet.
-    /// * `InvalidAmount`     – The milestone's remaining balance is not
-    ///                         positive.
+    //
+    // Anyone (a keeper bot, a scheduled backend job, the freelancer, the
+    // client) may call this once a milestone's auto-release deadline has
+    // passed. No signature is required because the call cannot redirect
+    // funds: the remaining balance is always transferred to the job's stored
+    // freelancer, exactly as in `claim_auto_release`, and every other check
+    // (pause and execution guards, index, `Delivered` status, deadline,
+    // remaining > 0) is identical.
+    //
+    // # Parameters
+    // * `caller`          – Recorded in the `claim` event for attribution.
+    //                       It is **not** authenticated, so indexers must
+    //                       not treat it as proof of who submitted the
+    //                       transaction.
+    // * `milestone_index` – Index of the milestone to release.
+    //
+    // # Errors
+    // * `Paused`            – The contract is emergency-paused.
+    // * `NotInitialized`    – Contract has not been initialized.
+    // * `InvalidMilestone`  – `milestone_index` is out of range.
+    // * `InvalidStatus`     – The milestone is not currently `Delivered`.
+    // * `DeadlineNotPassed` – The auto-release deadline has not passed yet.
+    // * `InvalidAmount`     – The milestone's remaining balance is not
+    //                         positive.
     pub fn trigger_auto_release(
         env: Env,
         caller: Address,
@@ -5495,41 +5495,41 @@ impl MilestoneEscrow {
     }
 
     /// Compute the seconds remaining until automatic release of a milestone.
-    ///
-    /// This is a read-only query that does not mutate any ledger state. It calculates
-    /// the time until the auto-release deadline based on:
-    /// - The milestone's delivery timestamp (from temporary storage if available, else from persistent)
-    /// - The configured auto-release delay from the job metadata
-    /// - Any active time extension applied to the milestone
-    ///
-    /// # Return Value
-    ///
-    /// - **Positive value**: The number of seconds remaining until auto-release.
-    ///   - At or near the deadline, this approaches 0.
-    ///   - The deadline is: `delivered_at + auto_release_seconds + extension_seconds`.
-    ///
-    /// - **Zero or Negative**: Deadline has passed; auto-release is or was overdue.
-    ///   - In populated state: Returns negative if `current > deadline`.
-    ///   - In boundary state: Returns error if deadline or current timestamp overflows i64.
-    ///
-    /// - **Error**: Returned if:
-    ///   - The deadline calculation overflows (deadline too far in future).
-    ///   - The timestamp conversion to i64 fails.
-    ///   - The subtraction overflows (current > deadline, rare in i64).
-    ///   - The job metadata is missing (`NotInitialized`).
-    ///   - The milestone index is out of range or the milestone is missing
-    ///     (`InvalidMilestone`).
-    ///   - The milestone is not `Delivered` or `PartiallyReleased`
-    ///     (`InvalidStatus`).
-    ///
-    /// # Behavior in Edge Cases
-    ///
-    /// - Out-of-range index: Returns `InvalidMilestone`.
-    /// - Undelivered / settled milestone: Returns `InvalidStatus` instead of a
-    ///   huge negative "overdue" value.
-    /// - Boundary state (large extensions/timestamps): Returns error on overflow.
-    /// - Expired milestone: Returns 0 or negative value (seconds past deadline).
-    /// - Just-delivered (delivered_at = current): Returns approximately `auto_release_seconds + extension_seconds`.
+    //
+    // This is a read-only query that does not mutate any ledger state. It calculates
+    // the time until the auto-release deadline based on:
+    // - The milestone's delivery timestamp (from temporary storage if available, else from persistent)
+    // - The configured auto-release delay from the job metadata
+    // - Any active time extension applied to the milestone
+    //
+    // # Return Value
+    //
+    // - **Positive value**: The number of seconds remaining until auto-release.
+    //   - At or near the deadline, this approaches 0.
+    //   - The deadline is: `delivered_at + auto_release_seconds + extension_seconds`.
+    //
+    // - **Zero or Negative**: Deadline has passed; auto-release is or was overdue.
+    //   - In populated state: Returns negative if `current > deadline`.
+    //   - In boundary state: Returns error if deadline or current timestamp overflows i64.
+    //
+    // - **Error**: Returned if:
+    //   - The deadline calculation overflows (deadline too far in future).
+    //   - The timestamp conversion to i64 fails.
+    //   - The subtraction overflows (current > deadline, rare in i64).
+    //   - The job metadata is missing (`NotInitialized`).
+    //   - The milestone index is out of range or the milestone is missing
+    //     (`InvalidMilestone`).
+    //   - The milestone is not `Delivered` or `PartiallyReleased`
+    //     (`InvalidStatus`).
+    //
+    // # Behavior in Edge Cases
+    //
+    // - Out-of-range index: Returns `InvalidMilestone`.
+    // - Undelivered / settled milestone: Returns `InvalidStatus` instead of a
+    //   huge negative "overdue" value.
+    // - Boundary state (large extensions/timestamps): Returns error on overflow.
+    // - Expired milestone: Returns 0 or negative value (seconds past deadline).
+    // - Just-delivered (delivered_at = current): Returns approximately `auto_release_seconds + extension_seconds`.
     pub fn time_until_auto_release(env: Env, milestone_index: u32) -> Result<i64, Error> {
         let meta = Self::load_job_meta(&env)?;
         if milestone_index >= meta.milestone_count {
@@ -5559,32 +5559,32 @@ impl MilestoneEscrow {
     }
 
     /// Release a partial payment for a delivered milestone.
-    ///
-    /// Transfers `amount` to the freelancer immediately. If the released
-    /// total reaches the full milestone amount, the milestone transitions
-    /// to `Released` and both parties' reputation is incremented; otherwise
-    /// it moves to (or stays at) `PartiallyReleased` so further partial
-    /// approvals can follow.
-    ///
-    /// # Parameters
-    /// * `client`          – Must match the job's stored client. Must
-    ///                       authorize the call.
-    /// * `milestone_index` – Index of the milestone being paid out.
-    /// * `amount`          – Amount to release now. Must be positive and no
-    ///                       more than the milestone's remaining balance.
-    ///
-    /// # Errors
-    /// * `Paused`           – The contract is emergency-paused.
-    /// * `InvalidAddress`   – `client` is a zero address or the contract
-    ///                        address.
-    /// * `NotInitialized`   – Contract has not been initialized.
-    /// * `Unauthorized`     – `client` does not match the job's client.
-    /// * `NotFunded`        – The escrow has not been funded yet.
-    /// * `InvalidMilestone` – `milestone_index` is out of range.
-    /// * `InvalidStatus`    – The milestone is not `Delivered` or
-    ///                        `PartiallyReleased`.
-    /// * `InvalidAmount`    – `amount` is not positive, or exceeds the
-    ///                        milestone's remaining balance.
+    //
+    // Transfers `amount` to the freelancer immediately. If the released
+    // total reaches the full milestone amount, the milestone transitions
+    // to `Released` and both parties' reputation is incremented; otherwise
+    // it moves to (or stays at) `PartiallyReleased` so further partial
+    // approvals can follow.
+    //
+    // # Parameters
+    // * `client`          – Must match the job's stored client. Must
+    //                       authorize the call.
+    // * `milestone_index` – Index of the milestone being paid out.
+    // * `amount`          – Amount to release now. Must be positive and no
+    //                       more than the milestone's remaining balance.
+    //
+    // # Errors
+    // * `Paused`           – The contract is emergency-paused.
+    // * `InvalidAddress`   – `client` is a zero address or the contract
+    //                        address.
+    // * `NotInitialized`   – Contract has not been initialized.
+    // * `Unauthorized`     – `client` does not match the job's client.
+    // * `NotFunded`        – The escrow has not been funded yet.
+    // * `InvalidMilestone` – `milestone_index` is out of range.
+    // * `InvalidStatus`    – The milestone is not `Delivered` or
+    //                        `PartiallyReleased`.
+    // * `InvalidAmount`    – `amount` is not positive, or exceeds the
+    //                        milestone's remaining balance.
     pub fn approve_partial(
         env: Env,
         client: Address,
@@ -5668,25 +5668,25 @@ impl MilestoneEscrow {
 
     /// Approve a delivered milestone and release its full remaining balance
     /// to the freelancer.
-    ///
-    /// Transfers the remaining amount owed, marks the milestone `Released`,
-    /// and increments the reputation of both the client and freelancer.
-    ///
-    /// # Parameters
-    /// * `client`          – Must match the job's stored client. Must
-    ///                       authorize the call.
-    /// * `milestone_index` – Index of the milestone to approve.
-    ///
-    /// # Errors
-    /// * `Paused`           – The contract is emergency-paused.
-    /// * `InvalidAddress`   – `client` is a zero address.
-    /// * `NotInitialized`   – Contract has not been initialized.
-    /// * `Unauthorized`     – `client` does not match the job's client.
-    /// * `NotFunded`        – The escrow has not been funded yet.
-    /// * `InvalidMilestone` – `milestone_index` is out of range.
-    /// * `InvalidStatus`    – The milestone is not currently `Delivered`.
-    /// * `InvalidAmount`    – The milestone's remaining balance is not
-    ///                        positive.
+    //
+    // Transfers the remaining amount owed, marks the milestone `Released`,
+    // and increments the reputation of both the client and freelancer.
+    //
+    // # Parameters
+    // * `client`          – Must match the job's stored client. Must
+    //                       authorize the call.
+    // * `milestone_index` – Index of the milestone to approve.
+    //
+    // # Errors
+    // * `Paused`           – The contract is emergency-paused.
+    // * `InvalidAddress`   – `client` is a zero address.
+    // * `NotInitialized`   – Contract has not been initialized.
+    // * `Unauthorized`     – `client` does not match the job's client.
+    // * `NotFunded`        – The escrow has not been funded yet.
+    // * `InvalidMilestone` – `milestone_index` is out of range.
+    // * `InvalidStatus`    – The milestone is not currently `Delivered`.
+    // * `InvalidAmount`    – The milestone's remaining balance is not
+    //                        positive.
     pub fn approve_milestone(env: Env, client: Address, milestone_index: u32) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         Self::ensure_not_paused(&env)?;
@@ -5754,17 +5754,17 @@ impl MilestoneEscrow {
 
     /// Withdraw the amount owed to `caller` from payouts or refunds that could
     /// not be transferred at settlement time (see `pay_or_credit`).
-    ///
-    /// The credit is cleared before the transfer. If the transfer still fails
-    /// (e.g. the trustline is still missing) the whole call reverts and the
-    /// credit is kept, so `caller` can retry once their account can receive.
-    ///
-    /// # Parameters
-    /// * `caller` – Address with an owed balance. Must authorize the call.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract has not been initialized.
-    /// * `InvalidAmount`  – Nothing is owed to `caller`.
+    //
+    // The credit is cleared before the transfer. If the transfer still fails
+    // (e.g. the trustline is still missing) the whole call reverts and the
+    // credit is kept, so `caller` can retry once their account can receive.
+    //
+    // # Parameters
+    // * `caller` – Address with an owed balance. Must authorize the call.
+    //
+    // # Errors
+    // * `NotInitialized` – Contract has not been initialized.
+    // * `InvalidAmount`  – Nothing is owed to `caller`.
     pub fn withdraw(env: Env, caller: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         caller.require_auth();
@@ -5807,24 +5807,24 @@ impl MilestoneEscrow {
 
     /// Withdraw the amount owed to `caller` to a different `recipient`
     /// address (#1012).
-    ///
-    /// Credits exist because a transfer to `caller` failed. When that cannot
-    /// be fixed (e.g. the issuer deauthorized the account), `caller` can still
-    /// sign and send the credit somewhere it can be received. Otherwise this
-    /// behaves like `withdraw`: the credit is cleared before the transfer and
-    /// the whole call reverts, keeping the credit, if the transfer fails.
-    ///
-    /// Like `withdraw`, the `withdraw` event's topics are `caller` and the
-    /// counterparty; `recipient` is in its body.
-    ///
-    /// # Parameters
-    /// * `caller`    – Address with an owed balance. Must authorize the call.
-    /// * `recipient` – Address that receives the owed balance.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract has not been initialized.
-    /// * `InvalidAddress` – `recipient` is a zero address or the contract.
-    /// * `InvalidAmount`  – Nothing is owed to `caller`.
+    //
+    // Credits exist because a transfer to `caller` failed. When that cannot
+    // be fixed (e.g. the issuer deauthorized the account), `caller` can still
+    // sign and send the credit somewhere it can be received. Otherwise this
+    // behaves like `withdraw`: the credit is cleared before the transfer and
+    // the whole call reverts, keeping the credit, if the transfer fails.
+    //
+    // Like `withdraw`, the `withdraw` event's topics are `caller` and the
+    // counterparty; `recipient` is in its body.
+    //
+    // # Parameters
+    // * `caller`    – Address with an owed balance. Must authorize the call.
+    // * `recipient` – Address that receives the owed balance.
+    //
+    // # Errors
+    // * `NotInitialized` – Contract has not been initialized.
+    // * `InvalidAddress` – `recipient` is a zero address or the contract.
+    // * `InvalidAmount`  – Nothing is owed to `caller`.
     pub fn withdraw_to(env: Env, caller: Address, recipient: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         caller.require_auth();
@@ -5867,39 +5867,39 @@ impl MilestoneEscrow {
     }
 
     /// Approve several delivered milestones in one transaction (#741).
-    ///
-    /// Releases the full remaining balance of every listed milestone with a
-    /// **single** token transfer of the summed amount, marks each one
-    /// `Released`, increments both parties' reputation once per milestone
-    /// (as `approve_milestone` would), and emits one `approve` event per
-    /// milestone, in the order given.
-    ///
-    /// The call is all-or-nothing: every index is validated before any state
-    /// is written, and any invalid, duplicated or ineligible index fails the
-    /// whole call with nothing released.
-    ///
-    /// Unlike `approve_milestone`, a `PartiallyReleased` milestone is
-    /// accepted too; its outstanding remainder is what gets released.
-    ///
-    /// # Parameters
-    /// * `client`  – Must match the job's stored client. Must authorize the
-    ///               call.
-    /// * `indices` – Milestones to approve: 1 to `MAX_BATCH_APPROVALS` (10)
-    ///               distinct indices.
-    ///
-    /// # Errors
-    /// * `Paused`           – The contract is emergency-paused.
-    /// * `InvalidAddress`   – `client` is a zero address.
-    /// * `NotInitialized`   – Contract has not been initialized.
-    /// * `Unauthorized`     – `client` does not match the job's client.
-    /// * `NotFunded`        – The escrow has not been funded yet.
-    /// * `InvalidMilestone` – `indices` is empty, longer than the cap,
-    ///                        contains a duplicate, or contains an
-    ///                        out-of-range index.
-    /// * `InvalidStatus`    – A listed milestone is not `Delivered` or
-    ///                        `PartiallyReleased`.
-    /// * `InvalidAmount`    – A listed milestone's remaining balance is not
-    ///                        positive, or the sum overflows.
+    //
+    // Releases the full remaining balance of every listed milestone with a
+    // **single** token transfer of the summed amount, marks each one
+    // `Released`, increments both parties' reputation once per milestone
+    // (as `approve_milestone` would), and emits one `approve` event per
+    // milestone, in the order given.
+    //
+    // The call is all-or-nothing: every index is validated before any state
+    // is written, and any invalid, duplicated or ineligible index fails the
+    // whole call with nothing released.
+    //
+    // Unlike `approve_milestone`, a `PartiallyReleased` milestone is
+    // accepted too; its outstanding remainder is what gets released.
+    //
+    // # Parameters
+    // * `client`  – Must match the job's stored client. Must authorize the
+    //               call.
+    // * `indices` – Milestones to approve: 1 to `MAX_BATCH_APPROVALS` (10)
+    //               distinct indices.
+    //
+    // # Errors
+    // * `Paused`           – The contract is emergency-paused.
+    // * `InvalidAddress`   – `client` is a zero address.
+    // * `NotInitialized`   – Contract has not been initialized.
+    // * `Unauthorized`     – `client` does not match the job's client.
+    // * `NotFunded`        – The escrow has not been funded yet.
+    // * `InvalidMilestone` – `indices` is empty, longer than the cap,
+    //                        contains a duplicate, or contains an
+    //                        out-of-range index.
+    // * `InvalidStatus`    – A listed milestone is not `Delivered` or
+    //                        `PartiallyReleased`.
+    // * `InvalidAmount`    – A listed milestone's remaining balance is not
+    //                        positive, or the sum overflows.
     pub fn approve_milestones(env: Env, client: Address, indices: Vec<u32>) -> Result<(), Error> {
         Self::ensure_not_paused(&env)?;
         Self::validate_address(&env, &client)?;
@@ -5985,41 +5985,41 @@ impl MilestoneEscrow {
     }
 
     /// Raise a dispute on a milestone, freezing it for arbitration.
-    ///
-    /// Either the client or the freelancer may call this. Moves the
-    /// milestone to `Disputed`, from which only `resolve_dispute` (or a
-    /// split via `apply_dispute_arbitration_split`) can move it forward.
-    ///
-    /// A dispute raised while the milestone is `Pending` is a *pre-delivery
-    /// (scope) dispute*; one raised while `Delivered` or `PartiallyReleased`
-    /// is a *delivery (quality) dispute*. Both freeze the milestone and share
-    /// the same arbiter outcomes. See `SPEC.md` §"Dispute semantics" for
-    /// the full per-status contract.
-    ///
-    /// # Parameters
-    /// * `caller`          – Must be either the job's client or freelancer.
-    ///                       Must authorize the call.
-    /// * `milestone_index` – Index of the milestone being disputed.
-    /// * `reason_hash`     – Commitment (e.g. SHA-256) to the off-chain
-    ///                       statement or evidence bundle explaining the
-    ///                       dispute. Stored with `disputed_at` and echoed in
-    ///                       `DisputeRaisedEvent` so arbiters have an on-chain
-    ///                       anchor for what the raiser claimed (#712).
-    ///
-    /// # Errors
-    /// * `Paused`           – The contract is emergency-paused.
-    /// * `InvalidAddress`   – `caller` is a zero address.
-    /// * `NotInitialized`   – Contract has not been initialized.
-    /// * `Unauthorized`     – `caller` is neither the client nor the
-    ///                        freelancer.
-    /// * `NotFunded`        – The escrow has not been funded yet.
-    /// * `InvalidMilestone` – `milestone_index` is out of range.
-    /// * `InvalidStatus`    – The milestone is not `Delivered` or
-    ///                        `PartiallyReleased`.
-    /// * `NotAccepted`      – The freelancer or arbiter has not accepted the
-    ///                        job.
-    /// * `ReviewWindowClosed` – The milestone is `Delivered` and its
-    ///                        auto-release deadline has passed.
+    //
+    // Either the client or the freelancer may call this. Moves the
+    // milestone to `Disputed`, from which only `resolve_dispute` (or a
+    // split via `apply_dispute_arbitration_split`) can move it forward.
+    //
+    // A dispute raised while the milestone is `Pending` is a *pre-delivery
+    // (scope) dispute*; one raised while `Delivered` or `PartiallyReleased`
+    // is a *delivery (quality) dispute*. Both freeze the milestone and share
+    // the same arbiter outcomes. See `SPEC.md` §"Dispute semantics" for
+    // the full per-status contract.
+    //
+    // # Parameters
+    // * `caller`          – Must be either the job's client or freelancer.
+    //                       Must authorize the call.
+    // * `milestone_index` – Index of the milestone being disputed.
+    // * `reason_hash`     – Commitment (e.g. SHA-256) to the off-chain
+    //                       statement or evidence bundle explaining the
+    //                       dispute. Stored with `disputed_at` and echoed in
+    //                       `DisputeRaisedEvent` so arbiters have an on-chain
+    //                       anchor for what the raiser claimed (#712).
+    //
+    // # Errors
+    // * `Paused`           – The contract is emergency-paused.
+    // * `InvalidAddress`   – `caller` is a zero address.
+    // * `NotInitialized`   – Contract has not been initialized.
+    // * `Unauthorized`     – `caller` is neither the client nor the
+    //                        freelancer.
+    // * `NotFunded`        – The escrow has not been funded yet.
+    // * `InvalidMilestone` – `milestone_index` is out of range.
+    // * `InvalidStatus`    – The milestone is not `Delivered` or
+    //                        `PartiallyReleased`.
+    // * `NotAccepted`      – The freelancer or arbiter has not accepted the
+    //                        job.
+    // * `ReviewWindowClosed` – The milestone is `Delivered` and its
+    //                        auto-release deadline has passed.
     pub fn raise_dispute(
         env: Env,
         caller: Address,
@@ -6122,30 +6122,30 @@ impl MilestoneEscrow {
     }
 
     /// Attach an evidence hash to an already-open dispute (#712).
-    ///
-    /// Either the client or the freelancer may anchor evidence while the
-    /// milestone is `Disputed`. The hash is stored in the milestone's
-    /// `DisputeInfo` record (bounded by `MAX_DISPUTE_EVIDENCE_ENTRIES`) and
-    /// echoed in an `EvidenceSubmittedEvent`, so arbiters can reconstruct what
-    /// each party submitted without trusting off-chain metadata.
-    ///
-    /// # Parameters
-    /// * `caller`          – Must be either the job's client or freelancer.
-    ///                       Must authorize the call.
-    /// * `milestone_index` – Index of the disputed milestone.
-    /// * `evidence_hash`   – Commitment to the off-chain evidence bundle.
-    ///
-    /// # Errors
-    /// * `Paused`               – The contract is emergency-paused.
-    /// * `InvalidAddress`       – `caller` is a zero address.
-    /// * `NotInitialized`       – Contract has not been initialized.
-    /// * `Unauthorized`         – `caller` is neither the client nor the
-    ///                            freelancer.
-    /// * `NotFunded`            – The escrow has not been funded yet.
-    /// * `InvalidMilestone`     – `milestone_index` is out of range.
-    /// * `InvalidStatus`        – The milestone is not `Disputed`.
-    /// * `EvidenceLimitReached` – The dispute already holds
-    ///                            `MAX_DISPUTE_EVIDENCE_ENTRIES` hashes.
+    //
+    // Either the client or the freelancer may anchor evidence while the
+    // milestone is `Disputed`. The hash is stored in the milestone's
+    // `DisputeInfo` record (bounded by `MAX_DISPUTE_EVIDENCE_ENTRIES`) and
+    // echoed in an `EvidenceSubmittedEvent`, so arbiters can reconstruct what
+    // each party submitted without trusting off-chain metadata.
+    //
+    // # Parameters
+    // * `caller`          – Must be either the job's client or freelancer.
+    //                       Must authorize the call.
+    // * `milestone_index` – Index of the disputed milestone.
+    // * `evidence_hash`   – Commitment to the off-chain evidence bundle.
+    //
+    // # Errors
+    // * `Paused`               – The contract is emergency-paused.
+    // * `InvalidAddress`       – `caller` is a zero address.
+    // * `NotInitialized`       – Contract has not been initialized.
+    // * `Unauthorized`         – `caller` is neither the client nor the
+    //                            freelancer.
+    // * `NotFunded`            – The escrow has not been funded yet.
+    // * `InvalidMilestone`     – `milestone_index` is out of range.
+    // * `InvalidStatus`        – The milestone is not `Disputed`.
+    // * `EvidenceLimitReached` – The dispute already holds
+    //                            `MAX_DISPUTE_EVIDENCE_ENTRIES` hashes.
     pub fn submit_evidence(
         env: Env,
         caller: Address,
@@ -6203,15 +6203,15 @@ impl MilestoneEscrow {
     }
 
     /// Read the on-chain record for an open dispute (#712).
-    ///
-    /// Returns the raising party's `reason_hash`, who raised the dispute
-    /// (`raised_by`), the ledger timestamp of the raise (`disputed_at`), the
-    /// status to restore on escalation, and every evidence hash submitted so
-    /// far. Callers use this to anchor arbitration
-    /// context without relying on off-chain metadata.
-    ///
-    /// # Errors
-    /// * [`Error::InvalidStatus`] – No open dispute exists for the milestone.
+    //
+    // Returns the raising party's `reason_hash`, who raised the dispute
+    // (`raised_by`), the ledger timestamp of the raise (`disputed_at`), the
+    // status to restore on escalation, and every evidence hash submitted so
+    // far. Callers use this to anchor arbitration
+    // context without relying on off-chain metadata.
+    //
+    // # Errors
+    // * [`Error::InvalidStatus`] – No open dispute exists for the milestone.
     pub fn get_dispute_info(env: Env, milestone_index: u32) -> Result<DisputeInfo, Error> {
         let key = DataKey::DisputeInfo(milestone_index);
         let persistent = env.storage().persistent();
@@ -6234,21 +6234,21 @@ impl MilestoneEscrow {
 
     /// Escalate an unresolved dispute after its configured timeout by
     /// restoring the milestone to the status it had before the dispute.
-    ///
-    /// Either escrow party may call this function. A restored Delivered
-    /// milestone keeps its original auto-release deadline, so a dispute and
-    /// escalation loop cannot extend the review window.
-    ///
-    /// # Errors
-    /// * [`Error::Paused`] – The contract is emergency-paused.
-    /// * [`Error::InvalidAddress`] – `caller` is a zero address.
-    /// * [`Error::NotInitialized`] – The escrow has not been initialized.
-    /// * [`Error::Unauthorized`] – `caller` is not the client or freelancer.
-    /// * [`Error::NotFunded`] – The escrow has not been funded.
-    /// * [`Error::InvalidMilestone`] – `milestone_index` is out of range.
-    /// * [`Error::InvalidStatus`] – The milestone is not disputed or its
-    ///   dispute metadata is missing.
-    /// * [`Error::DisputeTimeoutNotReached`] – The timeout has not elapsed.
+    //
+    // Either escrow party may call this function. A restored Delivered
+    // milestone keeps its original auto-release deadline, so a dispute and
+    // escalation loop cannot extend the review window.
+    //
+    // # Errors
+    // * [`Error::Paused`] – The contract is emergency-paused.
+    // * [`Error::InvalidAddress`] – `caller` is a zero address.
+    // * [`Error::NotInitialized`] – The escrow has not been initialized.
+    // * [`Error::Unauthorized`] – `caller` is not the client or freelancer.
+    // * [`Error::NotFunded`] – The escrow has not been funded.
+    // * [`Error::InvalidMilestone`] – `milestone_index` is out of range.
+    // * [`Error::InvalidStatus`] – The milestone is not disputed or its
+    //   dispute metadata is missing.
+    // * [`Error::DisputeTimeoutNotReached`] – The timeout has not elapsed.
     pub fn escalate_dispute(env: Env, caller: Address, milestone_index: u32) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         Self::ensure_not_paused(&env)?;
@@ -6310,52 +6310,52 @@ impl MilestoneEscrow {
 
     /// Resolve a disputed milestone by releasing its remaining balance to
     /// either the freelancer or the client.
-    ///
-    /// Only callable while the milestone is `Disputed`. The full remaining
-    /// amount must be available or the call fails with `InsufficientBalance`.
-    /// The arbiter fee is deducted first; the winning party receives the
-    /// remainder after that fee. A full release increments both parties' reputation.
-    ///
-    /// # Parameters
-    /// * `arbiter`                – Must match the job's stored arbiter.
-    ///                              Must authorize the call.
-    /// * `milestone_index`        – Index of the disputed milestone.
-    /// * `release_to_freelancer`  – `true` releases the remaining balance to
-    ///                              the freelancer (milestone → `Released`);
-    ///                              `false` refunds it to the client
-    ///                              (milestone → `Refunded`).
-    /// * `decision_hash`          – 32-byte commitment to the arbiter's
-    ///                              written decision (#1015). The document
-    ///                              itself stays off-chain (escrow-backend
-    ///                              storage, keyed by this hash); the contract
-    ///                              only stores/echoes the hash in the `resolve`
-    ///                              event. Not validated on-chain — any
-    ///                              32 bytes are accepted, exactly like
-    ///                              `raise_dispute`'s `reason_hash`.
-    ///
-    /// # Notes
-    /// The `DisputeInfo` record is deleted by this call (existing behaviour),
-    /// so the decision hash is anchored by the emitted `resolve` event rather
-    /// than persisted in dispute storage.
-    ///
-    /// # Errors
-    /// * `MigrationRequired` – The storage schema must be migrated first.
-    /// * `Paused`           – The contract is emergency-paused.
-    /// * `EscrowLocked`     – The escrow is locked for cancellation.
-    /// * `InvalidAddress`   – `arbiter` is a zero address or the contract
-    ///                        address.
-    /// * `NotInitialized`   – Contract has not been initialized.
-    /// * `Unauthorized`     – `arbiter` does not match the job's arbiter.
-    /// * `NotFunded`        – The escrow has not been funded yet.
-    /// * `InvalidMilestone` – `milestone_index` does not identify a stored milestone.
-    /// * `InvalidStatus`    – The milestone is not currently `Disputed`.
-    /// * `NotAccepted`      – The freelancer or arbiter has not accepted the
-    ///                        job.
-    /// * `InvalidAmount`    – The milestone's remaining balance is not positive,
-    ///                        or a payout calculation overflows.
-    /// * `InsufficientBalance` – The contract's available token balance is less
-    ///                           than the milestone's remaining amount.
-    /// * `ArithmeticOverflow` – A fee or payout calculation overflows.
+    //
+    // Only callable while the milestone is `Disputed`. The full remaining
+    // amount must be available or the call fails with `InsufficientBalance`.
+    // The arbiter fee is deducted first; the winning party receives the
+    // remainder after that fee. A full release increments both parties' reputation.
+    //
+    // # Parameters
+    // * `arbiter`                – Must match the job's stored arbiter.
+    //                              Must authorize the call.
+    // * `milestone_index`        – Index of the disputed milestone.
+    // * `release_to_freelancer`  – `true` releases the remaining balance to
+    //                              the freelancer (milestone → `Released`);
+    //                              `false` refunds it to the client
+    //                              (milestone → `Refunded`).
+    // * `decision_hash`          – 32-byte commitment to the arbiter's
+    //                              written decision (#1015). The document
+    //                              itself stays off-chain (escrow-backend
+    //                              storage, keyed by this hash); the contract
+    //                              only stores/echoes the hash in the `resolve`
+    //                              event. Not validated on-chain — any
+    //                              32 bytes are accepted, exactly like
+    //                              `raise_dispute`'s `reason_hash`.
+    //
+    // # Notes
+    // The `DisputeInfo` record is deleted by this call (existing behaviour),
+    // so the decision hash is anchored by the emitted `resolve` event rather
+    // than persisted in dispute storage.
+    //
+    // # Errors
+    // * `MigrationRequired` – The storage schema must be migrated first.
+    // * `Paused`           – The contract is emergency-paused.
+    // * `EscrowLocked`     – The escrow is locked for cancellation.
+    // * `InvalidAddress`   – `arbiter` is a zero address or the contract
+    //                        address.
+    // * `NotInitialized`   – Contract has not been initialized.
+    // * `Unauthorized`     – `arbiter` does not match the job's arbiter.
+    // * `NotFunded`        – The escrow has not been funded yet.
+    // * `InvalidMilestone` – `milestone_index` does not identify a stored milestone.
+    // * `InvalidStatus`    – The milestone is not currently `Disputed`.
+    // * `NotAccepted`      – The freelancer or arbiter has not accepted the
+    //                        job.
+    // * `InvalidAmount`    – The milestone's remaining balance is not positive,
+    //                        or a payout calculation overflows.
+    // * `InsufficientBalance` – The contract's available token balance is less
+    //                           than the milestone's remaining amount.
+    // * `ArithmeticOverflow` – A fee or payout calculation overflows.
     pub fn resolve_dispute(
         env: Env,
         arbiter: Address,
@@ -6487,26 +6487,26 @@ impl MilestoneEscrow {
     }
 
     /// Pure refund-allocation algorithm for split-refund dispute claims.
-    ///
-    /// Split a disputed milestone amount between client and freelancer using
-    /// the arbiter-specified `client_refund_bps`. This is the exact same
-    /// allocation (same parameter, same floor rounding) used by
-    /// `apply_dispute_arbitration_split`, so a UI can preview here and execute
-    /// there without a one-stroop surprise.
-    ///
-    /// # Parameters
-    /// * `total_amount`      – Total escrowed balance to distribute. Must be ≥ 0.
-    /// * `client_refund_bps` – Basis points awarded to the client (0 – 10_000).
-    ///                         The freelancer receives the remainder.
-    ///
-    /// # Returns
-    /// A [`RefundAllocation`]. Rounding direction is documented once on
-    /// `Self::allocate_refund_by_bps`.
-    ///
-    /// # Errors
-    /// * `InvalidAmount` – `total_amount` is negative, or an intermediate
-    ///                     multiplication overflows `i128`.
-    /// * `InvalidRatio`  – `client_refund_bps` exceeds 10_000.
+    //
+    // Split a disputed milestone amount between client and freelancer using
+    // the arbiter-specified `client_refund_bps`. This is the exact same
+    // allocation (same parameter, same floor rounding) used by
+    // `apply_dispute_arbitration_split`, so a UI can preview here and execute
+    // there without a one-stroop surprise.
+    //
+    // # Parameters
+    // * `total_amount`      – Total escrowed balance to distribute. Must be ≥ 0.
+    // * `client_refund_bps` – Basis points awarded to the client (0 – 10_000).
+    //                         The freelancer receives the remainder.
+    //
+    // # Returns
+    // A [`RefundAllocation`]. Rounding direction is documented once on
+    // `Self::allocate_refund_by_bps`.
+    //
+    // # Errors
+    // * `InvalidAmount` – `total_amount` is negative, or an intermediate
+    //                     multiplication overflows `i128`.
+    // * `InvalidRatio`  – `client_refund_bps` exceeds 10_000.
     pub fn dispute_arbitration_split(
         _env: Env,
         total_amount: i128,
@@ -6522,38 +6522,38 @@ impl MilestoneEscrow {
     }
 
     /// Apply a BPS split-refund to a disputed milestone and transfer funds.
-    ///
-    /// Client receives `client_refund_bps` of the remaining balance; freelancer
-    /// receives the remainder. Milestones end `Refunded` or `Released` for a
-    /// one-sided outcome and `Split` when both parties receive a payout.
-    ///
-    /// `decision_hash` is a 32-byte commitment to the arbiter's written
-    /// decision (#1015). The document itself stays off-chain (escrow-backend
-    /// storage, keyed by this hash); the contract only echoes the hash in the
-    /// `resolve` and `arbsplit` events. It is not validated on-chain — any 32
-    /// bytes are accepted, exactly like `raise_dispute`'s `reason_hash`. The
-    /// `DisputeInfo` record is deleted by this call (existing behaviour), so
-    /// the event is where the commitment survives.
-    ///
-    /// The full remaining amount must be available or the call fails with
-    /// `InsufficientBalance`. The arbiter fee is deducted first, and the
-    /// client and freelancer split the balance left after that fee.
-    ///
-    /// # Errors
-    /// * `MigrationRequired` – The storage schema must be migrated first.
-    /// * `Paused` – The contract is emergency-paused.
-    /// * `EscrowLocked` – The escrow is locked for cancellation.
-    /// * `InvalidAddress` – `arbiter` is a zero address or the contract address.
-    /// * `NotInitialized` – Contract has not been initialized.
-    /// * `Unauthorized` – `arbiter` does not match the job's arbiter.
-    /// * `NotFunded` – The escrow has not been funded.
-    /// * `InvalidMilestone` – A milestone record required by the funding check is missing.
-    /// * `InvalidStatus` – The milestone is not currently `Disputed`.
-    /// * `NotAccepted` – The freelancer or arbiter has not accepted the job.
-    /// * `InvalidAmount` – The remaining amount is not positive or a calculation overflows.
-    /// * `InsufficientBalance` – Available contract balance is less than the remaining amount.
-    /// * `InvalidRatio` – `client_refund_bps` exceeds 10,000.
-    /// * `ArithmeticOverflow` – A fee or payout calculation overflows.
+    //
+    // Client receives `client_refund_bps` of the remaining balance; freelancer
+    // receives the remainder. Milestones end `Refunded` or `Released` for a
+    // one-sided outcome and `Split` when both parties receive a payout.
+    //
+    // `decision_hash` is a 32-byte commitment to the arbiter's written
+    // decision (#1015). The document itself stays off-chain (escrow-backend
+    // storage, keyed by this hash); the contract only echoes the hash in the
+    // `resolve` and `arbsplit` events. It is not validated on-chain — any 32
+    // bytes are accepted, exactly like `raise_dispute`'s `reason_hash`. The
+    // `DisputeInfo` record is deleted by this call (existing behaviour), so
+    // the event is where the commitment survives.
+    //
+    // The full remaining amount must be available or the call fails with
+    // `InsufficientBalance`. The arbiter fee is deducted first, and the
+    // client and freelancer split the balance left after that fee.
+    //
+    // # Errors
+    // * `MigrationRequired` – The storage schema must be migrated first.
+    // * `Paused` – The contract is emergency-paused.
+    // * `EscrowLocked` – The escrow is locked for cancellation.
+    // * `InvalidAddress` – `arbiter` is a zero address or the contract address.
+    // * `NotInitialized` – Contract has not been initialized.
+    // * `Unauthorized` – `arbiter` does not match the job's arbiter.
+    // * `NotFunded` – The escrow has not been funded.
+    // * `InvalidMilestone` – A milestone record required by the funding check is missing.
+    // * `InvalidStatus` – The milestone is not currently `Disputed`.
+    // * `NotAccepted` – The freelancer or arbiter has not accepted the job.
+    // * `InvalidAmount` – The remaining amount is not positive or a calculation overflows.
+    // * `InsufficientBalance` – Available contract balance is less than the remaining amount.
+    // * `InvalidRatio` – `client_refund_bps` exceeds 10,000.
+    // * `ArithmeticOverflow` – A fee or payout calculation overflows.
     pub fn apply_dispute_arbitration_split(
         env: Env,
         arbiter: Address,
@@ -6689,37 +6689,37 @@ impl MilestoneEscrow {
 
     /// Initiate cancellation of the escrow, freezing it pending an admin
     /// override.
-    ///
-    /// The first caller (client or freelancer) records their approval in a
-    /// persistent [`CancelApprovalRecord`] and emits
-    /// `CancelApprovalRecordedEvent` with the round's `approved_at` timestamp.
-    /// The `CancelLock` is **not** set on a single-signature call — both parties
-    /// must call before the escrow is frozen.  This prevents either party from
-    /// unilaterally locking the other out.
-    ///
-    /// Once the second party calls, both bits in the mask are set, the
-    /// `CancelLock` is activated, the approval record is cleared, and the
-    /// `CancelEscrowInitiatedEvent` is emitted.
-    ///
-    /// # Expiry (issue #713)
-    /// An approval is only valid for [`CANCEL_APPROVAL_TTL_SECONDS`] (7 days).
-    /// A call made at or after that age treats the stored approval as absent:
-    /// it records a fresh first approval under the caller's own bit and
-    /// restarts the TTL window at the current ledger timestamp instead of
-    /// completing the lock.  This stops a forgotten approval from freezing the
-    /// escrow months after the disagreement it expressed was resolved.
-    ///
-    /// # Parameters
-    /// * `caller` – Must be either the job's client or freelancer.
-    ///
-    /// # Errors
-    /// * `InvalidAddress` – `caller` is a zero address.
-    /// * `NotInitialized` – Contract has not been initialized.
-    /// * `Unauthorized`   – `caller` is neither the client nor the freelancer.
-    /// * `NotFunded`      – The escrow has not been funded yet.
-    /// * `EscrowLocked`   – Both parties already approved; lock is already active.
-    /// * `InvalidStatus`  – `caller` has already recorded an unexpired approval
-    ///                      in this round (duplicate single-party call).
+    //
+    // The first caller (client or freelancer) records their approval in a
+    // persistent [`CancelApprovalRecord`] and emits
+    // `CancelApprovalRecordedEvent` with the round's `approved_at` timestamp.
+    // The `CancelLock` is **not** set on a single-signature call — both parties
+    // must call before the escrow is frozen.  This prevents either party from
+    // unilaterally locking the other out.
+    //
+    // Once the second party calls, both bits in the mask are set, the
+    // `CancelLock` is activated, the approval record is cleared, and the
+    // `CancelEscrowInitiatedEvent` is emitted.
+    //
+    // # Expiry (issue #713)
+    // An approval is only valid for [`CANCEL_APPROVAL_TTL_SECONDS`] (7 days).
+    // A call made at or after that age treats the stored approval as absent:
+    // it records a fresh first approval under the caller's own bit and
+    // restarts the TTL window at the current ledger timestamp instead of
+    // completing the lock.  This stops a forgotten approval from freezing the
+    // escrow months after the disagreement it expressed was resolved.
+    //
+    // # Parameters
+    // * `caller` – Must be either the job's client or freelancer.
+    //
+    // # Errors
+    // * `InvalidAddress` – `caller` is a zero address.
+    // * `NotInitialized` – Contract has not been initialized.
+    // * `Unauthorized`   – `caller` is neither the client nor the freelancer.
+    // * `NotFunded`      – The escrow has not been funded yet.
+    // * `EscrowLocked`   – Both parties already approved; lock is already active.
+    // * `InvalidStatus`  – `caller` has already recorded an unexpired approval
+    //                      in this round (duplicate single-party call).
     pub fn cancel_escrow(env: Env, caller: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         Self::validate_address(&env, &caller)?;
@@ -6821,30 +6821,30 @@ impl MilestoneEscrow {
 
     /// Revoke a previously recorded cancellation approval before the final
     /// second-party lock is set.
-    ///
-    /// # Storage footprint
-    /// The approval record is a [`CancelApprovalRecord`] (`mask` plus
-    /// `approved_at`) under the instance key `DataKey::CancelApproval`.  A
-    /// stored mask only ever holds a single party's bit (both bits together
-    /// fire the lock and clear the record in `cancel_escrow`), so revoking
-    /// always leaves the mask empty and the key is **removed** rather than
-    /// rewritten as a zero mask.  After a successful revoke the instance
-    /// storage is byte-identical to its state before the approval was first
-    /// recorded.
-    ///
-    /// Revoking an approval that has already expired (#713) is still allowed:
-    /// the bit is present in storage until something clears it, and removing it
-    /// restores the pre-approval footprint.
-    ///
-    /// # Errors
-    /// * `InvalidAddress` – `caller` is a zero address.
-    /// * `NotInitialized` – Contract has not been initialized.  Checked before
-    ///                      `require_auth`, so an uninitialized contract is
-    ///                      rejected with a typed error, never a panic, and
-    ///                      without touching storage.
-    /// * `Unauthorized`   – `caller` is neither the client nor the freelancer.
-    /// * `EscrowLocked`   – Both parties already approved; lock is active.
-    /// * `InvalidStatus`  – `caller` has no recorded approval to revoke.
+    //
+    // # Storage footprint
+    // The approval record is a [`CancelApprovalRecord`] (`mask` plus
+    // `approved_at`) under the instance key `DataKey::CancelApproval`.  A
+    // stored mask only ever holds a single party's bit (both bits together
+    // fire the lock and clear the record in `cancel_escrow`), so revoking
+    // always leaves the mask empty and the key is **removed** rather than
+    // rewritten as a zero mask.  After a successful revoke the instance
+    // storage is byte-identical to its state before the approval was first
+    // recorded.
+    //
+    // Revoking an approval that has already expired (#713) is still allowed:
+    // the bit is present in storage until something clears it, and removing it
+    // restores the pre-approval footprint.
+    //
+    // # Errors
+    // * `InvalidAddress` – `caller` is a zero address.
+    // * `NotInitialized` – Contract has not been initialized.  Checked before
+    //                      `require_auth`, so an uninitialized contract is
+    //                      rejected with a typed error, never a panic, and
+    //                      without touching storage.
+    // * `Unauthorized`   – `caller` is neither the client nor the freelancer.
+    // * `EscrowLocked`   – Both parties already approved; lock is active.
+    // * `InvalidStatus`  – `caller` has no recorded approval to revoke.
     pub fn revoke_cancel_approval(env: Env, caller: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         Self::validate_address(&env, &caller)?;
@@ -6911,34 +6911,34 @@ impl MilestoneEscrow {
 
     /// Admin emergency override: resolve a cancel-locked escrow by releasing
     /// all remaining milestone funds to the freelancer.
-    ///
-    /// When `cancel_escrow` is called by either party, the compact `C` lock is set
-    /// that blocks all normal operations.  This endpoint lets the verified admin
-    /// break the deadlock by force-releasing every non-terminal milestone to the
-    /// freelancer in a single atomic transaction.
-    ///
-    /// # Checks (in order)
-    /// 1. `admin.require_auth()` — SDK-level signature check.
-    /// 2. `require_admin` — verified admin key matches `DataKey::Admin`.
-    /// 3. Contract must be initialised (`NotInitialized`).
-    /// 4. Escrow must be funded (`NotFunded`).
-    /// 5. The compact `C` lock must be active (`InvalidStatus`).
-    ///
-    /// # Effects
-    /// - Every milestone in a non-terminal status (`!Released && !Refunded`)
-    ///   is moved to `Released` and its remaining balance is summed.
-    /// - The total is transferred from the contract to the freelancer in a
-    ///   single token call.
-    /// - The compact `C` lock entry is removed so subsequent queries are unblocked.
-    /// - `YieldAccrued` is removed (same as `admin_override_cancel_refund`).
-    ///
-    /// # Errors
-    /// * `NotInitialized`  – Contract not initialised.
-    /// * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `NotFunded`       – Escrow has not been funded.
-    /// * `InvalidStatus`   – the compact `C` lock is not active.
-    /// * `InvalidAmount`   – Total remaining balance is zero (nothing to pay out).
+    //
+    // When `cancel_escrow` is called by either party, the compact `C` lock is set
+    // that blocks all normal operations.  This endpoint lets the verified admin
+    // break the deadlock by force-releasing every non-terminal milestone to the
+    // freelancer in a single atomic transaction.
+    //
+    // # Checks (in order)
+    // 1. `admin.require_auth()` — SDK-level signature check.
+    // 2. `require_admin` — verified admin key matches `DataKey::Admin`.
+    // 3. Contract must be initialised (`NotInitialized`).
+    // 4. Escrow must be funded (`NotFunded`).
+    // 5. The compact `C` lock must be active (`InvalidStatus`).
+    //
+    // # Effects
+    // - Every milestone in a non-terminal status (`!Released && !Refunded`)
+    //   is moved to `Released` and its remaining balance is summed.
+    // - The total is transferred from the contract to the freelancer in a
+    //   single token call.
+    // - The compact `C` lock entry is removed so subsequent queries are unblocked.
+    // - `YieldAccrued` is removed (same as `admin_override_cancel_refund`).
+    //
+    // # Errors
+    // * `NotInitialized`  – Contract not initialised.
+    // * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
+    //   stored admin.
+    // * `NotFunded`       – Escrow has not been funded.
+    // * `InvalidStatus`   – the compact `C` lock is not active.
+    // * `InvalidAmount`   – Total remaining balance is zero (nothing to pay out).
     pub fn admin_override_cancel_release(env: Env, admin: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         let (meta, total_released) = Self::settle_all_remaining(&env, &admin, true)?;
@@ -6958,33 +6958,33 @@ impl MilestoneEscrow {
 
     /// Admin emergency override: resolve a cancel-locked escrow by refunding
     /// all remaining milestone funds to the client.
-    ///
-    /// Mirror of `admin_override_cancel_release`, but transfers funds back to
-    /// the client rather than the freelancer.  Use this when the client is
-    /// entitled to a full refund (e.g. no work was delivered).
-    ///
-    /// # Checks (in order)
-    /// 1. `admin.require_auth()` — SDK-level signature check.
-    /// 2. `require_admin` — verified admin key matches `DataKey::Admin`.
-    /// 3. Contract must be initialised (`NotInitialized`).
-    /// 4. Escrow must be funded (`NotFunded`).
-    /// 5. The compact `C` lock must be active (`InvalidStatus`).
-    ///
-    /// # Effects
-    /// - Every milestone in a non-terminal status is moved to `Refunded` and
-    ///   its remaining balance is summed.
-    /// - The total is transferred from the contract to the client in a single
-    ///   token call.
-    /// - The compact `C` lock entry is removed.
-    /// - `YieldAccrued` is removed.
-    ///
-    /// # Errors
-    /// * `NotInitialized`  – Contract not initialised.
-    /// * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `NotFunded`       – Escrow has not been funded.
-    /// * `InvalidStatus`   – the compact `C` lock is not active.
-    /// * `InvalidAmount`   – Total remaining balance is zero (nothing to refund).
+    //
+    // Mirror of `admin_override_cancel_release`, but transfers funds back to
+    // the client rather than the freelancer.  Use this when the client is
+    // entitled to a full refund (e.g. no work was delivered).
+    //
+    // # Checks (in order)
+    // 1. `admin.require_auth()` — SDK-level signature check.
+    // 2. `require_admin` — verified admin key matches `DataKey::Admin`.
+    // 3. Contract must be initialised (`NotInitialized`).
+    // 4. Escrow must be funded (`NotFunded`).
+    // 5. The compact `C` lock must be active (`InvalidStatus`).
+    //
+    // # Effects
+    // - Every milestone in a non-terminal status is moved to `Refunded` and
+    //   its remaining balance is summed.
+    // - The total is transferred from the contract to the client in a single
+    //   token call.
+    // - The compact `C` lock entry is removed.
+    // - `YieldAccrued` is removed.
+    //
+    // # Errors
+    // * `NotInitialized`  – Contract not initialised.
+    // * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
+    //   stored admin.
+    // * `NotFunded`       – Escrow has not been funded.
+    // * `InvalidStatus`   – the compact `C` lock is not active.
+    // * `InvalidAmount`   – Total remaining balance is zero (nothing to refund).
     pub fn admin_override_cancel_refund(env: Env, admin: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         let (meta, total_refunded) = Self::settle_all_remaining(&env, &admin, false)?;
@@ -7099,20 +7099,20 @@ impl MilestoneEscrow {
     }
 
     /// Upgrade the contract's WASM to `new_wasm_hash`.
-    ///
-    /// # Business rules
-    /// Caller authorization is checked before any storage mutation or WASM
-    /// upgrade, so a rejected call leaves the contract's storage and installed
-    /// code untouched. Pause and cancel-lock state are deliberately **not**
-    /// guards: the incident flow is to freeze settlement first and then patch
-    /// the deployed code, and `migrate` is likewise allowed while paused
-    /// (issue #973).
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Admin key has never been stored.
-    /// * `Unauthorized`   – `admin` is neither the `Upgrader` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidAmount`  – The version counter would overflow.
+    //
+    // # Business rules
+    // Caller authorization is checked before any storage mutation or WASM
+    // upgrade, so a rejected call leaves the contract's storage and installed
+    // code untouched. Pause and cancel-lock state are deliberately **not**
+    // guards: the incident flow is to freeze settlement first and then patch
+    // the deployed code, and `migrate` is likewise allowed while paused
+    // (issue #973).
+    //
+    // # Errors
+    // * `NotInitialized` – Admin key has never been stored.
+    // * `Unauthorized`   – `admin` is neither the `Upgrader` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidAmount`  – The version counter would overflow.
     pub fn upgrade(env: Env, admin: Address, new_wasm_hash: BytesN<32>) -> Result<(), Error> {
         Self::require_role(&env, &admin, AdminRole::Upgrader)?;
 
@@ -7143,51 +7143,51 @@ impl MilestoneEscrow {
 
     /// Bring storage written by an older version of this contract up to
     /// `SCHEMA_VERSION`.
-    ///
-    /// # Upgrade procedure
-    /// 1. `upgrade(admin, new_wasm_hash)` installs the new code.  If the new
-    ///    code's `SCHEMA_VERSION` is higher than the stored
-    ///    `schema_version()`, every state-changing endpoint now returns
-    ///    `MigrationRequired`, so nothing can write entries in the old shape
-    ///    or misread them.  Read-only getters and `upgrade` itself still work.
-    /// 2. `migrate(admin)` rewrites the stored entries one schema step at a
-    ///    time and records `SCHEMA_VERSION`.  Normal operation resumes.
-    ///
-    /// Migration note (#679): before this change the admin was written to both
-    /// instance and persistent storage. The persistent `DataKey::Admin` copy is
-    /// no longer read or written by any code path; the instance copy is the
-    /// single source of truth. Contracts deployed with both copies need no
-    /// state rewrite: a stale persistent value is inert and cannot grant or
-    /// revoke authority, and every admin-changing path now updates exactly one
-    /// entry, so no stale-authority window remains.
-    ///
-    /// Steps:
-    /// * `1 → 2`: every `Milestone` stored without `spec_hash` gains a zero
-    ///   `spec_hash` (#767), and the whitelist, multisig, yield and fee
-    ///   configuration moves to persistent storage (#772).  Milestones that
-    ///   already carry a `spec_hash` (deployments created after #767 but
-    ///   before the schema marker) are left as they are.
-    /// * `2 → 3`: every `Milestone` stored without `deliverable` gains a zero
-    ///   `deliverable`.
-    /// * `3 → 4`: every `DisputeInfo` stored without `raised_by` gains one
-    ///   (#997).  The raiser of a dispute that is already open was never
-    ///   stored, so it is set to the job's client as a placeholder; the
-    ///   `dispute` event for that dispute names the real caller.  Disputes
-    ///   raised after the upgrade record their actual raiser.
-    /// * `4 → 5`: an admin-set emergency pause (`DataKey::Ep` without
-    ///   `DataKey::EpParty`) becomes the admin pause `DataKey::Paused`.
-    /// * `5 → 6`: a deployment that is already paused anchors `PausedAt` at
-    ///   the migration ledger, because its original pause start was never
-    ///   recorded (#972).  Fresh deployments need no rewrite.
-    ///
-    /// Returns the new schema version and emits `("migrate",)` with a
-    /// `MigratedEvent`.
-    ///
-    /// # Errors
-    /// * `NotInitialized`  – Admin key has never been stored.
-    /// * `Unauthorized`    – `admin` is neither the `Upgrader` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `AlreadyMigrated` – Storage is already at `SCHEMA_VERSION`.
+    //
+    // # Upgrade procedure
+    // 1. `upgrade(admin, new_wasm_hash)` installs the new code.  If the new
+    //    code's `SCHEMA_VERSION` is higher than the stored
+    //    `schema_version()`, every state-changing endpoint now returns
+    //    `MigrationRequired`, so nothing can write entries in the old shape
+    //    or misread them.  Read-only getters and `upgrade` itself still work.
+    // 2. `migrate(admin)` rewrites the stored entries one schema step at a
+    //    time and records `SCHEMA_VERSION`.  Normal operation resumes.
+    //
+    // Migration note (#679): before this change the admin was written to both
+    // instance and persistent storage. The persistent `DataKey::Admin` copy is
+    // no longer read or written by any code path; the instance copy is the
+    // single source of truth. Contracts deployed with both copies need no
+    // state rewrite: a stale persistent value is inert and cannot grant or
+    // revoke authority, and every admin-changing path now updates exactly one
+    // entry, so no stale-authority window remains.
+    //
+    // Steps:
+    // * `1 → 2`: every `Milestone` stored without `spec_hash` gains a zero
+    //   `spec_hash` (#767), and the whitelist, multisig, yield and fee
+    //   configuration moves to persistent storage (#772).  Milestones that
+    //   already carry a `spec_hash` (deployments created after #767 but
+    //   before the schema marker) are left as they are.
+    // * `2 → 3`: every `Milestone` stored without `deliverable` gains a zero
+    //   `deliverable`.
+    // * `3 → 4`: every `DisputeInfo` stored without `raised_by` gains one
+    //   (#997).  The raiser of a dispute that is already open was never
+    //   stored, so it is set to the job's client as a placeholder; the
+    //   `dispute` event for that dispute names the real caller.  Disputes
+    //   raised after the upgrade record their actual raiser.
+    // * `4 → 5`: an admin-set emergency pause (`DataKey::Ep` without
+    //   `DataKey::EpParty`) becomes the admin pause `DataKey::Paused`.
+    // * `5 → 6`: a deployment that is already paused anchors `PausedAt` at
+    //   the migration ledger, because its original pause start was never
+    //   recorded (#972).  Fresh deployments need no rewrite.
+    //
+    // Returns the new schema version and emits `("migrate",)` with a
+    // `MigratedEvent`.
+    //
+    // # Errors
+    // * `NotInitialized`  – Admin key has never been stored.
+    // * `Unauthorized`    – `admin` is neither the `Upgrader` delegate nor, if none is set, the
+    //   stored admin.
+    // * `AlreadyMigrated` – Storage is already at `SCHEMA_VERSION`.
     pub fn migrate(env: Env, admin: Address) -> Result<u32, Error> {
         Self::require_role(&env, &admin, AdminRole::Upgrader)?;
         let from_version = Self::read_schema_version(&env);
@@ -7356,32 +7356,32 @@ impl MilestoneEscrow {
 
     /// Freeze the escrow: set `DataKey::Ep`, blocking every
     /// endpoint guarded by `ensure_not_paused`.
-    ///
-    /// # Business rules
-    /// Bad setups are rejected before any state is written, each with a
-    /// distinct error variant:
-    ///
-    /// 1. The contract must be initialised — `load_job_meta` returns
-    ///    `NotInitialized` when no job is stored.  Pausing an uninitialised
-    ///    contract would write a flag no endpoint could ever clear.
-    /// 2. Both parties must sign: the supplied addresses must match the job's
-    ///    stored `client` and `freelancer` (`Unauthorized`), and each must
-    ///    authorise the call (`require_auth`).  Neither party -- nor the admin
-    ///    -- can freeze the escrow alone; the admin's unilateral path is
-    ///    `admin_pause_escrow`.
-    /// 3. No pause transition may already be mid-execution
-    ///    (`EmergencyPauseInProgress`).
-    /// 4. The contract must not already be paused (`AlreadyPaused`).  A
-    ///    redundant pause previously succeeded silently, which let an operator
-    ///    believe they had taken fresh action during an incident when the
-    ///    freeze was in fact already in place.
-    ///
-    /// # Errors
-    /// * `NotInitialized`            – No job has been stored.
-    /// * `Unauthorized`              – `client` / `freelancer` do not match the
-    ///                                 addresses recorded on the job.
-    /// * `EmergencyPauseInProgress`  – A pause transition is already running.
-    /// * `AlreadyPaused`             – The contract is already paused.
+    //
+    // # Business rules
+    // Bad setups are rejected before any state is written, each with a
+    // distinct error variant:
+    //
+    // 1. The contract must be initialised — `load_job_meta` returns
+    //    `NotInitialized` when no job is stored.  Pausing an uninitialised
+    //    contract would write a flag no endpoint could ever clear.
+    // 2. Both parties must sign: the supplied addresses must match the job's
+    //    stored `client` and `freelancer` (`Unauthorized`), and each must
+    //    authorise the call (`require_auth`).  Neither party -- nor the admin
+    //    -- can freeze the escrow alone; the admin's unilateral path is
+    //    `admin_pause_escrow`.
+    // 3. No pause transition may already be mid-execution
+    //    (`EmergencyPauseInProgress`).
+    // 4. The contract must not already be paused (`AlreadyPaused`).  A
+    //    redundant pause previously succeeded silently, which let an operator
+    //    believe they had taken fresh action during an incident when the
+    //    freeze was in fact already in place.
+    //
+    // # Errors
+    // * `NotInitialized`            – No job has been stored.
+    // * `Unauthorized`              – `client` / `freelancer` do not match the
+    //                                 addresses recorded on the job.
+    // * `EmergencyPauseInProgress`  – A pause transition is already running.
+    // * `AlreadyPaused`             – The contract is already paused.
     pub fn emergency_pause(env: Env, client: Address, freelancer: Address) -> Result<(), Error> {
         let meta = Self::load_job_meta(&env)?;
         if client != meta.client || freelancer != meta.freelancer {
@@ -7411,21 +7411,21 @@ impl MilestoneEscrow {
 
     /// Lift any pause (the party emergency pause and the admin pause),
     /// restoring normal operation.
-    ///
-    /// # Business rules
-    /// Mirrors `emergency_pause`: the contract must be initialised, the
-    /// caller must be the stored admin, no transition may be mid-execution,
-    /// and the contract must actually be paused.  Unpausing a running
-    /// contract is rejected with `NotPaused` rather than silently succeeding,
-    /// so a mistaken call is visible to the operator instead of reading as a
-    /// completed recovery.
-    ///
-    /// # Errors
-    /// * `NotInitialized`            – Admin key has never been stored.
-    /// * `Unauthorized`              – `admin` is neither the `Operator` delegate nor, if none is
-    ///   set, the stored admin.
-    /// * `NotPaused`                 – The contract is not currently paused.
-    /// * `EmergencyPauseInProgress`  – A pause transition is already running.
+    //
+    // # Business rules
+    // Mirrors `emergency_pause`: the contract must be initialised, the
+    // caller must be the stored admin, no transition may be mid-execution,
+    // and the contract must actually be paused.  Unpausing a running
+    // contract is rejected with `NotPaused` rather than silently succeeding,
+    // so a mistaken call is visible to the operator instead of reading as a
+    // completed recovery.
+    //
+    // # Errors
+    // * `NotInitialized`            – Admin key has never been stored.
+    // * `Unauthorized`              – `admin` is neither the `Operator` delegate nor, if none is
+    //   set, the stored admin.
+    // * `NotPaused`                 – The contract is not currently paused.
+    // * `EmergencyPauseInProgress`  – A pause transition is already running.
     pub fn emergency_unpause(env: Env, admin: Address) -> Result<(), Error> {
         Self::require_role(&env, &admin, AdminRole::Operator)?;
 
@@ -7455,7 +7455,7 @@ impl MilestoneEscrow {
     }
 
     /// Jointly lift a pause that the client and freelancer previously set.
-    /// Cannot clear an admin pause (`EpParty` must be true).
+    // Cannot clear an admin pause (`EpParty` must be true).
     pub fn emergency_unpause_parties(
         env: Env,
         client: Address,
@@ -7492,20 +7492,20 @@ impl MilestoneEscrow {
     }
 
     /// Deprecated alias for the admin pause; use `admin_pause_escrow`.
-    ///
-    /// # Effects
-    /// Sets the single admin pause flag `DataKey::Paused` to `true`; lift it
-    /// with `admin_resume_escrow` or `emergency_unpause`. Emits an
-    /// `EmergencyPauseAdminOverrideEvent`.
-    ///
-    /// # Returns
-    /// * `Ok(())` on a successful override of the emergency pause state.
-    ///
-    /// # Errors
-    /// * `NotInitialized` - Admin key has never been stored.
-    /// * `Unauthorized` - `admin` is neither the `Operator` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `AlreadyPaused` - The contract is already paused.
+    //
+    // # Effects
+    // Sets the single admin pause flag `DataKey::Paused` to `true`; lift it
+    // with `admin_resume_escrow` or `emergency_unpause`. Emits an
+    // `EmergencyPauseAdminOverrideEvent`.
+    //
+    // # Returns
+    // * `Ok(())` on a successful override of the emergency pause state.
+    //
+    // # Errors
+    // * `NotInitialized` - Admin key has never been stored.
+    // * `Unauthorized` - `admin` is neither the `Operator` delegate nor, if none is set, the
+    //   stored admin.
+    // * `AlreadyPaused` - The contract is already paused.
     pub fn emergency_pause_admin_override(env: Env, admin: Address) -> Result<(), Error> {
         Self::require_role(&env, &admin, AdminRole::Operator)?;
 
@@ -7535,41 +7535,41 @@ impl MilestoneEscrow {
 
     /// Report whether the escrow is paused: the party emergency pause
     /// (`DataKey::Ep`) or the admin pause (`DataKey::Paused`).
-    ///
-    /// This is a **pure read**: it never writes to instance, persistent, or
-    /// temporary storage, emits no events, and requires no authorisation, so
-    /// any caller may invoke it at any time — including while the contract is
-    /// itself emergency-paused.
-    ///
-    /// `initialize` writes `DataKey::Ep = false` as part of its state commit
-    /// (see its rustdoc), so the key is present for every initialized contract
-    /// and the reported value always reflects the last `emergency_pause`,
-    /// `emergency_unpause`, `admin_pause_escrow`, `admin_resume_escrow` or
-    /// `emergency_pause_admin_override`.
-    ///
-    /// # Return values
-    ///
-    /// | State                                          | Return value |
-    /// |------------------------------------------------|--------------|
-    /// | `initialize` never completed successfully       | `Err(Error::NotInitialized)` |
-    /// | Initialized, never paused                       | `Ok(false)` |
-    /// | Initialized, frozen by `emergency_pause` / `admin_pause_escrow` / `emergency_pause_admin_override` | `Ok(true)` |
-    /// | Initialized, released by `emergency_unpause`    | `Ok(false)` |
-    ///
-    /// # Errors
-    /// * `NotInitialized` – `DataKey::Ep` is absent from instance storage,
-    ///   which is the case only for contracts on which `initialize` has not
-    ///   yet been successfully invoked.  Callers can therefore distinguish
-    ///   "not paused" (`Ok(false)`) from "not set up yet"
-    ///   (`Err(NotInitialized)`) instead of reading a defaulted `false` for
-    ///   both.
-    ///
-    /// No other error is possible: the function takes no arguments, touches no
-    /// token balance, and reads only the stored `DataKey::Ep` pause flag.
-    ///
-    /// Read-only: it reads only the instance entry; the whole ledger is
-    /// byte-identical before and after the call (enforced by
-    /// `read_path_tests`).
+    //
+    // This is a **pure read**: it never writes to instance, persistent, or
+    // temporary storage, emits no events, and requires no authorisation, so
+    // any caller may invoke it at any time — including while the contract is
+    // itself emergency-paused.
+    //
+    // `initialize` writes `DataKey::Ep = false` as part of its state commit
+    // (see its rustdoc), so the key is present for every initialized contract
+    // and the reported value always reflects the last `emergency_pause`,
+    // `emergency_unpause`, `admin_pause_escrow`, `admin_resume_escrow` or
+    // `emergency_pause_admin_override`.
+    //
+    // # Return values
+    //
+    // | State                                          | Return value |
+    // |------------------------------------------------|--------------|
+    // | `initialize` never completed successfully       | `Err(Error::NotInitialized)` |
+    // | Initialized, never paused                       | `Ok(false)` |
+    // | Initialized, frozen by `emergency_pause` / `admin_pause_escrow` / `emergency_pause_admin_override` | `Ok(true)` |
+    // | Initialized, released by `emergency_unpause`    | `Ok(false)` |
+    //
+    // # Errors
+    // * `NotInitialized` – `DataKey::Ep` is absent from instance storage,
+    //   which is the case only for contracts on which `initialize` has not
+    //   yet been successfully invoked.  Callers can therefore distinguish
+    //   "not paused" (`Ok(false)`) from "not set up yet"
+    //   (`Err(NotInitialized)`) instead of reading a defaulted `false` for
+    //   both.
+    //
+    // No other error is possible: the function takes no arguments, touches no
+    // token balance, and reads only the stored `DataKey::Ep` pause flag.
+    //
+    // Read-only: it reads only the instance entry; the whole ledger is
+    // byte-identical before and after the call (enforced by
+    // `read_path_tests`).
     pub fn is_emergency_paused(env: Env) -> Result<bool, Error> {
         Self::load_emergency_paused(&env)
     }
@@ -7659,27 +7659,27 @@ impl MilestoneEscrow {
     }
 
     /// Sets the global platform fee allocation in basis points (BPS).
-    ///
-    /// # Effects
-    /// Updates the `PlatformFeeAllocation` stored at `DataKey::PlatformFeeAllocation`.
-    /// Takes no reentrancy lock.
-    /// Emits a `PlatformFeeAllocationSetEvent`.
-    ///
-    /// # Authorization
-    /// Authorization is performed via `Self::require_role(&env, &admin, AdminRole::FeeManager)`.
-    /// `require_role` reads the instance `DataKey::AdminRole(FeeManager)` delegate entry and, when
-    /// no delegate is set, falls back to the instance `DataKey::Admin` key through `require_admin`.
-    ///
-    /// # Returns
-    /// * `Ok(())` on a successful update of the platform fee allocation.
-    ///
-    /// # Errors
-    /// * `NotInitialized` - Admin key has never been stored.
-    /// * `Unauthorized` - `admin` is neither the `FeeManager` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidRatio` - The sum of the BPS values does not equal 10,000 (BPS_SCALE).
-    /// * `FeeTooHigh` - The treasury or client BPS exceeds the maximum allowed limits.
-    /// * `InvalidStatus` - The allocation is locked.
+    //
+    // # Effects
+    // Updates the `PlatformFeeAllocation` stored at `DataKey::PlatformFeeAllocation`.
+    // Takes no reentrancy lock.
+    // Emits a `PlatformFeeAllocationSetEvent`.
+    //
+    // # Authorization
+    // Authorization is performed via `Self::require_role(&env, &admin, AdminRole::FeeManager)`.
+    // `require_role` reads the instance `DataKey::AdminRole(FeeManager)` delegate entry and, when
+    // no delegate is set, falls back to the instance `DataKey::Admin` key through `require_admin`.
+    //
+    // # Returns
+    // * `Ok(())` on a successful update of the platform fee allocation.
+    //
+    // # Errors
+    // * `NotInitialized` - Admin key has never been stored.
+    // * `Unauthorized` - `admin` is neither the `FeeManager` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidRatio` - The sum of the BPS values does not equal 10,000 (BPS_SCALE).
+    // * `FeeTooHigh` - The treasury or client BPS exceeds the maximum allowed limits.
+    // * `InvalidStatus` - The allocation is locked.
     pub fn set_platform_fee_allocation(
         env: Env,
         admin: Address,
@@ -7735,26 +7735,26 @@ impl MilestoneEscrow {
     /// treasury_bps) is persisted with `locked = true` so that subsequent calls
     /// to non-override endpoints are rejected until an admin override clears the
     /// lock.
-    ///
-    /// # Returns
-    /// * `Ok(())` – the allocation was successfully locked.
-    /// * `Err(Error::MigrationRequired)` – the contract's storage schema is
-    ///   older than this build and must be migrated first.
-    /// * `Err(Error::Unauthorized)` – `admin` is neither the `FeeManager` delegate nor, if none is
-    ///   set, the stored admin.
-    /// * `Err(Error::NotInitialized)` – the contract has not been initialized, or
-    ///   no platform-fee allocation has been set yet.
-    /// * `Err(Error::InvalidStatus)` – the allocation is already locked.
-    ///
-    /// # Errors
-    /// * `Error::MigrationRequired` – the storage schema must be migrated first
-    ///   (via `ensure_migrated`).
-    /// * `Error::Unauthorized` – `admin` is neither the `FeeManager` delegate nor, if none is set,
-    ///   the stored admin.
-    /// * `Error::NotInitialized` – no admin is stored, or no platform-fee
-    ///   allocation exists (via `load_platform_fee_allocation`).
-    /// * `Error::InvalidStatus` – the allocation is already locked
-    ///   (`current.locked`); locking twice is surfaced rather than ignored.
+    //
+    // # Returns
+    // * `Ok(())` – the allocation was successfully locked.
+    // * `Err(Error::MigrationRequired)` – the contract's storage schema is
+    //   older than this build and must be migrated first.
+    // * `Err(Error::Unauthorized)` – `admin` is neither the `FeeManager` delegate nor, if none is
+    //   set, the stored admin.
+    // * `Err(Error::NotInitialized)` – the contract has not been initialized, or
+    //   no platform-fee allocation has been set yet.
+    // * `Err(Error::InvalidStatus)` – the allocation is already locked.
+    //
+    // # Errors
+    // * `Error::MigrationRequired` – the storage schema must be migrated first
+    //   (via `ensure_migrated`).
+    // * `Error::Unauthorized` – `admin` is neither the `FeeManager` delegate nor, if none is set,
+    //   the stored admin.
+    // * `Error::NotInitialized` – no admin is stored, or no platform-fee
+    //   allocation exists (via `load_platform_fee_allocation`).
+    // * `Error::InvalidStatus` – the allocation is already locked
+    //   (`current.locked`); locking twice is surfaced rather than ignored.
     pub fn lock_platform_fee_allocation(env: Env, admin: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         // Perform all authorization and precondition checks before any ledger writes
@@ -7794,18 +7794,18 @@ impl MilestoneEscrow {
 
     /// Admin override that replaces a *locked* platform-fee allocation and
     /// unlocks it in the same step.
-    ///
-    /// `Unauthorized`: `admin` is neither the `FeeManager` delegate nor, if
-    /// none is set, the stored admin.
-    ///
-    /// Storage footprint: the call writes exactly one instance-storage map
-    /// key, `DataKey::PlatformFeeAllocation`. Unlike `set_platform_fee_allocation`
-    /// / `lock_platform_fee_allocation`, it does not take the
-    /// the former reentrancy guard re-entrancy guard: the body performs a
-    /// single unconditional `set` with no external or cross-contract calls
-    /// between validation and the write, so there is no re-entrancy window to
-    /// protect, and omitting the guard's set-true / set-false pair keeps the
-    /// invocation to a single written key.
+    //
+    // `Unauthorized`: `admin` is neither the `FeeManager` delegate nor, if
+    // none is set, the stored admin.
+    //
+    // Storage footprint: the call writes exactly one instance-storage map
+    // key, `DataKey::PlatformFeeAllocation`. Unlike `set_platform_fee_allocation`
+    // / `lock_platform_fee_allocation`, it does not take the
+    // the former reentrancy guard re-entrancy guard: the body performs a
+    // single unconditional `set` with no external or cross-contract calls
+    // between validation and the write, so there is no re-entrancy window to
+    // protect, and omitting the guard's set-true / set-false pair keeps the
+    // invocation to a single written key.
     pub fn pf_alloc_admin_override(
         env: Env,
         admin: Address,
@@ -7854,106 +7854,106 @@ impl MilestoneEscrow {
     }
 
     /// Return the current platform-fee allocation (persistent storage).
-    ///
-    /// This is a **pure read** — it never writes to any storage tier, emits no
-    /// events, and performs no authentication checks.  Any caller may invoke it
-    /// at any time, including while the contract is emergency-paused.
-    ///
-    /// # Return values
-    ///
-    /// | State | Return value |
-    /// |-------|-------------|
-    /// | Contract not yet initialized (`initialize` never called) | `Err(Error::NotInitialized)` |
-    /// | After `initialize`, before `set_platform_fee_allocation` | `Ok(PlatformFeeAllocation { client_bps: 0, freelancer_bps: 10_000, treasury_bps: 0, locked: false })` |
-    /// | After `set_platform_fee_allocation` or `pf_alloc_admin_override` | `Ok(PlatformFeeAllocation { …, locked: false })` |
-    /// | After `lock_platform_fee_allocation` | `Ok(PlatformFeeAllocation { …, locked: true })` |
-    ///
-    /// `initialize` writes a default allocation of
-    /// `{ client_bps: 0, freelancer_bps: 10_000, treasury_bps: 0, locked: false }`
-    /// to instance storage, so the key is always present once the contract is
-    /// initialized.  The only way to get `Err(NotInitialized)` is to call this
-    /// function before `initialize` has ever succeeded.
-    ///
-    /// For every `Ok` variant the three basis-point fields satisfy
-    /// `client_bps + freelancer_bps + treasury_bps == 10_000` (= `BPS_SCALE`);
-    /// this invariant is enforced by `initialize`, `set_platform_fee_allocation`,
-    /// and `pf_alloc_admin_override` before writing, so it always holds for
-    /// any value this function can return.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`Error::NotInitialized`] (code 2) when
-    /// `DataKey::PlatformFeeAllocation` is absent from storage, which
-    /// is the case only for contracts on which `initialize` has not yet been
-    /// successfully invoked.
-    ///
-    /// No other error is possible: the function does not validate its
-    /// arguments, touch token balances, check pause state, or require any
-    /// authorisation.
-    ///
-    /// INVARIANT: this function must never write to instance, persistent, or
-    /// temporary storage (directly or transitively), and must never emit
-    /// events. It exists purely to expose the current allocation to callers.
-    /// A regression test (`platform_fee_allocation_no_mutation_tests`) takes
-    /// a full ledger snapshot before and after invoking this function and
-    /// asserts the two are identical, so any future edit that introduces a
-    /// storage write here will fail CI. Do not add `.set(`, `.remove(`,
-    /// `.extend_ttl(`, or `env.events().publish(` calls to this function or
-    /// to `Self::load_platform_fee_allocation`.
-    ///
-    /// The `Err(Error::NotInitialized)` row of the table above is pinned by
-    /// `get_platform_fee_allocation_not_initialized_tests`: that suite asserts a
-    /// freshly registered contract — `initialize` never called — receives this
-    /// *typed* contract error (code 2) from `get_platform_fee_allocation`, from
-    /// `calculate_platform_fee_split`, and from the `set` / `lock` / override
-    /// writers. It distinguishes the typed error from a host trap and from a
-    /// defaulted allocation, so a future edit that replaced the storage miss
-    /// with an `unwrap()`/`unwrap_or_default()` would fail CI rather than
-    /// silently hand callers a fee split the admin never configured.
+    //
+    // This is a **pure read** — it never writes to any storage tier, emits no
+    // events, and performs no authentication checks.  Any caller may invoke it
+    // at any time, including while the contract is emergency-paused.
+    //
+    // # Return values
+    //
+    // | State | Return value |
+    // |-------|-------------|
+    // | Contract not yet initialized (`initialize` never called) | `Err(Error::NotInitialized)` |
+    // | After `initialize`, before `set_platform_fee_allocation` | `Ok(PlatformFeeAllocation { client_bps: 0, freelancer_bps: 10_000, treasury_bps: 0, locked: false })` |
+    // | After `set_platform_fee_allocation` or `pf_alloc_admin_override` | `Ok(PlatformFeeAllocation { …, locked: false })` |
+    // | After `lock_platform_fee_allocation` | `Ok(PlatformFeeAllocation { …, locked: true })` |
+    //
+    // `initialize` writes a default allocation of
+    // `{ client_bps: 0, freelancer_bps: 10_000, treasury_bps: 0, locked: false }`
+    // to instance storage, so the key is always present once the contract is
+    // initialized.  The only way to get `Err(NotInitialized)` is to call this
+    // function before `initialize` has ever succeeded.
+    //
+    // For every `Ok` variant the three basis-point fields satisfy
+    // `client_bps + freelancer_bps + treasury_bps == 10_000` (= `BPS_SCALE`);
+    // this invariant is enforced by `initialize`, `set_platform_fee_allocation`,
+    // and `pf_alloc_admin_override` before writing, so it always holds for
+    // any value this function can return.
+    //
+    // # Errors
+    //
+    // Returns [`Error::NotInitialized`] (code 2) when
+    // `DataKey::PlatformFeeAllocation` is absent from storage, which
+    // is the case only for contracts on which `initialize` has not yet been
+    // successfully invoked.
+    //
+    // No other error is possible: the function does not validate its
+    // arguments, touch token balances, check pause state, or require any
+    // authorisation.
+    //
+    // INVARIANT: this function must never write to instance, persistent, or
+    // temporary storage (directly or transitively), and must never emit
+    // events. It exists purely to expose the current allocation to callers.
+    // A regression test (`platform_fee_allocation_no_mutation_tests`) takes
+    // a full ledger snapshot before and after invoking this function and
+    // asserts the two are identical, so any future edit that introduces a
+    // storage write here will fail CI. Do not add `.set(`, `.remove(`,
+    // `.extend_ttl(`, or `env.events().publish(` calls to this function or
+    // to `Self::load_platform_fee_allocation`.
+    //
+    // The `Err(Error::NotInitialized)` row of the table above is pinned by
+    // `get_platform_fee_allocation_not_initialized_tests`: that suite asserts a
+    // freshly registered contract — `initialize` never called — receives this
+    // *typed* contract error (code 2) from `get_platform_fee_allocation`, from
+    // `calculate_platform_fee_split`, and from the `set` / `lock` / override
+    // writers. It distinguishes the typed error from a host trap and from a
+    // defaulted allocation, so a future edit that replaced the storage miss
+    // with an `unwrap()`/`unwrap_or_default()` would fail CI rather than
+    // silently hand callers a fee split the admin never configured.
     pub fn get_platform_fee_allocation(env: Env) -> Result<PlatformFeeAllocation, Error> {
         Self::load_platform_fee_allocation(&env)
     }
 
     /// Split an amount according to the configured platform-fee ratios.
-    ///
-    /// Each component is calculated with checked integer arithmetic. Any
-    /// units left after flooring are assigned by largest remainder, so the
-    /// three returned amounts always sum exactly to `total_amount`.
-    ///
-    /// # Overflow safety
-    ///
-    /// Every `i128` step performed by `Self::allocate_platform_fee` is a
-    /// `checked_*` counterpart, so no arithmetic in this function can panic
-    /// (the release profile sets `overflow-checks = true` and `panic = "abort"`,
-    /// which would abort the whole transaction) or silently wrap into a
-    /// negative, nonsensical split.
-    ///
-    /// Because `total_amount` is fully caller-supplied, the intermediate
-    /// `total_amount * bps` products are reachable overflow candidates — a
-    /// total of `i128::MAX` multiplied by any non-zero basis-point weight
-    /// exceeds `i128::MAX`. Such inputs are rejected with
-    /// [`Error::ArithmeticOverflow`] instead.
-    ///
-    /// # Atomicity
-    ///
-    /// The endpoint is a **pure calculation**: it reads the allocation, returns
-    /// the distribution, and performs no storage write. The `pf_split` event is
-    /// published strictly *after* every arithmetic step has succeeded, so a
-    /// rejected input leaves the ledger byte-for-byte unchanged — no event, no
-    /// storage mutation, and no partially-populated `PlatformFeeDistribution`
-    /// is ever observed. A regression test
-    /// (`platform_fee_split_overflow_tests`) snapshots the whole ledger before
-    /// and after each `i128::MAX` / `i128::MIN` invocation and asserts the two
-    /// snapshots are identical.
-    ///
-    /// # Errors
-    ///
-    /// * `NotInitialized`      – the contract has not been initialised, so no
-    ///   allocation is stored.
-    /// * `InvalidAmount`       – `total_amount` is negative (but not
-    ///   `i128::MIN`).
-    /// * `ArithmeticOverflow`  – `total_amount` is `i128::MIN`, or any
-    ///   intermediate value is not representable as an `i128`.
+    //
+    // Each component is calculated with checked integer arithmetic. Any
+    // units left after flooring are assigned by largest remainder, so the
+    // three returned amounts always sum exactly to `total_amount`.
+    //
+    // # Overflow safety
+    //
+    // Every `i128` step performed by `Self::allocate_platform_fee` is a
+    // `checked_*` counterpart, so no arithmetic in this function can panic
+    // (the release profile sets `overflow-checks = true` and `panic = "abort"`,
+    // which would abort the whole transaction) or silently wrap into a
+    // negative, nonsensical split.
+    //
+    // Because `total_amount` is fully caller-supplied, the intermediate
+    // `total_amount * bps` products are reachable overflow candidates — a
+    // total of `i128::MAX` multiplied by any non-zero basis-point weight
+    // exceeds `i128::MAX`. Such inputs are rejected with
+    // [`Error::ArithmeticOverflow`] instead.
+    //
+    // # Atomicity
+    //
+    // The endpoint is a **pure calculation**: it reads the allocation, returns
+    // the distribution, and performs no storage write. The `pf_split` event is
+    // published strictly *after* every arithmetic step has succeeded, so a
+    // rejected input leaves the ledger byte-for-byte unchanged — no event, no
+    // storage mutation, and no partially-populated `PlatformFeeDistribution`
+    // is ever observed. A regression test
+    // (`platform_fee_split_overflow_tests`) snapshots the whole ledger before
+    // and after each `i128::MAX` / `i128::MIN` invocation and asserts the two
+    // snapshots are identical.
+    //
+    // # Errors
+    //
+    // * `NotInitialized`      – the contract has not been initialised, so no
+    //   allocation is stored.
+    // * `InvalidAmount`       – `total_amount` is negative (but not
+    //   `i128::MIN`).
+    // * `ArithmeticOverflow`  – `total_amount` is `i128::MIN`, or any
+    //   intermediate value is not representable as an `i128`.
     pub fn calculate_platform_fee_split(
         env: Env,
         total_amount: i128,
@@ -7966,39 +7966,39 @@ impl MilestoneEscrow {
 
     /// Calculate a nearest-rounded split of a total between a streamed payout
     /// and a client refund.
-    ///
-    /// # Authorization and preconditions
-    /// The guard block runs at the top of this function, before any ledger
-    /// entry is read or written by the calculation itself:
-    ///
-    /// * The storage schema must be current (`Self::ensure_migrated`).
-    /// * The escrow must be initialised (`Self::require_initialized`), so the
-    ///   split is anchored to a real job rather than a fresh instance.
-    /// * The escrow must be neither administratively nor emergency paused.
-    /// * Both the client and the freelancer recorded on the job must sign
-    ///   (`Self::require_client_and_freelancer_consent`), so a
-    ///   single-signature attempt reverts before the split arithmetic runs.
-    ///
-    /// # Returns
-    /// `RatioSplit.first` is the streamed payout; `RatioSplit.second` is the
-    /// client refund. The two values sum exactly to `total_amount`.
-    ///
-    /// # Errors
-    /// * `MigrationRequired` – The stored schema version is older than this
-    ///   build expects (`Self::ensure_migrated`).
-    /// * `NotInitialized` – The contract has never been initialised, so there
-    ///   is no job metadata to anchor the split to.
-    /// * `Paused` – The escrow is administratively or emergency paused.
-    /// * `InvalidAmount` – `total_amount` is not positive, or checked
-    ///   arithmetic overflows while calculating the split.
-    /// * `InvalidRatio` – `denominator` is not positive, or `numerator` is
-    ///   outside `0..=denominator`.
-    ///
-    /// A missing client or freelancer signature is not an `Err`: the host
-    /// aborts the invocation. This function holds no execution lock, so
-    /// there is no in-progress state to report. Authentication, preconditions
-    /// and input validation all complete before the event is published, so
-    /// rejected calls leave no storage entry or event behind.
+    //
+    // # Authorization and preconditions
+    // The guard block runs at the top of this function, before any ledger
+    // entry is read or written by the calculation itself:
+    //
+    // * The storage schema must be current (`Self::ensure_migrated`).
+    // * The escrow must be initialised (`Self::require_initialized`), so the
+    //   split is anchored to a real job rather than a fresh instance.
+    // * The escrow must be neither administratively nor emergency paused.
+    // * Both the client and the freelancer recorded on the job must sign
+    //   (`Self::require_client_and_freelancer_consent`), so a
+    //   single-signature attempt reverts before the split arithmetic runs.
+    //
+    // # Returns
+    // `RatioSplit.first` is the streamed payout; `RatioSplit.second` is the
+    // client refund. The two values sum exactly to `total_amount`.
+    //
+    // # Errors
+    // * `MigrationRequired` – The stored schema version is older than this
+    //   build expects (`Self::ensure_migrated`).
+    // * `NotInitialized` – The contract has never been initialised, so there
+    //   is no job metadata to anchor the split to.
+    // * `Paused` – The escrow is administratively or emergency paused.
+    // * `InvalidAmount` – `total_amount` is not positive, or checked
+    //   arithmetic overflows while calculating the split.
+    // * `InvalidRatio` – `denominator` is not positive, or `numerator` is
+    //   outside `0..=denominator`.
+    //
+    // A missing client or freelancer signature is not an `Err`: the host
+    // aborts the invocation. This function holds no execution lock, so
+    // there is no in-progress state to report. Authentication, preconditions
+    // and input validation all complete before the event is published, so
+    // rejected calls leave no storage entry or event behind.
     pub fn payment_streaming_milestones(
         env: Env,
         total_amount: i128,
@@ -8043,30 +8043,30 @@ impl MilestoneEscrow {
     /// Stream a partial payment from a milestone's escrowed balance to the
     /// freelancer with **dual consent**: both the client and the freelancer
     /// must independently sign the transaction.
-    ///
-    /// Unlike `payment_streaming_milestones` which is a pure calculator, this
-    /// endpoint actually transfers tokens: `numerator/denominator` of the
-    /// milestone's remaining balance is released to the freelancer, and the
-    /// rest stays in the escrow.  The milestone transitions to
-    /// `PartiallyReleased` (or `Released` if the full amount is streamed).
-    ///
-    /// # Parameters
-    /// * `milestone_index` – Index of the milestone to stream from.
-    /// * `numerator`        – Streamed portion; must satisfy 0 ≤ n ≤ denominator.
-    /// * `denominator`      – Ratio denominator; must be > 0.
-    ///
-    /// # Returns
-    /// A `RatioSplit` where `first` is the streamed payout and `second` is the
-    /// remaining balance.  The two always sum to the remaining amount exactly.
-    ///
-    /// # Errors
-    /// * `NotInitialized`  – Job metadata missing, so no signers are known.
-    /// * `Paused`           – The escrow is administratively or emergency paused.
-    /// * `InvalidMilestone` – `milestone_index` is out of range.
-    /// * `InvalidStatus`    – Milestone is not `Delivered` or `PartiallyReleased`.
-    /// * `InvalidAmount`    – Remaining balance ≤ 0, or arithmetic overflow.
-    /// * `InvalidRatio`     – `denominator` ≤ 0, or `numerator` outside
-    ///   `0..=denominator`.
+    //
+    // Unlike `payment_streaming_milestones` which is a pure calculator, this
+    // endpoint actually transfers tokens: `numerator/denominator` of the
+    // milestone's remaining balance is released to the freelancer, and the
+    // rest stays in the escrow.  The milestone transitions to
+    // `PartiallyReleased` (or `Released` if the full amount is streamed).
+    //
+    // # Parameters
+    // * `milestone_index` – Index of the milestone to stream from.
+    // * `numerator`        – Streamed portion; must satisfy 0 ≤ n ≤ denominator.
+    // * `denominator`      – Ratio denominator; must be > 0.
+    //
+    // # Returns
+    // A `RatioSplit` where `first` is the streamed payout and `second` is the
+    // remaining balance.  The two always sum to the remaining amount exactly.
+    //
+    // # Errors
+    // * `NotInitialized`  – Job metadata missing, so no signers are known.
+    // * `Paused`           – The escrow is administratively or emergency paused.
+    // * `InvalidMilestone` – `milestone_index` is out of range.
+    // * `InvalidStatus`    – Milestone is not `Delivered` or `PartiallyReleased`.
+    // * `InvalidAmount`    – Remaining balance ≤ 0, or arithmetic overflow.
+    // * `InvalidRatio`     – `denominator` ≤ 0, or `numerator` outside
+    //   `0..=denominator`.
     pub fn payment_streaming_consent(
         env: Env,
         milestone_index: u32,
@@ -8150,39 +8150,39 @@ impl MilestoneEscrow {
     /// Allocate a milestone's escrowed amount between two parties (typically
     /// client and freelancer) using a high-precision ratio that reflects how
     /// much of the extended deadline has been used.
-    ///
-    /// # Design
-    /// When a client extends a milestone's auto-release deadline, the elapsed
-    /// portion of the extended window can be used to derive a fair split of the
-    /// milestone amount:
-    ///
-    /// ```text
-    /// freelancer_share = round_nearest(amount × elapsed_seconds / total_seconds)
-    /// client_refund    = amount − freelancer_share
-    /// ```
-    ///
-    /// The arithmetic uses `split_round_nearest` which adds `denominator/2`
-    /// before the final division so that the freelancer receives the rounded
-    /// share rather than always the floor, preventing systematic value loss
-    /// through repeated rounding.  The two halves always sum to `amount` exactly.
-    ///
-    /// # Parameters
-    /// * `amount`           – Total escrowed amount to split.  Must be ≥ 0.
-    ///                        Zero is allowed (returns two zeros).
-    /// * `elapsed_seconds`  – Time already elapsed in the extension window.
-    ///                        Must satisfy 0 ≤ elapsed_seconds ≤ total_seconds.
-    /// * `total_seconds`    – Full length of the extension window.  Must be > 0.
-    ///
-    /// # Returns
-    /// A `RatioSplit` where:
-    /// * `first`  = freelancer portion (rounded to nearest stroop)
-    /// * `second` = client refund (remainder, guarantees first + second == amount)
-    ///
-    /// # Errors
-    /// * `InvalidAmount`  – `amount` is negative, or an intermediate checked
-    ///                      multiplication overflows.
-    /// * `InvalidRatio`   – `total_seconds` is zero, `elapsed_seconds` is
-    ///                      negative, or `elapsed_seconds > total_seconds`.
+    //
+    // # Design
+    // When a client extends a milestone's auto-release deadline, the elapsed
+    // portion of the extended window can be used to derive a fair split of the
+    // milestone amount:
+    //
+    // ```text
+    // freelancer_share = round_nearest(amount × elapsed_seconds / total_seconds)
+    // client_refund    = amount − freelancer_share
+    // ```
+    //
+    // The arithmetic uses `split_round_nearest` which adds `denominator/2`
+    // before the final division so that the freelancer receives the rounded
+    // share rather than always the floor, preventing systematic value loss
+    // through repeated rounding.  The two halves always sum to `amount` exactly.
+    //
+    // # Parameters
+    // * `amount`           – Total escrowed amount to split.  Must be ≥ 0.
+    //                        Zero is allowed (returns two zeros).
+    // * `elapsed_seconds`  – Time already elapsed in the extension window.
+    //                        Must satisfy 0 ≤ elapsed_seconds ≤ total_seconds.
+    // * `total_seconds`    – Full length of the extension window.  Must be > 0.
+    //
+    // # Returns
+    // A `RatioSplit` where:
+    // * `first`  = freelancer portion (rounded to nearest stroop)
+    // * `second` = client refund (remainder, guarantees first + second == amount)
+    //
+    // # Errors
+    // * `InvalidAmount`  – `amount` is negative, or an intermediate checked
+    //                      multiplication overflows.
+    // * `InvalidRatio`   – `total_seconds` is zero, `elapsed_seconds` is
+    //                      negative, or `elapsed_seconds > total_seconds`.
     pub fn milestone_time_extensions(
         env: Env,
         amount: i128,
@@ -8253,25 +8253,25 @@ impl MilestoneEscrow {
     /// Extend the auto-release deadline for a Delivered milestone with
     /// **dual consent**: both the client and the freelancer must independently
     /// sign the transaction.
-    ///
-    /// Unlike `extend_milestone_deadline` which requires only the client's
-    /// signature, this endpoint requires both parties' auth.  When both
-    /// parties agree to an extension, the cumulative extension is written to
-    /// `DataKey::TimeExt(milestone_index)` so that `time_until_auto_release`
-    /// and `claim_auto_release` reflect the new deadline.
-    ///
-    /// # Parameters
-    /// * `milestone_index` – Index of the milestone to extend.
-    /// * `extra_seconds`   – Additional seconds to add to the deadline. Must
-    ///                        be > 0.
-    ///
-    /// # Errors
-    /// * `NotInitialized`    – Job metadata missing, so no signers are known.
-    /// * `Paused`            – The escrow is administratively or emergency paused.
-    /// * `InvalidMilestone`  – `milestone_index` is out of range.
-    /// * `InvalidStatus`     – Milestone is not `Delivered` or `PartiallyReleased`.
-    /// * `InvalidExtension`   – `extra_seconds` is 0, or the cumulative
-    ///                          extension overflows `u32`.
+    //
+    // Unlike `extend_milestone_deadline` which requires only the client's
+    // signature, this endpoint requires both parties' auth.  When both
+    // parties agree to an extension, the cumulative extension is written to
+    // `DataKey::TimeExt(milestone_index)` so that `time_until_auto_release`
+    // and `claim_auto_release` reflect the new deadline.
+    //
+    // # Parameters
+    // * `milestone_index` – Index of the milestone to extend.
+    // * `extra_seconds`   – Additional seconds to add to the deadline. Must
+    //                        be > 0.
+    //
+    // # Errors
+    // * `NotInitialized`    – Job metadata missing, so no signers are known.
+    // * `Paused`            – The escrow is administratively or emergency paused.
+    // * `InvalidMilestone`  – `milestone_index` is out of range.
+    // * `InvalidStatus`     – Milestone is not `Delivered` or `PartiallyReleased`.
+    // * `InvalidExtension`   – `extra_seconds` is 0, or the cumulative
+    //                          extension overflows `u32`.
     pub fn time_extensions_consent(
         env: Env,
         milestone_index: u32,
@@ -8328,56 +8328,56 @@ impl MilestoneEscrow {
     }
 
     /// Split `total_amount` into per-party shares without changing contract state.
-    ///
-    /// The result uses the largest-remainder (Hare quota) method. This
-    /// calculation performs no authorization, storage writes, token transfers,
-    /// or event publication. Callers must separately execute any transfers.
-    ///
-    /// # Parameters
-    /// * `total_amount` – Amount to split.  Must be > 0.
-    /// * `ratios`       – Per-party weights, index-aligned with the returned
-    ///                    vector.  Only their relative sizes matter, so they
-    ///                    need not be normalised.  Must be non-empty, at most
-    ///                    `MAX_MULTISIG_RATIO_COUNT` (255) entries long, with
-    ///                    no negative entry, and must sum to > 0 without
-    ///                    overflowing `i128`.
-    ///
-    /// # Returns
-    /// `Ok(allocations)` — a `Vec<i128>` with **exactly `ratios.len()`
-    /// entries, index-aligned with `ratios`**, where `allocations[i]` is party
-    /// `i`'s share of `total_amount`:
-    ///
-    /// * **Conservation** – `Σ allocations == total_amount` exactly, for every
-    ///   valid input.  No value is lost and none is created.
-    /// * **Non-negative** – every entry is ≥ 0.  A party weighted `0` receives
-    ///   exactly `0`.
-    /// * **Bounded error** – entry `i` is either
-    ///   `floor(total_amount × ratios[i] / Σratios)` or that floor `+ 1`, so a
-    ///   party is never rounded below its floor share.  The indivisible
-    ///   residue units (at most `ratios.len() − 1` of them) go to the parties
-    ///   with the largest fractional remainders.
-    /// * **Determinism** – remainder ties are broken by lowest index, so
-    ///   identical inputs always produce the identical vector.
-    ///
-    /// # Validation order
-    /// Checks run in the order below and a call violating more than one fails
-    /// with the first match:
-    ///
-    /// 1. `total_amount` ≤ 0                → `InvalidAmount`
-    /// 2. `ratios` empty                    → `InvalidRatio`
-    /// 3. `ratios.len()` > 255              → `TooManyParties`
-    /// 4. negative entry, overflowing sum, or `Σratios` ≤ 0 → `InvalidRatio`
-    /// 5. allocation arithmetic overflow    → `InvalidAmount`
-    ///
-    /// # Errors
-    /// * `InvalidAmount`  – `total_amount` ≤ 0; or an `i128` checked operation
-    ///   inside the allocation maths (weighted product, running base sum, residue
-    ///   subtraction, per-entry increment) is unrepresentable.
-    /// * `InvalidRatio`   – `ratios` is empty; any entry is negative; `Σratios`
-    ///   overflows `i128`; or `Σratios` ≤ 0 (every entry zero).
-    /// * `TooManyParties` – `ratios` is longer than `MAX_MULTISIG_RATIO_COUNT`.
-    ///
-    /// Arithmetic overflow maps to `InvalidAmount` / `InvalidRatio`.
+    //
+    // The result uses the largest-remainder (Hare quota) method. This
+    // calculation performs no authorization, storage writes, token transfers,
+    // or event publication. Callers must separately execute any transfers.
+    //
+    // # Parameters
+    // * `total_amount` – Amount to split.  Must be > 0.
+    // * `ratios`       – Per-party weights, index-aligned with the returned
+    //                    vector.  Only their relative sizes matter, so they
+    //                    need not be normalised.  Must be non-empty, at most
+    //                    `MAX_MULTISIG_RATIO_COUNT` (255) entries long, with
+    //                    no negative entry, and must sum to > 0 without
+    //                    overflowing `i128`.
+    //
+    // # Returns
+    // `Ok(allocations)` — a `Vec<i128>` with **exactly `ratios.len()`
+    // entries, index-aligned with `ratios`**, where `allocations[i]` is party
+    // `i`'s share of `total_amount`:
+    //
+    // * **Conservation** – `Σ allocations == total_amount` exactly, for every
+    //   valid input.  No value is lost and none is created.
+    // * **Non-negative** – every entry is ≥ 0.  A party weighted `0` receives
+    //   exactly `0`.
+    // * **Bounded error** – entry `i` is either
+    //   `floor(total_amount × ratios[i] / Σratios)` or that floor `+ 1`, so a
+    //   party is never rounded below its floor share.  The indivisible
+    //   residue units (at most `ratios.len() − 1` of them) go to the parties
+    //   with the largest fractional remainders.
+    // * **Determinism** – remainder ties are broken by lowest index, so
+    //   identical inputs always produce the identical vector.
+    //
+    // # Validation order
+    // Checks run in the order below and a call violating more than one fails
+    // with the first match:
+    //
+    // 1. `total_amount` ≤ 0                → `InvalidAmount`
+    // 2. `ratios` empty                    → `InvalidRatio`
+    // 3. `ratios.len()` > 255              → `TooManyParties`
+    // 4. negative entry, overflowing sum, or `Σratios` ≤ 0 → `InvalidRatio`
+    // 5. allocation arithmetic overflow    → `InvalidAmount`
+    //
+    // # Errors
+    // * `InvalidAmount`  – `total_amount` ≤ 0; or an `i128` checked operation
+    //   inside the allocation maths (weighted product, running base sum, residue
+    //   subtraction, per-entry increment) is unrepresentable.
+    // * `InvalidRatio`   – `ratios` is empty; any entry is negative; `Σratios`
+    //   overflows `i128`; or `Σratios` ≤ 0 (every entry zero).
+    // * `TooManyParties` – `ratios` is longer than `MAX_MULTISIG_RATIO_COUNT`.
+    //
+    // Arithmetic overflow maps to `InvalidAmount` / `InvalidRatio`.
     pub fn compute_ratio_allocation(
         env: Env,
         total_amount: i128,
@@ -8490,26 +8490,26 @@ impl MilestoneEscrow {
 
     /// Initialise a multisig approval regime with a fixed set of signers and
     /// the required approval threshold.  Must be called exactly once.
-    ///
-    /// `Unauthorized`: `admin` is neither the `Resolver` delegate nor, if none
-    /// is set, the stored admin.
-    ///
-    /// On success the call publishes a `MultisigApprovalInitEvent` under the
-    /// `msiginit` topic carrying the acting admin and the values that were
-    /// actually persisted.  A rejected call (`NotInitialized` /
-    /// `Unauthorized` / `AlreadyInitialized` / `MultiSig*`) publishes nothing.
-    ///
-    /// # Storage footprint (issue #456)
-    /// 1. The signer set and the threshold are persisted as **one**
-    ///    `DataKey::MultiSigConfig` entry, so the call writes a single distinct
-    ///    multisig storage key instead of the two separate `MultiSigSigners` /
-    ///    `MultiSigThreshold` entries used before. The already-initialised guard
-    ///    probes that same consolidated key (and the legacy `MultiSigSigners`
-    ///    key for pre-#456 deployments) before writing.
-    /// 2. Authorization uses `Self::require_role(&env, &admin, AdminRole::Resolver)`.
-    ///    `require_role` reads the instance `DataKey::AdminRole(Resolver)` delegate
-    ///    entry and, when no delegate is set, falls back to the instance `DataKey::Admin`
-    ///    key through `require_admin`.
+    //
+    // `Unauthorized`: `admin` is neither the `Resolver` delegate nor, if none
+    // is set, the stored admin.
+    //
+    // On success the call publishes a `MultisigApprovalInitEvent` under the
+    // `msiginit` topic carrying the acting admin and the values that were
+    // actually persisted.  A rejected call (`NotInitialized` /
+    // `Unauthorized` / `AlreadyInitialized` / `MultiSig*`) publishes nothing.
+    //
+    // # Storage footprint (issue #456)
+    // 1. The signer set and the threshold are persisted as **one**
+    //    `DataKey::MultiSigConfig` entry, so the call writes a single distinct
+    //    multisig storage key instead of the two separate `MultiSigSigners` /
+    //    `MultiSigThreshold` entries used before. The already-initialised guard
+    //    probes that same consolidated key (and the legacy `MultiSigSigners`
+    //    key for pre-#456 deployments) before writing.
+    // 2. Authorization uses `Self::require_role(&env, &admin, AdminRole::Resolver)`.
+    //    `require_role` reads the instance `DataKey::AdminRole(Resolver)` delegate
+    //    entry and, when no delegate is set, falls back to the instance `DataKey::Admin`
+    //    key through `require_admin`.
     pub fn multisig_approval_init(
         env: Env,
         admin: Address,
@@ -8561,65 +8561,65 @@ impl MilestoneEscrow {
     /// Record an approval from one of the registered signers for the given
     /// proposal.  Idempotent — calling twice from the same signer has no
     /// effect and is not an error.
-    ///
-    /// # Checks (in order)
-    /// Authorization and source-state guards run **before** any proposal
-    /// record is read or written, so a rejected call cannot mutate storage:
-    /// 1. `signer.require_auth()` — the transaction must be signed by
-    ///    `signer` (`Unauthorized` if missing).
-    /// 2. A multisig regime must exist (`NotInitialized`) and `signer` must be
-    ///    one of the registered multisig signers (`Unauthorized`).
-    /// 3. A proposal record must exist for `proposal_id`
-    ///    (`NoPendingAdminTransfer`) and still be `Pending` (`InvalidStatus`)
-    ///    — issue #785: an approval can only bind to a live,
-    ///    contract-assigned proposal, never to a free-floating ID, a consumed
-    ///    one, or an ID that was never proposed.
-    /// 4. The signer's index must be representable as a bit position in the
-    ///    `u32` approval bitmap (`ArithmeticOverflow`). This is evaluated with
-    ///    `try_into` / `checked_shl` / `checked_add` and runs **before** the
-    ///    bitmap is written, so an unrepresentable index cannot leave partial
-    ///    state behind (see `multisig_approve_checked_arithmetic_tests`).
-    ///
-    /// # Storage footprint (issues #457, #785, #787)
-    /// Keys this call reads:
-    /// * `DataKey::MultiSigConfig` (persistent, issue #772) — the registered signers
-    ///   (which also provide the membership check and the signer's bit index)
-    ///   and the approval threshold, in one consolidated entry (issue #456).
-    /// * `DataKey::AdminProposal(proposal_id)` (persistent) — the proposal
-    ///   record that owns the approval bitmap (issue #785).
-    ///
-    /// The former `DataKey::Job` metadata read and cross-contract token
-    /// `balance` probe are gone (issue #787): recording an approval moves no
-    /// tokens, so an unfunded escrow is a legitimate place to collect
-    /// signatures and this call no longer needs either.
-    ///
-    /// Keys this call writes: only `AdminProposal(proposal_id)`, and only
-    /// when the signer's bit is not already set.  A duplicate approval cannot
-    /// change the bitmap, so it writes no contract storage key at all instead
-    /// of re-writing the record; the first approval from each signer writes
-    /// the record exactly once — the floor for recording an approval at all
-    /// (measured per invocation by `multisig_approve_footprint_tests`).
-    ///
-    /// # Errors
-    /// * `NotInitialized`         – `multisig_approval_init` has not been
-    ///   called.
-    /// * `Unauthorized`           – `signer` did not sign, or is not a
-    ///   registered signer.
-    /// * `NoPendingAdminTransfer` – No proposal record exists for
-    ///   `proposal_id`: approving before a proposal exists, or against an ID
-    ///   the contract never assigned, is rejected (issue #785).
-    /// * `InvalidStatus`          – The proposal record exists but is no
-    ///   longer `Pending` — it was already executed or cancelled, so its
-    ///   approvals are spent (issue #785).
-    /// * `ArithmeticOverflow`     – The signer's position does not fit the `u32`
-    ///   bitmap, i.e. the stored signer set holds more than
-    ///   `MAX_MULTISIG_SIGNERS` = 32 entries (which `multisig_approval_init`
-    ///   itself rejects with `MultiSigTooManySigners`, so this needs corrupt or
-    ///   upgraded storage). Reported as a typed error instead of trapping on
-    ///   the release profile's overflow checks.
-    ///
-    /// Note: `MultiSigEmptyBalance` (25) is **not** returned any more — the
-    /// balance guard it named was removed by issue #787.
+    //
+    // # Checks (in order)
+    // Authorization and source-state guards run **before** any proposal
+    // record is read or written, so a rejected call cannot mutate storage:
+    // 1. `signer.require_auth()` — the transaction must be signed by
+    //    `signer` (`Unauthorized` if missing).
+    // 2. A multisig regime must exist (`NotInitialized`) and `signer` must be
+    //    one of the registered multisig signers (`Unauthorized`).
+    // 3. A proposal record must exist for `proposal_id`
+    //    (`NoPendingAdminTransfer`) and still be `Pending` (`InvalidStatus`)
+    //    — issue #785: an approval can only bind to a live,
+    //    contract-assigned proposal, never to a free-floating ID, a consumed
+    //    one, or an ID that was never proposed.
+    // 4. The signer's index must be representable as a bit position in the
+    //    `u32` approval bitmap (`ArithmeticOverflow`). This is evaluated with
+    //    `try_into` / `checked_shl` / `checked_add` and runs **before** the
+    //    bitmap is written, so an unrepresentable index cannot leave partial
+    //    state behind (see `multisig_approve_checked_arithmetic_tests`).
+    //
+    // # Storage footprint (issues #457, #785, #787)
+    // Keys this call reads:
+    // * `DataKey::MultiSigConfig` (persistent, issue #772) — the registered signers
+    //   (which also provide the membership check and the signer's bit index)
+    //   and the approval threshold, in one consolidated entry (issue #456).
+    // * `DataKey::AdminProposal(proposal_id)` (persistent) — the proposal
+    //   record that owns the approval bitmap (issue #785).
+    //
+    // The former `DataKey::Job` metadata read and cross-contract token
+    // `balance` probe are gone (issue #787): recording an approval moves no
+    // tokens, so an unfunded escrow is a legitimate place to collect
+    // signatures and this call no longer needs either.
+    //
+    // Keys this call writes: only `AdminProposal(proposal_id)`, and only
+    // when the signer's bit is not already set.  A duplicate approval cannot
+    // change the bitmap, so it writes no contract storage key at all instead
+    // of re-writing the record; the first approval from each signer writes
+    // the record exactly once — the floor for recording an approval at all
+    // (measured per invocation by `multisig_approve_footprint_tests`).
+    //
+    // # Errors
+    // * `NotInitialized`         – `multisig_approval_init` has not been
+    //   called.
+    // * `Unauthorized`           – `signer` did not sign, or is not a
+    //   registered signer.
+    // * `NoPendingAdminTransfer` – No proposal record exists for
+    //   `proposal_id`: approving before a proposal exists, or against an ID
+    //   the contract never assigned, is rejected (issue #785).
+    // * `InvalidStatus`          – The proposal record exists but is no
+    //   longer `Pending` — it was already executed or cancelled, so its
+    //   approvals are spent (issue #785).
+    // * `ArithmeticOverflow`     – The signer's position does not fit the `u32`
+    //   bitmap, i.e. the stored signer set holds more than
+    //   `MAX_MULTISIG_SIGNERS` = 32 entries (which `multisig_approval_init`
+    //   itself rejects with `MultiSigTooManySigners`, so this needs corrupt or
+    //   upgraded storage). Reported as a typed error instead of trapping on
+    //   the release profile's overflow checks.
+    //
+    // Note: `MultiSigEmptyBalance` (25) is **not** returned any more — the
+    // balance guard it named was removed by issue #787.
     pub fn multisig_approve(
         env: Env,
         signer: Address,
@@ -8725,26 +8725,26 @@ impl MilestoneEscrow {
     }
 
     /// Query whether a proposal has reached the required approval threshold.
-    ///
-    /// # Returns
-    /// A `MultiSigApprovalState` built from the persistent `MultiSigConfig`
-    /// (its threshold field) and the `AdminProposal(proposal_id)` record's
-    /// approval bitmap (issue #785).  An ID with no record reads as an empty
-    /// bitmap (`approvals == 0`), and so does an executed or cancelled
-    /// proposal — its record keeps the ID observable while its cleared bitmap
-    /// reports that its approvals are spent.
-    ///
-    /// # Guarantees
-    /// * **Read-only.**  Exactly two `get`s (instance config, proposal
-    ///   record), via `read_multisig_approval`.  No `set`, `remove`,
-    ///   `extend_ttl`, or event publish in instance, persistent, or temporary
-    ///   storage — in particular it never re-writes the record or bumps its
-    ///   TTL.  The whole ledger is byte-identical before and after the call
-    ///   (enforced by `read_path_tests`).
-    /// * Requires no authorization.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – `multisig_approval_init` has not been called.
+    //
+    // # Returns
+    // A `MultiSigApprovalState` built from the persistent `MultiSigConfig`
+    // (its threshold field) and the `AdminProposal(proposal_id)` record's
+    // approval bitmap (issue #785).  An ID with no record reads as an empty
+    // bitmap (`approvals == 0`), and so does an executed or cancelled
+    // proposal — its record keeps the ID observable while its cleared bitmap
+    // reports that its approvals are spent.
+    //
+    // # Guarantees
+    // * **Read-only.**  Exactly two `get`s (instance config, proposal
+    //   record), via `read_multisig_approval`.  No `set`, `remove`,
+    //   `extend_ttl`, or event publish in instance, persistent, or temporary
+    //   storage — in particular it never re-writes the record or bumps its
+    //   TTL.  The whole ledger is byte-identical before and after the call
+    //   (enforced by `read_path_tests`).
+    // * Requires no authorization.
+    //
+    // # Errors
+    // * `NotInitialized` – `multisig_approval_init` has not been called.
     pub fn is_multisig_approved(
         env: Env,
         proposal_id: u32,
@@ -8797,14 +8797,14 @@ impl MilestoneEscrow {
     /// Assign one of the narrower administrative roles (issue #761) to
     /// `new_address`. Root admin only. Passing the root admin's own address
     /// returns the role to the default (held by the root admin).
-    /// Emits `rolechg`.
-    ///
-    /// # Errors
-    /// * `MigrationRequired` – Storage predates this code; call `migrate`.
-    /// * `NotInitialized`    – No admin is stored.
-    /// * `Unauthorized`      – `admin` is not the root admin.
-    /// * `InvalidAddress`    – `new_address` is a zero address or this
-    ///   contract.
+    // Emits `rolechg`.
+    //
+    // # Errors
+    // * `MigrationRequired` – Storage predates this code; call `migrate`.
+    // * `NotInitialized`    – No admin is stored.
+    // * `Unauthorized`      – `admin` is not the root admin.
+    // * `InvalidAddress`    – `new_address` is a zero address or this
+    //   contract.
     pub fn set_admin_role(
         env: Env,
         admin: Address,
@@ -8837,9 +8837,9 @@ impl MilestoneEscrow {
     }
 
     /// The address currently holding `role`: its assignee, or the root admin.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – No admin is stored.
+    //
+    // # Errors
+    // * `NotInitialized` – No admin is stored.
     pub fn get_admin_role(env: Env, role: AdminRole) -> Result<Address, Error> {
         let instance = env.storage().instance();
         match instance.get(&DataKey::AdminRole(role)) {
@@ -8849,25 +8849,25 @@ impl MilestoneEscrow {
     }
 
     /// Propose a new admin via the multisig approval workflow.
-    ///
-    /// The proposal ID is **assigned by the contract** (issue #785): the
-    /// persistent `DataKey::AdminProposalCounter` advances by one on every
-    /// proposal, so no caller can choose an ID to collide with approvals
-    /// already collected elsewhere, and an ID — along with the record and
-    /// approvals it consumed — can never be reused.  Both the full proposal
-    /// record (`DataKey::AdminProposal(id)`, holding `new_admin`, the
-    /// creation timestamp, the `Pending` status, and the approval bitmap) and
-    /// the `PendingAdminTransfer` lock/mirror are written atomically.
-    ///
-    /// # Errors
-    /// * `NotInitialized`       – Contract not initialised.
-    /// * `Unauthorized`         – Caller is not the stored admin.
-    /// * `InvalidAddress`       – `new_admin` is a zero address, the contract
-    ///   itself, or the current admin.
-    /// * `AdminTransferPending` – A proposal is already pending; execute or
-    ///   cancel it before proposing another.
-    /// * `ArithmeticOverflow`   – The proposal counter has no representable
-    ///   successor (2^32 proposals have been created); nothing is written.
+    //
+    // The proposal ID is **assigned by the contract** (issue #785): the
+    // persistent `DataKey::AdminProposalCounter` advances by one on every
+    // proposal, so no caller can choose an ID to collide with approvals
+    // already collected elsewhere, and an ID — along with the record and
+    // approvals it consumed — can never be reused.  Both the full proposal
+    // record (`DataKey::AdminProposal(id)`, holding `new_admin`, the
+    // creation timestamp, the `Pending` status, and the approval bitmap) and
+    // the `PendingAdminTransfer` lock/mirror are written atomically.
+    //
+    // # Errors
+    // * `NotInitialized`       – Contract not initialised.
+    // * `Unauthorized`         – Caller is not the stored admin.
+    // * `InvalidAddress`       – `new_admin` is a zero address, the contract
+    //   itself, or the current admin.
+    // * `AdminTransferPending` – A proposal is already pending; execute or
+    //   cancel it before proposing another.
+    // * `ArithmeticOverflow`   – The proposal counter has no representable
+    //   successor (2^32 proposals have been created); nothing is written.
     pub fn propose_admin_transfer(
         env: Env,
         admin: Address,
@@ -8962,16 +8962,16 @@ impl MilestoneEscrow {
     /// threshold met.  On success the proposal is consumed: the record is
     /// marked `Executed` with its bitmap cleared, so neither the ID nor its
     /// approvals can ever run again.
-    ///
-    /// # Errors
-    /// * `NotInitialized`          – Contract has never been initialised, so
-    ///   there is no admin to transfer from.
-    /// * `NoPendingAdminTransfer`  – No transfer is currently proposed.
-    /// * `InvalidStatus`           – The pending transfer has no proposal
-    ///   record (written before issue #785 landed, so its approvals cannot be
-    ///   verified — cancel it and re-propose), or the record is not `Pending`.
-    /// * `MultiSigThresholdNotMet` – Approvals collected so far are below the
-    ///   required threshold.
+    //
+    // # Errors
+    // * `NotInitialized`          – Contract has never been initialised, so
+    //   there is no admin to transfer from.
+    // * `NoPendingAdminTransfer`  – No transfer is currently proposed.
+    // * `InvalidStatus`           – The pending transfer has no proposal
+    //   record (written before issue #785 landed, so its approvals cannot be
+    //   verified — cancel it and re-propose), or the record is not `Pending`.
+    // * `MultiSigThresholdNotMet` – Approvals collected so far are below the
+    //   required threshold.
     pub fn execute_admin_transfer(env: Env) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         // Precondition guard: reject an uninitialised contract (no admin ever
@@ -9050,11 +9050,11 @@ impl MilestoneEscrow {
     /// approval bitmap cleared (issue #785) — so the cancelled ID and every
     /// approval it collected are spent and cannot be revived by a later
     /// proposal (IDs are never reused).
-    ///
-    /// # Errors
-    /// * `NotInitialized`         – Contract not initialised.
-    /// * `Unauthorized`           – Caller is not the stored admin.
-    /// * `NoPendingAdminTransfer` – Nothing is currently pending.
+    //
+    // # Errors
+    // * `NotInitialized`         – Contract not initialised.
+    // * `Unauthorized`           – Caller is not the stored admin.
+    // * `NoPendingAdminTransfer` – Nothing is currently pending.
     pub fn cancel_admin_transfer_proposal(env: Env, admin: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         Self::require_admin(&env, &admin)?;
@@ -9110,22 +9110,22 @@ impl MilestoneEscrow {
     // approve it again.
 
     /// Propose replacing the multisig signer set and threshold.
-    ///
-    /// The new configuration is validated like `multisig_approval_init`'s and
-    /// recorded as pending under a contract-assigned proposal ID, which is
-    /// returned.  It takes effect through `execute_multisig_config` once the
-    /// current signers have approved that ID up to the current threshold.
-    /// Emits `msigcfgp`.
-    ///
-    /// # Errors
-    /// * `NotInitialized`           – Contract not initialised, or no multisig
-    ///   regime exists yet (use `multisig_approval_init`).
-    /// * `Unauthorized`             – `admin` is not the stored admin.
-    /// * `MultiSigNoSigners` / `MultiSigTooManySigners` /
-    ///   `MultiSigInvalidThreshold` / `MultiSigDuplicateSigner` – the new
-    ///   configuration is invalid (`validate_multisig_setup`).
-    /// * `MultiSigConfigPending`    – Another change is already pending.
-    /// * `ArithmeticOverflow`       – The proposal counter is exhausted.
+    //
+    // The new configuration is validated like `multisig_approval_init`'s and
+    // recorded as pending under a contract-assigned proposal ID, which is
+    // returned.  It takes effect through `execute_multisig_config` once the
+    // current signers have approved that ID up to the current threshold.
+    // Emits `msigcfgp`.
+    //
+    // # Errors
+    // * `NotInitialized`           – Contract not initialised, or no multisig
+    //   regime exists yet (use `multisig_approval_init`).
+    // * `Unauthorized`             – `admin` is not the stored admin.
+    // * `MultiSigNoSigners` / `MultiSigTooManySigners` /
+    //   `MultiSigInvalidThreshold` / `MultiSigDuplicateSigner` – the new
+    //   configuration is invalid (`validate_multisig_setup`).
+    // * `MultiSigConfigPending`    – Another change is already pending.
+    // * `ArithmeticOverflow`       – The proposal counter is exhausted.
     pub fn propose_multisig_config(
         env: Env,
         admin: Address,
@@ -9169,13 +9169,13 @@ impl MilestoneEscrow {
     /// current threshold.  Anyone may call it.  The proposal is consumed, and
     /// a pending admin transfer's approvals are cleared because they index the
     /// old signer vec.  Emits `msigcfg`.
-    ///
-    /// # Errors
-    /// * `NoPendingMultiSigConfig` – Nothing is pending.
-    /// * `NotInitialized`          – No multisig regime exists.
-    /// * `InvalidStatus`           – The proposal record is missing or no
-    ///   longer `Pending`.
-    /// * `MultiSigThresholdNotMet` – Not enough current signers approved.
+    //
+    // # Errors
+    // * `NoPendingMultiSigConfig` – Nothing is pending.
+    // * `NotInitialized`          – No multisig regime exists.
+    // * `InvalidStatus`           – The proposal record is missing or no
+    //   longer `Pending`.
+    // * `MultiSigThresholdNotMet` – Not enough current signers approved.
     pub fn execute_multisig_config(env: Env) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         let persistent = env.storage().persistent();
@@ -9240,11 +9240,11 @@ impl MilestoneEscrow {
     }
 
     /// Withdraw the pending signer-set change.  Its proposal is consumed.
-    /// Emits `msigcfgx`.
-    ///
-    /// # Errors
-    /// * `Unauthorized`            – `admin` is not the stored admin.
-    /// * `NoPendingMultiSigConfig` – Nothing is pending.
+    // Emits `msigcfgx`.
+    //
+    // # Errors
+    // * `Unauthorized`            – `admin` is not the stored admin.
+    // * `NoPendingMultiSigConfig` – Nothing is pending.
     pub fn cancel_multisig_config_proposal(env: Env, admin: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         Self::require_admin(&env, &admin)?;
@@ -9280,32 +9280,32 @@ impl MilestoneEscrow {
     }
 
     /// Return the currently pending admin-transfer proposal, if any.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – The contract has not been initialized (no admin
-    ///   key is present in storage).  Callers must handle this case rather
-    ///   than relying on a silent `None` return.
-    ///
-    /// # Read-only contract
-    ///
-    /// This function **must never write to any storage tier** (instance,
-    /// persistent, or temporary).  It is a pure read: the only operations
-    /// permitted on `env.storage()` are:
-    /// * one `.persistent().get(…)` on `DataKey::PendingAdminTransfer` — the
-    ///   payload, resolved exactly once per invocation; and
-    /// * at most one `.persistent().has(…)` presence probe on `DataKey::Admin`
-    ///   — the initialization guard, and only on the no-proposal path.
-    ///
-    /// A call that finds a pending proposal therefore touches a single ledger
-    /// entry; the `Admin` entry is consulted only to tell "initialized, nothing
-    /// pending" apart from "never initialized" (#496).
-    ///
-    /// Any future edit that introduces a `.set(…)`, `.remove(…)`,
-    /// `.bump(…)`, or equivalent mutating call breaks this invariant and
-    /// **must be rejected in code review**.  The snapshot-identity tests in
-    /// `get_pending_admin_transfer_tests.rs` enforce this property
-    /// automatically: a full ledger snapshot taken immediately before and
-    /// immediately after calling this function must be byte-identical.
+    //
+    // # Errors
+    // * `NotInitialized` – The contract has not been initialized (no admin
+    //   key is present in storage).  Callers must handle this case rather
+    //   than relying on a silent `None` return.
+    //
+    // # Read-only contract
+    //
+    // This function **must never write to any storage tier** (instance,
+    // persistent, or temporary).  It is a pure read: the only operations
+    // permitted on `env.storage()` are:
+    // * one `.persistent().get(…)` on `DataKey::PendingAdminTransfer` — the
+    //   payload, resolved exactly once per invocation; and
+    // * at most one `.persistent().has(…)` presence probe on `DataKey::Admin`
+    //   — the initialization guard, and only on the no-proposal path.
+    //
+    // A call that finds a pending proposal therefore touches a single ledger
+    // entry; the `Admin` entry is consulted only to tell "initialized, nothing
+    // pending" apart from "never initialized" (#496).
+    //
+    // Any future edit that introduces a `.set(…)`, `.remove(…)`,
+    // `.bump(…)`, or equivalent mutating call breaks this invariant and
+    // **must be rejected in code review**.  The snapshot-identity tests in
+    // `get_pending_admin_transfer_tests.rs` enforce this property
+    // automatically: a full ledger snapshot taken immediately before and
+    // immediately after calling this function must be byte-identical.
     pub fn get_pending_admin_transfer(env: Env) -> Result<Option<PendingAdminTransfer>, Error> {
         Self::read_pending_admin_transfer(&env)
     }
@@ -9340,31 +9340,31 @@ impl MilestoneEscrow {
     }
 
     /// Return the version of the code that is actually running.
-    ///
-    /// The value is the compile-time `CONTRACT_VERSION` from Cargo.toml and is
-    /// also embedded in the WASM as `contractmeta!(key = "version", ...)`.
-    /// Unlike the old implementation it does not read the `DataKey::Version`
-    /// storage marker: that marker counted upgrades (and even incremented on a
-    /// downgrade), so two deployments of identical code could report different
-    /// values. `DataKey::Version` is retained solely as a migration marker.
-    ///
-    /// # Guarantees
-    /// * **Read-only.** No storage access at all: no `set`, `remove`,
-    ///   `extend_ttl`, or event publish in any storage durability.
-    /// * Requires no authorization and is safe to call on an uninitialized
-    ///   contract.
-    ///
-    /// # Errors
-    /// None. `version` is infallible.
+    //
+    // The value is the compile-time `CONTRACT_VERSION` from Cargo.toml and is
+    // also embedded in the WASM as `contractmeta!(key = "version", ...)`.
+    // Unlike the old implementation it does not read the `DataKey::Version`
+    // storage marker: that marker counted upgrades (and even incremented on a
+    // downgrade), so two deployments of identical code could report different
+    // values. `DataKey::Version` is retained solely as a migration marker.
+    //
+    // # Guarantees
+    // * **Read-only.** No storage access at all: no `set`, `remove`,
+    //   `extend_ttl`, or event publish in any storage durability.
+    // * Requires no authorization and is safe to call on an uninitialized
+    //   contract.
+    //
+    // # Errors
+    // None. `version` is infallible.
     pub fn version(env: Env) -> String {
         String::from_str(&env, CONTRACT_VERSION)
     }
 
     /// Return the storage layout version (see `SCHEMA_VERSION`).
-    ///
-    /// Lower than `SCHEMA_VERSION` after an `upgrade` until the admin calls
-    /// `migrate`; state-changing endpoints return `MigrationRequired` until
-    /// then.  Read-only; `1` on deployments that predate the marker.
+    //
+    // Lower than `SCHEMA_VERSION` after an `upgrade` until the admin calls
+    // `migrate`; state-changing endpoints return `MigrationRequired` until
+    // then.  Read-only; `1` on deployments that predate the marker.
     pub fn schema_version(env: Env) -> u32 {
         Self::read_schema_version(&env)
     }
@@ -9392,19 +9392,19 @@ impl MilestoneEscrow {
 
     /// Return a full snapshot of the current job, including every
     /// milestone's status and amounts.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract has not been initialized.
+    //
+    // # Errors
+    // * `NotInitialized` – Contract has not been initialized.
     pub fn get_job(env: Env) -> Result<Job, Error> {
         let meta = Self::load_job_meta(&env)?;
         Self::assemble_job(&env, &meta)
     }
 
     /// Acceptance state as `(freelancer, arbiter)` (issue #971).
-    ///
-    /// Both flags default to `false` before the corresponding `accept_job` /
-    /// `accept_arbiter` call. This is a pure read: no write, TTL extension or
-    /// event.
+    //
+    // Both flags default to `false` before the corresponding `accept_job` /
+    // `accept_arbiter` call. This is a pure read: no write, TTL extension or
+    // event.
     pub fn get_acceptance(env: Env) -> (bool, bool) {
         let mask = Self::load_acceptance(&env);
         (mask & 1 != 0, mask & 2 != 0)
@@ -9412,11 +9412,11 @@ impl MilestoneEscrow {
 
     /// Ledger timestamp at which `withdraw_unaccepted` becomes available, or
     /// `None` while the escrow has not been funded (issue #971).
-    ///
-    /// Mirrors the deadline used by `withdraw_unaccepted`: `FundedAt` plus
-    /// `ACCEPTANCE_WINDOW_SECONDS`. Returns `None` on overflow as well as when
-    /// `FundedAt` is absent, so an unreadable deadline is never reported as a
-    /// past one. This is a pure read.
+    //
+    // Mirrors the deadline used by `withdraw_unaccepted`: `FundedAt` plus
+    // `ACCEPTANCE_WINDOW_SECONDS`. Returns `None` on overflow as well as when
+    // `FundedAt` is absent, so an unreadable deadline is never reported as a
+    // past one. This is a pure read.
     pub fn get_acceptance_deadline(env: Env) -> Option<u64> {
         env.storage()
             .instance()
@@ -9425,9 +9425,9 @@ impl MilestoneEscrow {
     }
 
     /// Configured dispute-escalation timeout in seconds (issue #971).
-    ///
-    /// Falls back to `DISPUTE_TIMEOUT_SECONDS` when no override was stored at
-    /// initialization. This is a pure read.
+    //
+    // Falls back to `DISPUTE_TIMEOUT_SECONDS` when no override was stored at
+    // initialization. This is a pure read.
     pub fn get_dispute_timeout(env: Env) -> u64 {
         env.storage()
             .instance()
@@ -9438,10 +9438,10 @@ impl MilestoneEscrow {
     /// Return one milestone without assembling the rest of the job (issue
     /// #733): reads the job metadata and exactly one milestone entry,
     /// whatever the milestone count.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract has not been initialized.
-    /// * `InvalidMilestone` – `index` is outside the job's milestone range.
+    //
+    // # Errors
+    // * `NotInitialized` – Contract has not been initialized.
+    // * `InvalidMilestone` – `index` is outside the job's milestone range.
     pub fn get_milestone(env: Env, index: u32) -> Result<Milestone, Error> {
         let meta = Self::load_job_meta(&env)?;
         if index >= meta.milestone_count {
@@ -9453,9 +9453,9 @@ impl MilestoneEscrow {
     }
 
     /// Number of milestones in the job (issue #733).
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract has not been initialized.
+    //
+    // # Errors
+    // * `NotInitialized` – Contract has not been initialized.
     pub fn milestone_count(env: Env) -> Result<u32, Error> {
         Ok(Self::load_job_meta(&env)?.milestone_count)
     }
@@ -9464,15 +9464,15 @@ impl MilestoneEscrow {
     /// job (as `get_job`), the admin, both pause flags, the cancellation
     /// lock and approval mask, each milestone's time extension and
     /// auto-release deadline, the platform-fee allocation and the version.
-    ///
-    /// Several of these (admin, cancel state, per-milestone extensions) have
-    /// no other getter, and the rest would otherwise cost one simulation each.
-    ///
-    /// Read-only: no storage write, TTL extension or event (enforced by
-    /// `get_escrow_state_no_mutation_tests`).
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract has not been initialized.
+    //
+    // Several of these (admin, cancel state, per-milestone extensions) have
+    // no other getter, and the rest would otherwise cost one simulation each.
+    //
+    // Read-only: no storage write, TTL extension or event (enforced by
+    // `get_escrow_state_no_mutation_tests`).
+    //
+    // # Errors
+    // * `NotInitialized` – Contract has not been initialized.
     pub fn get_escrow_state(env: Env) -> Result<EscrowState, Error> {
         let meta = Self::load_job_meta(&env)?;
         let job = Self::assemble_job(&env, &meta)?;
@@ -9542,10 +9542,10 @@ impl MilestoneEscrow {
     }
 
     /// Recover tokens that are not backing outstanding escrow obligations.
-    ///
-    /// Authorized callers: the job client or the admin. Excess escrow-token
-    /// balance is returned to the client. Non-escrow tokens are returned in
-    /// full to the client after confirming they are not the settlement token.
+    //
+    // Authorized callers: the job client or the admin. Excess escrow-token
+    // balance is returned to the client. Non-escrow tokens are returned in
+    // full to the client after confirming they are not the settlement token.
     pub fn sweep_excess(env: Env, caller: Address, token: Address) -> Result<i128, Error> {
         Self::ensure_migrated(&env)?;
         Self::ensure_not_paused(&env)?;
@@ -9599,28 +9599,28 @@ impl MilestoneEscrow {
     }
 
     /// Return the reputation counter for an address.
-    ///
-    /// Read-only: performs no storage writes, TTL extensions or event
-    /// publications. Each storage key is touched at most once per call — one
-    /// existence check on `DataKey::Admin` and one read of
-    /// `DataKey::Reputation(address)`. `reputation_no_mutation_tests` pins this
-    /// with whole-ledger snapshots taken around the call (#479); any `set`,
-    /// `remove` or `extend_ttl` added here fails that suite.
-    ///
-    /// # Returns
-    /// * **Populated** – `Ok(n)` where `n` is the stored counter, i.e. the
-    ///   number of completed jobs (full releases) the address has been a
-    ///   client or freelancer on.
-    /// * **Empty** – `Ok(0)` when no `Reputation` entry exists for `address`.
-    ///   An absent entry and a zero counter are indistinguishable.
-    /// * **Boundary** – the value is a `u32`, so the result lies in
-    ///   `0..=u32::MAX`. This getter never saturates or wraps; the counter is
-    ///   incremented with plain `+ 1` in `increment_reputation`, so a counter
-    ///   already at `u32::MAX` would overflow on the *next increment* (panic
-    ///   with overflow checks enabled), not in this read.
-    ///
-    /// # Errors
-    /// * `NotInitialized` - Contract has not been initialized.
+    //
+    // Read-only: performs no storage writes, TTL extensions or event
+    // publications. Each storage key is touched at most once per call — one
+    // existence check on `DataKey::Admin` and one read of
+    // `DataKey::Reputation(address)`. `reputation_no_mutation_tests` pins this
+    // with whole-ledger snapshots taken around the call (#479); any `set`,
+    // `remove` or `extend_ttl` added here fails that suite.
+    //
+    // # Returns
+    // * **Populated** – `Ok(n)` where `n` is the stored counter, i.e. the
+    //   number of completed jobs (full releases) the address has been a
+    //   client or freelancer on.
+    // * **Empty** – `Ok(0)` when no `Reputation` entry exists for `address`.
+    //   An absent entry and a zero counter are indistinguishable.
+    // * **Boundary** – the value is a `u32`, so the result lies in
+    //   `0..=u32::MAX`. This getter never saturates or wraps; the counter is
+    //   incremented with plain `+ 1` in `increment_reputation`, so a counter
+    //   already at `u32::MAX` would overflow on the *next increment* (panic
+    //   with overflow checks enabled), not in this read.
+    //
+    // # Errors
+    // * `NotInitialized` - Contract has not been initialized.
     pub fn get_reputation(env: Env, address: Address) -> Result<u32, Error> {
         Self::require_initialized(&env)?;
         Ok(env
@@ -9634,44 +9634,44 @@ impl MilestoneEscrow {
 
     /// Estimate the interest yield that would accrue on an escrowed balance
     /// over a given duration, using a simple-interest model.
-    ///
-    /// # Authorization and preconditions
-    ///
-    /// The guard block runs at the top of this function, before any
-    /// calculation or event publish, so an unauthorized or uninitialized call
-    /// is rejected before any work is done:
-    ///
-    /// 1. **Authorization** — `admin.require_auth()` inside `require_admin`
-    ///    makes the host reject a missing signature before the contract body
-    ///    executes. The stored-admin equality check then rejects a
-    ///    validly-signed non-admin with `Unauthorized`.
-    /// 2. **Initialized state** — `require_initialized` ensures the contract
-    ///    has been set up, so the estimator is always anchored to a real job.
-    ///
-    /// # Parameters
-    /// * `admin`             – Caller; must hold the `FeeManager` role (root admin by default).
-    /// * `principal`         – Balance (token stroops) on which interest is
-    ///                         calculated. Must be > 0.
-    /// * `annual_rate_bps`   – Annual interest rate in basis points
-    ///                         (1 bp = 0.01 %). Must satisfy
-    ///                         `0 < annual_rate_bps ≤ 10_000`.
-    /// * `duration_seconds`  – Accrual window in seconds. Must be > 0.
-    ///
-    /// # Formula
-    /// ```text
-    /// yield = principal * annual_rate_bps * duration_seconds
-    ///         / (10_000 * SECONDS_PER_YEAR)
-    /// ```
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract has never been initialised.
-    /// * `Unauthorized`    – `admin` is neither the `FeeManager` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidAmount`   – Zero/negative principal, rate, or duration, or an
-    ///                       intermediate checked multiplication overflows.
-    /// * `InvalidRatio`   – `annual_rate_bps` exceeds 10_000 (unsupported).
-    /// Kept only for the legacy unit-test suite; the yield subsystem is not
-    /// part of the shipped ABI (issue #693).
+    //
+    // # Authorization and preconditions
+    //
+    // The guard block runs at the top of this function, before any
+    // calculation or event publish, so an unauthorized or uninitialized call
+    // is rejected before any work is done:
+    //
+    // 1. **Authorization** — `admin.require_auth()` inside `require_admin`
+    //    makes the host reject a missing signature before the contract body
+    //    executes. The stored-admin equality check then rejects a
+    //    validly-signed non-admin with `Unauthorized`.
+    // 2. **Initialized state** — `require_initialized` ensures the contract
+    //    has been set up, so the estimator is always anchored to a real job.
+    //
+    // # Parameters
+    // * `admin`             – Caller; must hold the `FeeManager` role (root admin by default).
+    // * `principal`         – Balance (token stroops) on which interest is
+    //                         calculated. Must be > 0.
+    // * `annual_rate_bps`   – Annual interest rate in basis points
+    //                         (1 bp = 0.01 %). Must satisfy
+    //                         `0 < annual_rate_bps ≤ 10_000`.
+    // * `duration_seconds`  – Accrual window in seconds. Must be > 0.
+    //
+    // # Formula
+    // ```text
+    // yield = principal * annual_rate_bps * duration_seconds
+    //         / (10_000 * SECONDS_PER_YEAR)
+    // ```
+    //
+    // # Errors
+    // * `NotInitialized` – Contract has never been initialised.
+    // * `Unauthorized`    – `admin` is neither the `FeeManager` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidAmount`   – Zero/negative principal, rate, or duration, or an
+    //                       intermediate checked multiplication overflows.
+    // * `InvalidRatio`   – `annual_rate_bps` exceeds 10_000 (unsupported).
+    // Kept only for the legacy unit-test suite; the yield subsystem is not
+    // part of the shipped ABI (issue #693).
     #[cfg(test)]
     pub fn escrow_interest_yield(
         env: Env,
@@ -9715,60 +9715,60 @@ impl MilestoneEscrow {
     /// Initialize or update interest/yield share configuration (unlocked by
     /// default on first write). Rejects invalid share totals and modifications
     /// while an execution lock is held.
-    ///
-    /// This is the admin-only path, so it is only open **before the escrow is
-    /// funded** (issue #776). Once the client has deposited, the split is part
-    /// of the parties' economics and can only change through
-    /// `set_interest_yield_consent`, which requires the client and freelancer
-    /// to sign as well.
-    ///
-    /// ## Guard order
-    ///
-    /// Every guard runs before this function reads the payload ledger entry or
-    /// performs its single write, in this order:
-    ///
-    /// 1. **Authorization** — `require_admin_from_instance` performs
-    ///    `admin.require_auth()` (so a transaction that omits the admin
-    ///    signature is rejected by the host before the contract body executes)
-    ///    and then compares against the stored admin.  Being first, an
-    ///    unauthorized caller learns nothing about the configuration.
-    /// 2. **Illegal source state** — a funded escrow is refused with
-    ///    `AlreadyFunded` (the admin may not move yield between the parties
-    ///    after they committed funds), then `ensure_interest_yield_writable`
-    ///    rejects a locked configuration with `EscrowLocked`.  This runs *before* the
-    ///    argument validation below so the state guard is authoritative: a
-    ///    caller that is refused because the configuration is frozen for
-    ///    execution always gets `EscrowLocked`, never `InvalidRatio`, and so
-    ///    cannot use the error to probe the guard's state.
-    /// 3. **Argument validation** — `validate_interest_yield_share_config` is
-    ///    pure (no ledger access), so a malformed ratio is rejected without
-    ///    touching the ledger at all.
-    ///
-    /// Because the guards are exhaustive, the only way to reach the write is
-    /// with an authenticated admin, an unlocked configuration, and a ratio that
-    /// sums to `BPS_SCALE`; every rejection path returns above the write and
-    /// therefore leaves the ledger byte-for-byte unchanged.
-    ///
-    /// ## Storage-footprint note
-    ///
-    /// The admin check and the funded check both read the contract-instance
-    /// entry (`require_admin_from_instance`, `DataKey::Job`), so together they
-    /// add a single ledger entry. `InterestYieldState` is cold configuration in
-    /// persistent storage (issue #772); the precondition guard issues exactly
-    /// one read of it before the single write.
-    ///
-    /// # Errors
-    /// Listed in evaluation order; a call that violates more than one guard
-    /// fails with the first match.
-    /// * `NotInitialized` – Contract admin key is missing.
-    /// * `Unauthorized`   – `admin` is neither the `FeeManager` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `AlreadyFunded`  – The escrow has been funded; use
-    ///   `set_interest_yield_consent` instead.
-    /// * `EscrowLocked`   – Configuration is locked for execution.
-    /// * `InvalidRatio`   – Shares do not sum to exactly 10_000 bps.
-    /// Kept only for the legacy unit-test suite; the yield subsystem is not
-    /// part of the shipped ABI (issue #693).
+    //
+    // This is the admin-only path, so it is only open **before the escrow is
+    // funded** (issue #776). Once the client has deposited, the split is part
+    // of the parties' economics and can only change through
+    // `set_interest_yield_consent`, which requires the client and freelancer
+    // to sign as well.
+    //
+    // ## Guard order
+    //
+    // Every guard runs before this function reads the payload ledger entry or
+    // performs its single write, in this order:
+    //
+    // 1. **Authorization** — `require_admin_from_instance` performs
+    //    `admin.require_auth()` (so a transaction that omits the admin
+    //    signature is rejected by the host before the contract body executes)
+    //    and then compares against the stored admin.  Being first, an
+    //    unauthorized caller learns nothing about the configuration.
+    // 2. **Illegal source state** — a funded escrow is refused with
+    //    `AlreadyFunded` (the admin may not move yield between the parties
+    //    after they committed funds), then `ensure_interest_yield_writable`
+    //    rejects a locked configuration with `EscrowLocked`.  This runs *before* the
+    //    argument validation below so the state guard is authoritative: a
+    //    caller that is refused because the configuration is frozen for
+    //    execution always gets `EscrowLocked`, never `InvalidRatio`, and so
+    //    cannot use the error to probe the guard's state.
+    // 3. **Argument validation** — `validate_interest_yield_share_config` is
+    //    pure (no ledger access), so a malformed ratio is rejected without
+    //    touching the ledger at all.
+    //
+    // Because the guards are exhaustive, the only way to reach the write is
+    // with an authenticated admin, an unlocked configuration, and a ratio that
+    // sums to `BPS_SCALE`; every rejection path returns above the write and
+    // therefore leaves the ledger byte-for-byte unchanged.
+    //
+    // ## Storage-footprint note
+    //
+    // The admin check and the funded check both read the contract-instance
+    // entry (`require_admin_from_instance`, `DataKey::Job`), so together they
+    // add a single ledger entry. `InterestYieldState` is cold configuration in
+    // persistent storage (issue #772); the precondition guard issues exactly
+    // one read of it before the single write.
+    //
+    // # Errors
+    // Listed in evaluation order; a call that violates more than one guard
+    // fails with the first match.
+    // * `NotInitialized` – Contract admin key is missing.
+    // * `Unauthorized`   – `admin` is neither the `FeeManager` delegate nor, if none is set, the
+    //   stored admin.
+    // * `AlreadyFunded`  – The escrow has been funded; use
+    //   `set_interest_yield_consent` instead.
+    // * `EscrowLocked`   – Configuration is locked for execution.
+    // * `InvalidRatio`   – Shares do not sum to exactly 10_000 bps.
+    // Kept only for the legacy unit-test suite; the yield subsystem is not
+    // part of the shipped ABI (issue #693).
     #[cfg(test)]
     pub fn set_escrow_interest_yield(
         env: Env,
@@ -9829,24 +9829,24 @@ impl MilestoneEscrow {
     /// Update interest/yield share configuration with **dual consent**: both
     /// the client and the freelancer must independently authorize the
     /// transaction, in addition to the admin.
-    ///
-    /// `set_escrow_interest_yield` lets the platform admin set the split alone,
-    /// but only before funding. After funding this is the only way to change
-    /// it, so the parties' economics cannot be rewritten without them: a compromised or malicious admin key alone cannot move
-    /// funds between client and freelancer here, because `client.require_auth()`
-    /// and `freelancer.require_auth()` must both succeed. If either party's
-    /// signature is missing from the transaction, the host-level auth check
-    /// panics before any state is touched — a single-signature attempt never
-    /// reaches the validation logic below, let alone mutates storage.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract admin key or job metadata missing.
-    /// * `Unauthorized`   – `admin` is neither the `FeeManager` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidRatio`   – Shares do not sum to exactly 10 000 bps.
-    /// * `EscrowLocked`   – Configuration is locked for execution.
-    /// Kept only for the legacy unit-test suite; the yield subsystem is not
-    /// part of the shipped ABI (issue #693).
+    //
+    // `set_escrow_interest_yield` lets the platform admin set the split alone,
+    // but only before funding. After funding this is the only way to change
+    // it, so the parties' economics cannot be rewritten without them: a compromised or malicious admin key alone cannot move
+    // funds between client and freelancer here, because `client.require_auth()`
+    // and `freelancer.require_auth()` must both succeed. If either party's
+    // signature is missing from the transaction, the host-level auth check
+    // panics before any state is touched — a single-signature attempt never
+    // reaches the validation logic below, let alone mutates storage.
+    //
+    // # Errors
+    // * `NotInitialized` – Contract admin key or job metadata missing.
+    // * `Unauthorized`   – `admin` is neither the `FeeManager` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidRatio`   – Shares do not sum to exactly 10 000 bps.
+    // * `EscrowLocked`   – Configuration is locked for execution.
+    // Kept only for the legacy unit-test suite; the yield subsystem is not
+    // part of the shipped ABI (issue #693).
     #[cfg(test)]
     pub fn set_interest_yield_consent(
         env: Env,
@@ -9897,63 +9897,63 @@ impl MilestoneEscrow {
     }
 
     /// Lock interest/yield share state during pending execution.
-    ///
-    /// Once locked, `set_escrow_interest_yield`, `set_interest_yield_consent`,
-    /// and `interest_yield_split_refund` are all rejected until the admin, the
-    /// client and the freelancer jointly call `unlock_escrow_interest_yield`.
-    ///
-    /// A `yldlock` / `EscrowInterestYieldLockedEvent` is published once the new
-    /// state is durable so indexers and auditors get an immutable record of the
-    /// lock without polling storage. The event mirrors the persisted state
-    /// field-for-field: the two BPS values are the shares the lock froze and
-    /// `locked` is `true`.
-    ///
-    /// ## Guards (issue #464)
-    ///
-    /// Both guards run before this function performs its single ledger write, in
-    /// this order:
-    ///
-    /// 1. **Authorization** — `require_admin_from_instance` performs
-    ///    `admin.require_auth()` (so a transaction that omits the admin
-    ///    signature is rejected by the host before the contract body executes)
-    ///    and then compares against the stored admin.  Being first, an
-    ///    unauthorized caller learns nothing about the lock: it cannot
-    ///    distinguish “already locked” from “not configured” on an escrow it
-    ///    is not allowed to administer.
-    /// 2. **Illegal source state** — an absent `InterestYieldState` entry is
-    ///    `NotInitialized`, and a configuration that is *already* locked is
-    ///    `InvalidStatus`.  Re-locking is refused rather than silently
-    ///    no-opping, so an operator (or an indexer replaying the call) can never
-    ///    mistake a redundant call for one that took fresh action.  This mirrors
-    ///    the guard `unlock_escrow_interest_yield` applies to unlocking an
-    ///    unlocked configuration, and is why this endpoint cannot reuse
-    ///    `ensure_interest_yield_writable` — that helper deliberately maps an
-    ///    absent state to “writable” so the first configuration write can
-    ///    create it, whereas `lock` has no create path.
-    ///
-    /// Because the guards are exhaustive, the only way to reach the write is with
-    /// an authenticated admin and a configured-but-unlocked configuration; every
-    /// rejection path returns above the write and therefore leaves the ledger
-    /// unchanged.
-    ///
-    /// ## Storage-footprint note
-    ///
-    /// Like `set_escrow_interest_yield`, this function uses
-    /// `require_admin_from_instance` rather than the standard `require_admin`
-    /// helper, so the admin verification read lands on the contract-instance
-    /// entry every call loads anyway rather than adding the persistent `Admin`
-    /// entry; the `InterestYieldState` read/write is on its own persistent key
-    /// (issue #772).
-    ///
-    /// # Errors
-    /// Listed in evaluation order; a call that violates more than one guard
-    /// fails with the first match.
-    /// * `NotInitialized` – Contract admin key or interest/yield state missing.
-    /// * `Unauthorized`    – `admin` is neither the `FeeManager` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidStatus`   – The interest/yield configuration is already locked.
-    /// Kept only for the legacy unit-test suite; the yield subsystem is not
-    /// part of the shipped ABI (issue #693).
+    //
+    // Once locked, `set_escrow_interest_yield`, `set_interest_yield_consent`,
+    // and `interest_yield_split_refund` are all rejected until the admin, the
+    // client and the freelancer jointly call `unlock_escrow_interest_yield`.
+    //
+    // A `yldlock` / `EscrowInterestYieldLockedEvent` is published once the new
+    // state is durable so indexers and auditors get an immutable record of the
+    // lock without polling storage. The event mirrors the persisted state
+    // field-for-field: the two BPS values are the shares the lock froze and
+    // `locked` is `true`.
+    //
+    // ## Guards (issue #464)
+    //
+    // Both guards run before this function performs its single ledger write, in
+    // this order:
+    //
+    // 1. **Authorization** — `require_admin_from_instance` performs
+    //    `admin.require_auth()` (so a transaction that omits the admin
+    //    signature is rejected by the host before the contract body executes)
+    //    and then compares against the stored admin.  Being first, an
+    //    unauthorized caller learns nothing about the lock: it cannot
+    //    distinguish “already locked” from “not configured” on an escrow it
+    //    is not allowed to administer.
+    // 2. **Illegal source state** — an absent `InterestYieldState` entry is
+    //    `NotInitialized`, and a configuration that is *already* locked is
+    //    `InvalidStatus`.  Re-locking is refused rather than silently
+    //    no-opping, so an operator (or an indexer replaying the call) can never
+    //    mistake a redundant call for one that took fresh action.  This mirrors
+    //    the guard `unlock_escrow_interest_yield` applies to unlocking an
+    //    unlocked configuration, and is why this endpoint cannot reuse
+    //    `ensure_interest_yield_writable` — that helper deliberately maps an
+    //    absent state to “writable” so the first configuration write can
+    //    create it, whereas `lock` has no create path.
+    //
+    // Because the guards are exhaustive, the only way to reach the write is with
+    // an authenticated admin and a configured-but-unlocked configuration; every
+    // rejection path returns above the write and therefore leaves the ledger
+    // unchanged.
+    //
+    // ## Storage-footprint note
+    //
+    // Like `set_escrow_interest_yield`, this function uses
+    // `require_admin_from_instance` rather than the standard `require_admin`
+    // helper, so the admin verification read lands on the contract-instance
+    // entry every call loads anyway rather than adding the persistent `Admin`
+    // entry; the `InterestYieldState` read/write is on its own persistent key
+    // (issue #772).
+    //
+    // # Errors
+    // Listed in evaluation order; a call that violates more than one guard
+    // fails with the first match.
+    // * `NotInitialized` – Contract admin key or interest/yield state missing.
+    // * `Unauthorized`    – `admin` is neither the `FeeManager` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidStatus`   – The interest/yield configuration is already locked.
+    // Kept only for the legacy unit-test suite; the yield subsystem is not
+    // part of the shipped ABI (issue #693).
     #[cfg(test)]
     pub fn lock_escrow_interest_yield(env: Env, admin: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
@@ -9990,20 +9990,20 @@ impl MilestoneEscrow {
     }
 
     /// Clear the execution lock so share configuration can be modified again.
-    ///
-    /// Unlocking requires the same consent as changing the shares through
-    /// `set_interest_yield_consent`: the admin **and** both the client and the
-    /// freelancer must sign (issue #776). Otherwise the admin could undo its own
-    /// lock at will and the lock would commit to nothing.
-    ///
-    /// # Errors
-    /// * `NotInitialized` - Contract admin key, job metadata or interest/yield
-    ///   state missing.
-    /// * `Unauthorized` - `admin` is neither the `FeeManager` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidStatus` - Interest/yield lock is not active (already unlocked).
-    /// Kept only for the legacy unit-test suite; the yield subsystem is not
-    /// part of the shipped ABI (issue #693).
+    //
+    // Unlocking requires the same consent as changing the shares through
+    // `set_interest_yield_consent`: the admin **and** both the client and the
+    // freelancer must sign (issue #776). Otherwise the admin could undo its own
+    // lock at will and the lock would commit to nothing.
+    //
+    // # Errors
+    // * `NotInitialized` - Contract admin key, job metadata or interest/yield
+    //   state missing.
+    // * `Unauthorized` - `admin` is neither the `FeeManager` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidStatus` - Interest/yield lock is not active (already unlocked).
+    // Kept only for the legacy unit-test suite; the yield subsystem is not
+    // part of the shipped ABI (issue #693).
     #[cfg(test)]
     pub fn unlock_escrow_interest_yield(env: Env, admin: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
@@ -10030,8 +10030,8 @@ impl MilestoneEscrow {
     }
 
     /// Return whether the interest/yield share configuration is locked.
-    /// Kept only for the legacy unit-test suite; the yield subsystem is not
-    /// part of the shipped ABI (issue #693).
+    // Kept only for the legacy unit-test suite; the yield subsystem is not
+    // part of the shipped ABI (issue #693).
     #[cfg(test)]
     pub fn is_escrow_interest_yield_locked(env: Env) -> Result<bool, Error> {
         Ok(Self::load_interest_yield_state(&env)?.locked)
@@ -10039,29 +10039,29 @@ impl MilestoneEscrow {
 
     /// Calculate a split-refund allocation between client and freelancer for
     /// yield/interest claims.
-    ///
-    /// Given a total amount and basis-point ratios for each party, this
-    /// function computes how much should be refunded to the client and how
-    /// much should be paid to the freelancer.  The ratios must sum to
-    /// exactly `BPS_SCALE` (10 000).  The client share is rounded to the
-    /// nearest stroop and the freelancer receives the exact remainder so no
-    /// value is lost to integer division.
-    ///
-    /// # Parameters
-    /// * `total_amount`          – Total amount to split; must be > 0.
-    /// * `client_refund_bps`     – Client's refund share in basis points.
-    /// * `freelancer_payout_bps` – Freelancer's payout share in basis points.
-    ///
-    /// # Returns
-    /// A `RefundAllocation` whose two amounts sum to `total_amount` exactly.
-    ///
-    /// # Errors
-    /// * `Paused`        – Contract is currently paused.
-    /// * `EscrowLocked`  – Interest yield state is locked.
-    /// * `InvalidRatio`  – Ratios do not sum to `BPS_SCALE`.
-    /// * `InvalidAmount` – `total_amount` ≤ 0 or arithmetic overflow.
-    /// Kept only for the legacy unit-test suite; the yield subsystem is not
-    /// part of the shipped ABI (issue #693).
+    //
+    // Given a total amount and basis-point ratios for each party, this
+    // function computes how much should be refunded to the client and how
+    // much should be paid to the freelancer.  The ratios must sum to
+    // exactly `BPS_SCALE` (10 000).  The client share is rounded to the
+    // nearest stroop and the freelancer receives the exact remainder so no
+    // value is lost to integer division.
+    //
+    // # Parameters
+    // * `total_amount`          – Total amount to split; must be > 0.
+    // * `client_refund_bps`     – Client's refund share in basis points.
+    // * `freelancer_payout_bps` – Freelancer's payout share in basis points.
+    //
+    // # Returns
+    // A `RefundAllocation` whose two amounts sum to `total_amount` exactly.
+    //
+    // # Errors
+    // * `Paused`        – Contract is currently paused.
+    // * `EscrowLocked`  – Interest yield state is locked.
+    // * `InvalidRatio`  – Ratios do not sum to `BPS_SCALE`.
+    // * `InvalidAmount` – `total_amount` ≤ 0 or arithmetic overflow.
+    // Kept only for the legacy unit-test suite; the yield subsystem is not
+    // part of the shipped ABI (issue #693).
     #[cfg(test)]
     pub fn interest_yield_split_refund(
         env: Env,
@@ -10106,36 +10106,36 @@ impl MilestoneEscrow {
     }
 
     /// Return the stored interest/yield share configuration.
-    ///
-    /// # Read-only
-    /// This is a pure query over instance storage: it delegates to
-    /// `Self::load_interest_yield_state`, which performs exactly one `get` of
-    /// `DataKey::InterestYieldState`. It must never `set`, `remove`, or
-    /// `extend_ttl` any instance, persistent, or temporary entry, and must
-    /// never publish an event — a read that wrote state could silently rewrite
-    /// the ledger or shorten the TTL of the entry it inspects. It requires no
-    /// authorization and is safe to call while the escrow is paused.
-    ///
-    /// INVARIANT: `get_escrow_interest_yield_no_mutation_tests` takes a full
-    /// `Env::to_ledger_snapshot` immediately before and after the call — plus a
-    /// per-tier fingerprint of instance, persistent, and temporary storage —
-    /// and asserts the ledger is byte-identical, so any future edit that adds
-    /// `.set(`, `.remove(`, `.extend_ttl(`, or `env.events().publish(` here or
-    /// in the shared `load_interest_yield_state` helper fails CI. Do not add
-    /// storage-writing calls to either function.
-    ///
-    /// # Returns
-    /// * `Ok(EscrowInterestYieldState)` – the configuration last written by
-    ///   `set_escrow_interest_yield` / `set_interest_yield_consent`, with
-    ///   `locked` as last set by `lock_escrow_interest_yield` /
-    ///   `unlock_escrow_interest_yield`. The two share fields satisfy
-    ///   `client_share_bps + freelancer_share_bps == BPS_SCALE` (10_000),
-    ///   because both writers validate that before storing.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Configuration has never been set.
-    /// Kept only for the legacy unit-test suite; the yield subsystem is not
-    /// part of the shipped ABI (issue #693).
+    //
+    // # Read-only
+    // This is a pure query over instance storage: it delegates to
+    // `Self::load_interest_yield_state`, which performs exactly one `get` of
+    // `DataKey::InterestYieldState`. It must never `set`, `remove`, or
+    // `extend_ttl` any instance, persistent, or temporary entry, and must
+    // never publish an event — a read that wrote state could silently rewrite
+    // the ledger or shorten the TTL of the entry it inspects. It requires no
+    // authorization and is safe to call while the escrow is paused.
+    //
+    // INVARIANT: `get_escrow_interest_yield_no_mutation_tests` takes a full
+    // `Env::to_ledger_snapshot` immediately before and after the call — plus a
+    // per-tier fingerprint of instance, persistent, and temporary storage —
+    // and asserts the ledger is byte-identical, so any future edit that adds
+    // `.set(`, `.remove(`, `.extend_ttl(`, or `env.events().publish(` here or
+    // in the shared `load_interest_yield_state` helper fails CI. Do not add
+    // storage-writing calls to either function.
+    //
+    // # Returns
+    // * `Ok(EscrowInterestYieldState)` – the configuration last written by
+    //   `set_escrow_interest_yield` / `set_interest_yield_consent`, with
+    //   `locked` as last set by `lock_escrow_interest_yield` /
+    //   `unlock_escrow_interest_yield`. The two share fields satisfy
+    //   `client_share_bps + freelancer_share_bps == BPS_SCALE` (10_000),
+    //   because both writers validate that before storing.
+    //
+    // # Errors
+    // * `NotInitialized` – Configuration has never been set.
+    // Kept only for the legacy unit-test suite; the yield subsystem is not
+    // part of the shipped ABI (issue #693).
     #[cfg(test)]
     pub fn get_escrow_interest_yield(env: Env) -> Result<EscrowInterestYieldState, Error> {
         Self::load_interest_yield_state(&env)
@@ -10251,23 +10251,23 @@ impl MilestoneEscrow {
     // ── yield-rate management ─────────────────────────────────────────────────
 
     /// Set the annual yield rate for the escrow in basis points (1 bp = 0.01 %).
-    ///
-    /// # Parameters
-    /// * `admin`       – Must hold the `FeeManager` role (root admin by default);
-    ///                   a fresh signature is required on every call.
-    /// * `rate_bps`    – New annual rate.  Capped at 10 000 (= 100 %).
-    ///                   Pass `0` to disable yield accrual.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract has not been initialised yet (job metadata
-    ///                      absent); checked before any auth or storage access.
-    /// * `Paused`         – Contract is currently paused; yield-rate mutations
-    ///                      are rejected while operations are suspended.
-    /// * `Unauthorized`   – `admin` is neither the `FeeManager` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidRatio`   – `rate_bps` exceeds 10 000.
-    /// Kept only for the legacy unit-test suite; the yield subsystem is not
-    /// part of the shipped ABI (issue #693).
+    //
+    // # Parameters
+    // * `admin`       – Must hold the `FeeManager` role (root admin by default);
+    //                   a fresh signature is required on every call.
+    // * `rate_bps`    – New annual rate.  Capped at 10 000 (= 100 %).
+    //                   Pass `0` to disable yield accrual.
+    //
+    // # Errors
+    // * `NotInitialized` – Contract has not been initialised yet (job metadata
+    //                      absent); checked before any auth or storage access.
+    // * `Paused`         – Contract is currently paused; yield-rate mutations
+    //                      are rejected while operations are suspended.
+    // * `Unauthorized`   – `admin` is neither the `FeeManager` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidRatio`   – `rate_bps` exceeds 10 000.
+    // Kept only for the legacy unit-test suite; the yield subsystem is not
+    // part of the shipped ABI (issue #693).
     #[cfg(test)]
     pub fn admin_set_yield_rate(env: Env, admin: Address, rate_bps: u32) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
@@ -10319,41 +10319,41 @@ impl MilestoneEscrow {
 
     /// Manually accrue interest for a specific milestone and record it in the
     /// running `YieldAccrued` total.
-    ///
-    /// The `accrued_amount` argument is the admin-specified interest figure for
-    /// this accrual event (e.g. the result of an off-chain calculation).  It is
-    /// added to the on-chain `YieldAccrued` accumulator via checked arithmetic
-    /// to prevent overflow.
-    ///
-    /// ## Storage-footprint note
-    ///
-    /// This function authorizes through `require_admin_from_instance` rather
-    /// than the standard `require_admin` helper, so the admin verification read
-    /// (`DataKey::Admin`, instance) and the job-metadata read it performs right
-    /// after (`DataKey::Job`, instance) share the **same single ledger entry**.
-    ///
-    /// That drops the separate persistent `DataKey::Admin` entry from the call:
-    /// one invocation now touches two ledger entries — the instance entry
-    /// (`Admin` + `Job`) and the persistent `YieldAccrued` accumulator — instead
-    /// of three.  The instance copy of `DataKey::Admin` is a complete mirror of
-    /// the persistent one: `initialize` writes both, and both admin-transfer
-    /// paths (`transfer_admin` and `execute_admin_transfer`) keep them in sync,
-    /// so authorizing against the instance copy cannot accept a stale admin.
-    ///
-    /// # Parameters
-    /// * `admin`           – Must hold the `FeeManager` role (root admin by default).
-    /// * `milestone_index` – Index of the milestone to which yield is attributed.
-    /// * `accrued_amount`  – Interest amount to book; must be > 0.
-    ///
-    /// # Errors
-    /// * `NotInitialized`  – Contract has not been initialised.
-    /// * `Unauthorized`    – `admin` is neither the `FeeManager` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidMilestone`– `milestone_index` is out of range.
-    /// * `InvalidAmount`   – `accrued_amount` ≤ 0 or the running total would
-    ///                       overflow `i128`.
-    /// Kept only for the legacy unit-test suite; the yield subsystem is not
-    /// part of the shipped ABI (issue #693).
+    //
+    // The `accrued_amount` argument is the admin-specified interest figure for
+    // this accrual event (e.g. the result of an off-chain calculation).  It is
+    // added to the on-chain `YieldAccrued` accumulator via checked arithmetic
+    // to prevent overflow.
+    //
+    // ## Storage-footprint note
+    //
+    // This function authorizes through `require_admin_from_instance` rather
+    // than the standard `require_admin` helper, so the admin verification read
+    // (`DataKey::Admin`, instance) and the job-metadata read it performs right
+    // after (`DataKey::Job`, instance) share the **same single ledger entry**.
+    //
+    // That drops the separate persistent `DataKey::Admin` entry from the call:
+    // one invocation now touches two ledger entries — the instance entry
+    // (`Admin` + `Job`) and the persistent `YieldAccrued` accumulator — instead
+    // of three.  The instance copy of `DataKey::Admin` is a complete mirror of
+    // the persistent one: `initialize` writes both, and both admin-transfer
+    // paths (`transfer_admin` and `execute_admin_transfer`) keep them in sync,
+    // so authorizing against the instance copy cannot accept a stale admin.
+    //
+    // # Parameters
+    // * `admin`           – Must hold the `FeeManager` role (root admin by default).
+    // * `milestone_index` – Index of the milestone to which yield is attributed.
+    // * `accrued_amount`  – Interest amount to book; must be > 0.
+    //
+    // # Errors
+    // * `NotInitialized`  – Contract has not been initialised.
+    // * `Unauthorized`    – `admin` is neither the `FeeManager` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidMilestone`– `milestone_index` is out of range.
+    // * `InvalidAmount`   – `accrued_amount` ≤ 0 or the running total would
+    //                       overflow `i128`.
+    // Kept only for the legacy unit-test suite; the yield subsystem is not
+    // part of the shipped ABI (issue #693).
     #[cfg(test)]
     pub fn admin_accrue_yield(
         env: Env,
@@ -10405,37 +10405,37 @@ impl MilestoneEscrow {
 
     /// Force-release a locked milestone directly to the freelancer, bypassing
     /// the normal `mark_delivered` → `approve_milestone` flow.
-    ///
-    /// This is the remedy for an escrow where normal settlement is impossible:
-    /// the milestone must be `Disputed` (arbiter is unreachable or timed out),
-    /// or the cancel lock must be active (`CancelLock == true`).  Using this
-    /// outside those conditions — e.g. on a `Pending` or `Delivered` milestone
-    /// that has no open dispute — returns `InvalidStatus`.
-    ///
-    /// The milestone is moved to `Released` and a full token transfer is
-    /// executed to the freelancer.
-    ///
-    /// # Parameters
-    /// * `admin`           – Must hold the `Resolver` role (root admin by default).
-    /// * `milestone_index` – Target milestone.
-    ///
-    /// # Errors
-    /// * `MigrationRequired` – The storage schema must be migrated first.
-    /// * `NotInitialized`  – Contract has not been initialised.
-    /// * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `Paused`          – Contract is administratively paused.
-    /// * `NotFunded`       – Escrow has not been funded; nothing to release.
-    /// * `InvalidMilestone`– `milestone_index` is out of range.
-    /// * `InsufficientBalance` – Available contract balance is less than the remaining amount.
-    /// * `InvalidStatus`   – Milestone is already `Released` or `Refunded`, or
-    ///                       it is not in `Disputed` status and no cancel lock
-    ///                       is active.
-    /// * `InvalidAmount`   – Remaining balance is ≤ 0, or the subtraction
-    ///                       `amount − released_amount` overflows `i128`
-    ///                       (e.g. when `released_amount > amount`).  All
-    ///                       arithmetic uses checked operations so no input
-    ///                       can cause a panic or silent integer wrap.
+    //
+    // This is the remedy for an escrow where normal settlement is impossible:
+    // the milestone must be `Disputed` (arbiter is unreachable or timed out),
+    // or the cancel lock must be active (`CancelLock == true`).  Using this
+    // outside those conditions — e.g. on a `Pending` or `Delivered` milestone
+    // that has no open dispute — returns `InvalidStatus`.
+    //
+    // The milestone is moved to `Released` and a full token transfer is
+    // executed to the freelancer.
+    //
+    // # Parameters
+    // * `admin`           – Must hold the `Resolver` role (root admin by default).
+    // * `milestone_index` – Target milestone.
+    //
+    // # Errors
+    // * `MigrationRequired` – The storage schema must be migrated first.
+    // * `NotInitialized`  – Contract has not been initialised.
+    // * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
+    //   stored admin.
+    // * `Paused`          – Contract is administratively paused.
+    // * `NotFunded`       – Escrow has not been funded; nothing to release.
+    // * `InvalidMilestone`– `milestone_index` is out of range.
+    // * `InsufficientBalance` – Available contract balance is less than the remaining amount.
+    // * `InvalidStatus`   – Milestone is already `Released` or `Refunded`, or
+    //                       it is not in `Disputed` status and no cancel lock
+    //                       is active.
+    // * `InvalidAmount`   – Remaining balance is ≤ 0, or the subtraction
+    //                       `amount − released_amount` overflows `i128`
+    //                       (e.g. when `released_amount > amount`).  All
+    //                       arithmetic uses checked operations so no input
+    //                       can cause a panic or silent integer wrap.
     pub fn admin_override_release(
         env: Env,
         admin: Address,
@@ -10529,35 +10529,35 @@ impl MilestoneEscrow {
 
     /// Force-refund a locked milestone back to the client, bypassing the normal
     /// dispute/resolution flow.
-    ///
-    /// Use this when normal settlement is impossible: the milestone must be
-    /// `Disputed` (arbiter is unreachable or the dispute timed out), or the
-    /// two-party cancel lock must be active.  Using this outside those
-    /// conditions — e.g. on a `Pending` or `Delivered` milestone that has no
-    /// open dispute — returns `InvalidStatus`.
-    ///
-    /// The milestone is moved to `Refunded` and a full token transfer is
-    /// executed back to the client.
-    ///
-    /// # Parameters
-    /// * `admin`           – Must hold the `Resolver` role (root admin by default).
-    /// * `milestone_index` – Target milestone.
-    ///
-    /// # Errors
-    /// * `NotInitialized`  – Contract has not been initialised.
-    /// * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `Paused`          – Contract is paused.
-    /// * `NotFunded`       – Escrow has not been funded.
-    /// * `InvalidMilestone`– `milestone_index` is out of range.
-    /// * `InvalidStatus`   – Milestone is already `Released` or `Refunded`, or
-    ///                       it is not in `Disputed` status and no cancel lock
-    ///                       is active.
-    /// * `InvalidAmount`   – Remaining balance is ≤ 0, or the subtraction
-    ///                       `amount − released_amount` overflows `i128`
-    ///                       (e.g. when `released_amount > amount`).  All
-    ///                       arithmetic uses checked operations so no input
-    ///                       can cause a panic or silent integer wrap.
+    //
+    // Use this when normal settlement is impossible: the milestone must be
+    // `Disputed` (arbiter is unreachable or the dispute timed out), or the
+    // two-party cancel lock must be active.  Using this outside those
+    // conditions — e.g. on a `Pending` or `Delivered` milestone that has no
+    // open dispute — returns `InvalidStatus`.
+    //
+    // The milestone is moved to `Refunded` and a full token transfer is
+    // executed back to the client.
+    //
+    // # Parameters
+    // * `admin`           – Must hold the `Resolver` role (root admin by default).
+    // * `milestone_index` – Target milestone.
+    //
+    // # Errors
+    // * `NotInitialized`  – Contract has not been initialised.
+    // * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
+    //   stored admin.
+    // * `Paused`          – Contract is paused.
+    // * `NotFunded`       – Escrow has not been funded.
+    // * `InvalidMilestone`– `milestone_index` is out of range.
+    // * `InvalidStatus`   – Milestone is already `Released` or `Refunded`, or
+    //                       it is not in `Disputed` status and no cancel lock
+    //                       is active.
+    // * `InvalidAmount`   – Remaining balance is ≤ 0, or the subtraction
+    //                       `amount − released_amount` overflows `i128`
+    //                       (e.g. when `released_amount > amount`).  All
+    //                       arithmetic uses checked operations so no input
+    //                       can cause a panic or silent integer wrap.
     pub fn admin_override_refund(
         env: Env,
         admin: Address,
@@ -10651,33 +10651,33 @@ impl MilestoneEscrow {
     /// using the streaming/time-extension proportional split
     /// (`milestone_time_extensions` / `payment_streaming_milestones`) instead
     /// of the all-or-nothing `admin_override_release` / `admin_override_refund`.
-    ///
-    /// Intended for the case where the arbiter is unreachable and the normal
-    /// `resolve_dispute` / `apply_dispute_arbitration_split` flow cannot
-    /// proceed: the admin attests how much of an extension window
-    /// (`elapsed_seconds` of `total_seconds`) had elapsed and the remaining
-    /// balance is split proportionally between freelancer and client in a
-    /// single settlement.
-    ///
-    /// # Parameters
-    /// * `admin`           – Must hold the `Resolver` role (root admin by default).
-    /// * `milestone_index` – Target milestone; must currently be `Disputed`.
-    /// * `elapsed_seconds` – Portion of the extension window already elapsed.
-    /// * `total_seconds`   – Full length of the extension window.
-    ///
-    /// # Errors
-    /// * `NotInitialized`  – Contract has not been initialised.
-    /// * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `NotFunded`       – Escrow has not been funded.
-    /// * `InvalidMilestone`– `milestone_index` is out of range.
-    /// * `InvalidStatus`   – Milestone is not currently `Disputed`.
-    /// * `InvalidAmount`   – Remaining balance is ≤ 0, or arithmetic overflow.
-    /// * `InvalidRatio`    – `total_seconds` ≤ 0, or `elapsed_seconds` is
-    ///                       negative or exceeds `total_seconds`.
-    /// * `InsufficientBalance` – The contract's available token balance is less
-    ///                           than the milestone's remaining amount.
-    /// * `ArithmeticOverflow` – A split, fee or payout calculation overflows.
+    //
+    // Intended for the case where the arbiter is unreachable and the normal
+    // `resolve_dispute` / `apply_dispute_arbitration_split` flow cannot
+    // proceed: the admin attests how much of an extension window
+    // (`elapsed_seconds` of `total_seconds`) had elapsed and the remaining
+    // balance is split proportionally between freelancer and client in a
+    // single settlement.
+    //
+    // # Parameters
+    // * `admin`           – Must hold the `Resolver` role (root admin by default).
+    // * `milestone_index` – Target milestone; must currently be `Disputed`.
+    // * `elapsed_seconds` – Portion of the extension window already elapsed.
+    // * `total_seconds`   – Full length of the extension window.
+    //
+    // # Errors
+    // * `NotInitialized`  – Contract has not been initialised.
+    // * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
+    //   stored admin.
+    // * `NotFunded`       – Escrow has not been funded.
+    // * `InvalidMilestone`– `milestone_index` is out of range.
+    // * `InvalidStatus`   – Milestone is not currently `Disputed`.
+    // * `InvalidAmount`   – Remaining balance is ≤ 0, or arithmetic overflow.
+    // * `InvalidRatio`    – `total_seconds` ≤ 0, or `elapsed_seconds` is
+    //                       negative or exceeds `total_seconds`.
+    // * `InsufficientBalance` – The contract's available token balance is less
+    //                           than the milestone's remaining amount.
+    // * `ArithmeticOverflow` – A split, fee or payout calculation overflows.
     pub fn admin_override_streaming_release(
         env: Env,
         admin: Address,
@@ -10769,27 +10769,27 @@ impl MilestoneEscrow {
     // ── pause / resume ────────────────────────────────────────────────────────
 
     /// Pause the escrow, blocking all normal user-facing endpoints.
-    ///
-    /// After this call, `fund`, `mark_delivered`, `approve_milestone`,
-    /// `approve_partial`, `claim_auto_release`, `raise_dispute`, and
-    /// `resolve_dispute` all return `EscrowPaused` until the admin calls
-    /// `admin_resume_escrow`.  Admin-prefixed endpoints (including this one)
-    /// remain fully operational during a pause.
-    ///
-    /// Calling this on an already-paused escrow is rejected with `AlreadyPaused`
-    /// rather than silently succeeding, so an operator cannot mistake a
-    /// redundant call for having taken fresh action.
-    ///
-    /// # Parameters
-    /// * `admin` – Must hold the `Operator` role (root admin by default).
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract has not been initialised.
-    /// * `Unauthorized`   – `admin` is neither the `Operator` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `AlreadyPaused`  – The escrow is already paused.
-    /// * `EmergencyPauseInProgress` – A pause/resume transition is already
-    ///   in flight; the escrow cannot be re-paused mid-transition.
+    //
+    // After this call, `fund`, `mark_delivered`, `approve_milestone`,
+    // `approve_partial`, `claim_auto_release`, `raise_dispute`, and
+    // `resolve_dispute` all return `EscrowPaused` until the admin calls
+    // `admin_resume_escrow`.  Admin-prefixed endpoints (including this one)
+    // remain fully operational during a pause.
+    //
+    // Calling this on an already-paused escrow is rejected with `AlreadyPaused`
+    // rather than silently succeeding, so an operator cannot mistake a
+    // redundant call for having taken fresh action.
+    //
+    // # Parameters
+    // * `admin` – Must hold the `Operator` role (root admin by default).
+    //
+    // # Errors
+    // * `NotInitialized` – Contract has not been initialised.
+    // * `Unauthorized`   – `admin` is neither the `Operator` delegate nor, if none is set, the
+    //   stored admin.
+    // * `AlreadyPaused`  – The escrow is already paused.
+    // * `EmergencyPauseInProgress` – A pause/resume transition is already
+    //   in flight; the escrow cannot be re-paused mid-transition.
     pub fn admin_pause_escrow(env: Env, admin: Address) -> Result<(), Error> {
         // Authorization: only the `Operator` delegate (or, if none is set, the
         // stored admin) may pause the escrow.  Any other caller is rejected
@@ -10822,29 +10822,29 @@ impl MilestoneEscrow {
 
     /// Resume a previously paused escrow, re-enabling all normal user-facing
     /// endpoints.
-    ///
-    /// Resuming an escrow that is not paused is rejected with `NotPaused`
-    /// rather than silently succeeding, so a mistaken call is visible instead
-    /// of reading as a completed recovery.
-    ///
-    /// # Checks (in order)
-    /// 1. `admin.require_auth()` — SDK-level signature check.
-    /// 2. `require_admin_from_instance` — verified admin key matches the
-    ///    instance copy of `DataKey::Admin` (see the storage-footprint note
-    ///    on the function body).
-    /// 3. Contract must currently be paused (`NotPaused`).
-    /// 4. No pause transition may already be mid-execution
-    ///    (`EmergencyPauseInProgress`).
-    ///
-    /// # Parameters
-    /// * `admin` – Must hold the `Operator` role (root admin by default).
-    ///
-    /// # Errors
-    /// * `NotInitialized`           – Contract has not been initialised.
-    /// * `Unauthorized`             – `admin` is neither the `Operator` delegate nor, if none is
-    ///   set, the stored admin.
-    /// * `NotPaused`                – The escrow is not currently paused.
-    /// * `EmergencyPauseInProgress` – A pause transition is already running.
+    //
+    // Resuming an escrow that is not paused is rejected with `NotPaused`
+    // rather than silently succeeding, so a mistaken call is visible instead
+    // of reading as a completed recovery.
+    //
+    // # Checks (in order)
+    // 1. `admin.require_auth()` — SDK-level signature check.
+    // 2. `require_admin_from_instance` — verified admin key matches the
+    //    instance copy of `DataKey::Admin` (see the storage-footprint note
+    //    on the function body).
+    // 3. Contract must currently be paused (`NotPaused`).
+    // 4. No pause transition may already be mid-execution
+    //    (`EmergencyPauseInProgress`).
+    //
+    // # Parameters
+    // * `admin` – Must hold the `Operator` role (root admin by default).
+    //
+    // # Errors
+    // * `NotInitialized`           – Contract has not been initialised.
+    // * `Unauthorized`             – `admin` is neither the `Operator` delegate nor, if none is
+    //   set, the stored admin.
+    // * `NotPaused`                – The escrow is not currently paused.
+    // * `EmergencyPauseInProgress` – A pause transition is already running.
     pub fn admin_resume_escrow(env: Env, admin: Address) -> Result<(), Error> {
         // Storage-footprint note (issue #449): authorize against the *instance*
         // copy of `DataKey::Admin` via `require_admin_from_instance` instead of
@@ -10883,17 +10883,17 @@ impl MilestoneEscrow {
     // ── tax recipient configuration (issue #788) ──────────────────────────────
 
     /// Configure the address that receives withheld tax.
-    ///
-    /// Must be in place **before** `tax_withholding_deductions` records a
-    /// withholding — that endpoint refuses without a recipient
-    /// (`InvalidStatus`), so a `tax_amount` can never be created that has no
-    /// destination to be settled to.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract not initialised.
-    /// * `Unauthorized`    – `admin` is neither the `FeeManager` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidAddress`  – `recipient` is a zero address.
+    //
+    // Must be in place **before** `tax_withholding_deductions` records a
+    // withholding — that endpoint refuses without a recipient
+    // (`InvalidStatus`), so a `tax_amount` can never be created that has no
+    // destination to be settled to.
+    //
+    // # Errors
+    // * `NotInitialized` – Contract not initialised.
+    // * `Unauthorized`    – `admin` is neither the `FeeManager` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidAddress`  – `recipient` is a zero address.
     pub fn set_tax_recipient(env: Env, admin: Address, recipient: Address) -> Result<(), Error> {
         Self::require_role(&env, &admin, AdminRole::FeeManager)?;
 
@@ -10912,11 +10912,11 @@ impl MilestoneEscrow {
     }
 
     /// Return the configured tax recipient, if any (issue #788).
-    ///
-    /// Pure read: no authorization, no writes — safe for indexers and UIs to
-    /// poll.  `None` means no recipient has ever been configured (or the
-    /// stored value was cleared), in which case `tax_withholding_deductions`
-    /// will refuse to withhold.
+    //
+    // Pure read: no authorization, no writes — safe for indexers and UIs to
+    // poll.  `None` means no recipient has ever been configured (or the
+    // stored value was cleared), in which case `tax_withholding_deductions`
+    // will refuse to withhold.
     pub fn get_tax_recipient(env: Env) -> Option<Address> {
         env.storage().persistent().get(&DataKey::TaxRecipient)
     }
@@ -11043,29 +11043,29 @@ impl MilestoneEscrow {
     }
 
     /// Compute and record a tax withholding deduction for a specific milestone.
-    ///
-    /// Calculates the tax owed on the milestone's remaining gross balance using
-    /// the supplied `tax_rate_bps`, writes the result to
-    /// `DataKey::TaxWithholdingLock(milestone_index)` and emits an event.
-    /// Both the client and freelancer must authorize the calculation.
-    /// The milestone is left in its current state so the normal approval flow
-    /// remains intact; the admin override endpoints read the stored record to
-    /// resolve any locked condition.
-    ///
-    /// # Parameters
-    /// * `milestone_index` – Target milestone (must be in a non-terminal status).
-    /// * `tax_rate_bps`    – Tax rate in basis points (0–10 000).  Zero is
-    ///                       accepted and records a nil withholding.
-    ///
-    /// # Errors
-    /// * `NotInitialized`   – Contract not initialised.
-    /// * `NotFunded`        – Escrow not yet funded.
-    /// * `InvalidMilestone` – `milestone_index` is out of range.
-    /// * `InvalidStatus`    – Milestone is not Pending/Delivered/PartiallyReleased
-    ///                        (i.e. it is Released, Refunded, or Disputed —
-    ///                        disputed funds are frozen pending `resolve_dispute`).
-    /// * `InvalidRatio`     – `tax_rate_bps > 10_000`.
-    /// * `InvalidAmount`    – Remaining balance is zero or arithmetic overflow.
+    //
+    // Calculates the tax owed on the milestone's remaining gross balance using
+    // the supplied `tax_rate_bps`, writes the result to
+    // `DataKey::TaxWithholdingLock(milestone_index)` and emits an event.
+    // Both the client and freelancer must authorize the calculation.
+    // The milestone is left in its current state so the normal approval flow
+    // remains intact; the admin override endpoints read the stored record to
+    // resolve any locked condition.
+    //
+    // # Parameters
+    // * `milestone_index` – Target milestone (must be in a non-terminal status).
+    // * `tax_rate_bps`    – Tax rate in basis points (0–10 000).  Zero is
+    //                       accepted and records a nil withholding.
+    //
+    // # Errors
+    // * `NotInitialized`   – Contract not initialised.
+    // * `NotFunded`        – Escrow not yet funded.
+    // * `InvalidMilestone` – `milestone_index` is out of range.
+    // * `InvalidStatus`    – Milestone is not Pending/Delivered/PartiallyReleased
+    //                        (i.e. it is Released, Refunded, or Disputed —
+    //                        disputed funds are frozen pending `resolve_dispute`).
+    // * `InvalidRatio`     – `tax_rate_bps > 10_000`.
+    // * `InvalidAmount`    – Remaining balance is zero or arithmetic overflow.
     pub fn tax_withholding_deductions(
         env: Env,
         milestone_index: u32,
@@ -11257,39 +11257,39 @@ impl MilestoneEscrow {
     /// amount: how much of `gross_amount − tax_amount` the client receives and
     /// how much the freelancer receives, with the withheld tax attributed to
     /// both parties in the same ratio it was taken in.
-    ///
-    /// This is a pure calculator — it moves no tokens and writes no ledger
-    /// entry — so it can be used to preview a split-refund claim against a
-    /// withheld balance before anything is committed.  It is the calculator
-    /// counterpart of `Self::allocate_withholding_refund`, which holds the
-    /// arithmetic.
-    ///
-    /// Emits [`TaxWithholdingSplitRefundEvent`] on success carrying the gross,
-    /// tax, net and both post-tax legs.
-    ///
-    /// # Parameters
-    /// * `gross_amount`          – Pre-tax balance. Must be > 0.
-    /// * `tax_amount`            – Withheld amount. Must satisfy
-    ///                              `0 <= tax_amount <= gross_amount`.
-    /// * `client_refund_bps`     – Client's share in basis points (0–10 000).
-    /// * `freelancer_payout_bps` – Freelancer's share in basis points
-    ///                              (0–10 000); the two must sum to 10 000.
-    ///
-    /// # Returns
-    /// A [`RefundAllocation`] with:
-    /// * `client_refund`         = the client's post-tax share,
-    /// * `freelancer_payout`     = the freelancer's post-tax share,
-    /// * `client_refund_bps`     = echoed input,
-    /// * `freelancer_payout_bps` = echoed input.
-    ///
-    /// `client_refund + freelancer_payout` always equals
-    /// `gross_amount − tax_amount` exactly.
-    ///
-    /// # Errors
-    /// * `InvalidAmount` – `gross_amount` ≤ 0, `tax_amount` < 0,
-    ///   `tax_amount > gross_amount`, or arithmetic overflow.
-    /// * `InvalidRatio`  – `client_refund_bps + freelancer_payout_bps ≠ 10_000`,
-    ///   or the `u32` addition overflows.
+    //
+    // This is a pure calculator — it moves no tokens and writes no ledger
+    // entry — so it can be used to preview a split-refund claim against a
+    // withheld balance before anything is committed.  It is the calculator
+    // counterpart of `Self::allocate_withholding_refund`, which holds the
+    // arithmetic.
+    //
+    // Emits [`TaxWithholdingSplitRefundEvent`] on success carrying the gross,
+    // tax, net and both post-tax legs.
+    //
+    // # Parameters
+    // * `gross_amount`          – Pre-tax balance. Must be > 0.
+    // * `tax_amount`            – Withheld amount. Must satisfy
+    //                              `0 <= tax_amount <= gross_amount`.
+    // * `client_refund_bps`     – Client's share in basis points (0–10 000).
+    // * `freelancer_payout_bps` – Freelancer's share in basis points
+    //                              (0–10 000); the two must sum to 10 000.
+    //
+    // # Returns
+    // A [`RefundAllocation`] with:
+    // * `client_refund`         = the client's post-tax share,
+    // * `freelancer_payout`     = the freelancer's post-tax share,
+    // * `client_refund_bps`     = echoed input,
+    // * `freelancer_payout_bps` = echoed input.
+    //
+    // `client_refund + freelancer_payout` always equals
+    // `gross_amount − tax_amount` exactly.
+    //
+    // # Errors
+    // * `InvalidAmount` – `gross_amount` ≤ 0, `tax_amount` < 0,
+    //   `tax_amount > gross_amount`, or arithmetic overflow.
+    // * `InvalidRatio`  – `client_refund_bps + freelancer_payout_bps ≠ 10_000`,
+    //   or the `u32` addition overflows.
     pub fn tax_withholding_split_refund(
         _env: Env,
         gross_amount: i128,
@@ -11309,22 +11309,22 @@ impl MilestoneEscrow {
 
     /// Admin emergency override: resolve a tax-locked milestone by releasing
     /// the net (post-tax) amount to the freelancer.
-    ///
-    /// Reads the `TaxWithholdingRecord` written by `tax_withholding_deductions`,
-    /// transfers `net_amount` to the freelancer, marks the milestone `Released`,
-    /// and removes the lock entry.
-    ///
-    /// Only the verified admin key can call this function.
-    ///
-    /// # Errors
-    /// * `NotInitialized`   – Contract not initialised.
-    /// * `Unauthorized`     – `admin` is neither the `Resolver` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `NotFunded`        – Escrow not yet funded.
-    /// * `InvalidMilestone` – `milestone_index` is out of range.
-    /// * `InvalidStatus`    – No tax-withholding lock exists for this milestone,
-    ///                        or the milestone is already terminal.
-    /// * `InvalidAmount`    – Net amount is zero.
+    //
+    // Reads the `TaxWithholdingRecord` written by `tax_withholding_deductions`,
+    // transfers `net_amount` to the freelancer, marks the milestone `Released`,
+    // and removes the lock entry.
+    //
+    // Only the verified admin key can call this function.
+    //
+    // # Errors
+    // * `NotInitialized`   – Contract not initialised.
+    // * `Unauthorized`     – `admin` is neither the `Resolver` delegate nor, if none is set, the
+    //   stored admin.
+    // * `NotFunded`        – Escrow not yet funded.
+    // * `InvalidMilestone` – `milestone_index` is out of range.
+    // * `InvalidStatus`    – No tax-withholding lock exists for this milestone,
+    //                        or the milestone is already terminal.
+    // * `InvalidAmount`    – Net amount is zero.
     pub fn admin_override_tax_release(
         env: Env,
         admin: Address,
@@ -11399,26 +11399,26 @@ impl MilestoneEscrow {
     /// Admin emergency override: resolve a tax-locked milestone by refunding
     /// the client **net** of withheld tax (`gross − tax`) and paying
     /// `tax_amount` to the configured tax recipient (issue #788).
-    ///
-    /// Reads the `TaxWithholdingRecord`, transfers `gross_amount - tax_amount`
-    /// to the client, transfers `tax_amount` to the tax recipient, marks the
-    /// milestone `Refunded`, and removes the lock entry.  This preserves the
-    /// invariant that `client refund + freelancer payout + tax payment = gross`
-    /// in settlement (and here freelancer receives nothing, so
-    /// `client_net + tax = gross - tax + tax = gross`).
-    ///
-    /// Only the verified admin key can call this function.
-    ///
-    /// # Errors
-    /// * `NotInitialized`   – Contract not initialised.
-    /// * `Unauthorized`     – `admin` is neither the `Resolver` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `NotFunded`        – Escrow not yet funded.
-    /// * `InvalidMilestone` – `milestone_index` is out of range.
-    /// * `InvalidStatus`    – No tax-withholding lock exists for this milestone,
-    ///                        or the milestone is already terminal; also returned
-    ///                        if no tax recipient can be resolved (issue #788).
-    /// * `InvalidAmount`    – Gross amount is zero.
+    //
+    // Reads the `TaxWithholdingRecord`, transfers `gross_amount - tax_amount`
+    // to the client, transfers `tax_amount` to the tax recipient, marks the
+    // milestone `Refunded`, and removes the lock entry.  This preserves the
+    // invariant that `client refund + freelancer payout + tax payment = gross`
+    // in settlement (and here freelancer receives nothing, so
+    // `client_net + tax = gross - tax + tax = gross`).
+    //
+    // Only the verified admin key can call this function.
+    //
+    // # Errors
+    // * `NotInitialized`   – Contract not initialised.
+    // * `Unauthorized`     – `admin` is neither the `Resolver` delegate nor, if none is set, the
+    //   stored admin.
+    // * `NotFunded`        – Escrow not yet funded.
+    // * `InvalidMilestone` – `milestone_index` is out of range.
+    // * `InvalidStatus`    – No tax-withholding lock exists for this milestone,
+    //                        or the milestone is already terminal; also returned
+    //                        if no tax recipient can be resolved (issue #788).
+    // * `InvalidAmount`    – Gross amount is zero.
     pub fn admin_override_tax_refund(
         env: Env,
         admin: Address,
@@ -11491,33 +11491,33 @@ impl MilestoneEscrow {
     /// Admin emergency override: resolve a tax-locked milestone by paying a
     /// **split** of the withheld balance to both parties, each net of their own
     /// share of the withheld tax.
-    ///
-    /// This is the settlement counterpart of
-    /// `Self::tax_withholding_split_refund`: the calculator decides the
-    /// distribution, this function moves the money. The gross and the withheld
-    /// tax are apportioned over the same ratio, so the two transfers always add
-    /// up to exactly `gross_amount − tax_amount` and the tax is never paid out
-    /// twice.
-    ///
-    /// Only the verified admin key can call this function.
-    ///
-    /// # Parameters
-    /// * `admin`                – Verified admin address (authorized caller).
-    /// * `milestone_index`      – Milestone whose tax lock is being settled.
-    /// * `client_refund_bps`    – Client's share in basis points.
-    /// * `freelancer_payout_bps`– Freelancer's share in basis points; the two
-    ///                             must sum to `BPS_SCALE`.
-    ///
-    /// # Errors
-    /// * `NotInitialized`   – Contract not initialised.
-    /// * `Unauthorized`     – `admin` is neither the `Resolver` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `NotFunded`        – Escrow not yet funded.
-    /// * `InvalidMilestone` – `milestone_index` is out of range.
-    /// * `InvalidStatus`    – No tax-withholding lock exists for this milestone,
-    ///                        or the milestone is already terminal.
-    /// * `InvalidAmount`    – Gross amount is zero, or arithmetic overflow.
-    /// * `InvalidRatio`     – The two BPS values do not sum to `BPS_SCALE`.
+    //
+    // This is the settlement counterpart of
+    // `Self::tax_withholding_split_refund`: the calculator decides the
+    // distribution, this function moves the money. The gross and the withheld
+    // tax are apportioned over the same ratio, so the two transfers always add
+    // up to exactly `gross_amount − tax_amount` and the tax is never paid out
+    // twice.
+    //
+    // Only the verified admin key can call this function.
+    //
+    // # Parameters
+    // * `admin`                – Verified admin address (authorized caller).
+    // * `milestone_index`      – Milestone whose tax lock is being settled.
+    // * `client_refund_bps`    – Client's share in basis points.
+    // * `freelancer_payout_bps`– Freelancer's share in basis points; the two
+    //                             must sum to `BPS_SCALE`.
+    //
+    // # Errors
+    // * `NotInitialized`   – Contract not initialised.
+    // * `Unauthorized`     – `admin` is neither the `Resolver` delegate nor, if none is set, the
+    //   stored admin.
+    // * `NotFunded`        – Escrow not yet funded.
+    // * `InvalidMilestone` – `milestone_index` is out of range.
+    // * `InvalidStatus`    – No tax-withholding lock exists for this milestone,
+    //                        or the milestone is already terminal.
+    // * `InvalidAmount`    – Gross amount is zero, or arithmetic overflow.
+    // * `InvalidRatio`     – The two BPS values do not sum to `BPS_SCALE`.
     pub fn admin_override_tax_split_refund(
         env: Env,
         admin: Address,
@@ -11623,31 +11623,31 @@ impl MilestoneEscrow {
     // ── read-only query ───────────────────────────────────────────────────────
 
     /// Return a snapshot of the current yield and pause state.
-    ///
-    /// All fields are safe to call even before any admin has set a yield rate
-    /// (defaults to zero) or paused the contract (defaults to `false`).
-    ///
-    /// # Read-only
-    /// This is a pure query: it only *reads* the persistent `DataKey::YieldConfig`
-    /// and `DataKey::YieldAccrued` entries and the instance pause flags. It must never `set`, `remove`, or `extend_ttl` any instance,
-    /// persistent, or temporary entry, and must never publish an event — a
-    /// read that wrote state could silently rewrite the ledger or shorten the
-    /// TTL of the entries it inspects. `get_yield_info_no_mutation_tests` pins
-    /// that guarantee by taking a full `Env::to_ledger_snapshot` immediately
-    /// before and after the call and asserting the two are byte-identical.
-    ///
-    /// # Returns `(rate_bps, total_accrued, is_paused)`
-    ///
-    /// | Field           | Type   | Description                                   |
-    /// |-----------------|--------|-----------------------------------------------|
-    /// | `rate_bps`      | `u32`  | Current annual yield rate in basis points.    |
-    /// | `total_accrued` | `i128` | Cumulative yield booked via `admin_accrue_yield`. |
-    /// | `is_paused`     | `bool` | Whether normal operations are currently paused. |
-    ///
-    /// # Errors
-    /// * `NotInitialized` – Contract has not been initialised.
-    /// Kept only for the legacy unit-test suite; the yield subsystem is not
-    /// part of the shipped ABI (issue #693).
+    //
+    // All fields are safe to call even before any admin has set a yield rate
+    // (defaults to zero) or paused the contract (defaults to `false`).
+    //
+    // # Read-only
+    // This is a pure query: it only *reads* the persistent `DataKey::YieldConfig`
+    // and `DataKey::YieldAccrued` entries and the instance pause flags. It must never `set`, `remove`, or `extend_ttl` any instance,
+    // persistent, or temporary entry, and must never publish an event — a
+    // read that wrote state could silently rewrite the ledger or shorten the
+    // TTL of the entries it inspects. `get_yield_info_no_mutation_tests` pins
+    // that guarantee by taking a full `Env::to_ledger_snapshot` immediately
+    // before and after the call and asserting the two are byte-identical.
+    //
+    // # Returns `(rate_bps, total_accrued, is_paused)`
+    //
+    // | Field           | Type   | Description                                   |
+    // |-----------------|--------|-----------------------------------------------|
+    // | `rate_bps`      | `u32`  | Current annual yield rate in basis points.    |
+    // | `total_accrued` | `i128` | Cumulative yield booked via `admin_accrue_yield`. |
+    // | `is_paused`     | `bool` | Whether normal operations are currently paused. |
+    //
+    // # Errors
+    // * `NotInitialized` – Contract has not been initialised.
+    // Kept only for the legacy unit-test suite; the yield subsystem is not
+    // part of the shipped ABI (issue #693).
     #[cfg(test)]
     pub fn get_yield_info(env: Env) -> Result<(u32, i128, bool), Error> {
         // Verify the contract is initialized before returning state.
@@ -11672,31 +11672,31 @@ impl MilestoneEscrow {
     }
 
     /// Calculate tax withholding deductions for a milestone payout (admin).
-    ///
-    /// Admin-gated, read-only counterpart of `tax_withholding_deductions`: it
-    /// runs the same shared calculation (`compute_tax_withholding` — remaining
-    /// balance, round-to-nearest, same status checks) so both entry points
-    /// report identical numbers, but it does not persist a
-    /// `TaxWithholdingRecord` and emits `TaxWithholdingDeductionsEvent`.
-    ///
-    /// # Parameters
-    /// * `admin`           – Must hold the `FeeManager` role (root admin by default).
-    /// * `milestone_index` – Target milestone for tax calculation.
-    /// * `tax_rate_bps`    – Tax rate in basis points (1 bp = 0.01 %).
-    ///                       Must be ≤ 10 000 (≤ 100 %).
-    ///
-    /// # Returns
-    /// `(gross_amount, tax_amount, net_amount)` reflecting the split.
-    ///
-    /// # Errors
-    /// * `NotInitialized`   – Contract has not been initialised.
-    /// * `Unauthorized`     – `admin` is neither the `FeeManager` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `NotFunded`        – Escrow has not been funded.
-    /// * `InvalidMilestone` – `milestone_index` is out of range.
-    /// * `InvalidRatio`     – `tax_rate_bps` exceeds 10 000.
-    /// * `InvalidStatus`    – Milestone is Released, Refunded, Split or Disputed.
-    /// * `InvalidAmount`    – No remaining balance, empty contract balance or overflow.
+    //
+    // Admin-gated, read-only counterpart of `tax_withholding_deductions`: it
+    // runs the same shared calculation (`compute_tax_withholding` — remaining
+    // balance, round-to-nearest, same status checks) so both entry points
+    // report identical numbers, but it does not persist a
+    // `TaxWithholdingRecord` and emits `TaxWithholdingDeductionsEvent`.
+    //
+    // # Parameters
+    // * `admin`           – Must hold the `FeeManager` role (root admin by default).
+    // * `milestone_index` – Target milestone for tax calculation.
+    // * `tax_rate_bps`    – Tax rate in basis points (1 bp = 0.01 %).
+    //                       Must be ≤ 10 000 (≤ 100 %).
+    //
+    // # Returns
+    // `(gross_amount, tax_amount, net_amount)` reflecting the split.
+    //
+    // # Errors
+    // * `NotInitialized`   – Contract has not been initialised.
+    // * `Unauthorized`     – `admin` is neither the `FeeManager` delegate nor, if none is set, the
+    //   stored admin.
+    // * `NotFunded`        – Escrow has not been funded.
+    // * `InvalidMilestone` – `milestone_index` is out of range.
+    // * `InvalidRatio`     – `tax_rate_bps` exceeds 10 000.
+    // * `InvalidStatus`    – Milestone is Released, Refunded, Split or Disputed.
+    // * `InvalidAmount`    – No remaining balance, empty contract balance or overflow.
     pub fn admin_tax_withholding_deductions(
         env: Env,
         admin: Address,
@@ -11774,34 +11774,34 @@ impl MilestoneEscrow {
     // ── emergency multisig overrides ──────────────────────────────────────────
 
     /// Force-release a multisig-locked milestone directly to the freelancer.
-    ///
-    /// Use this when a multisig approval workflow is deadlocked (e.g. a
-    /// required signer is unresponsive) and the admin must resolve the
-    /// escrow without depending on the normal multi-party approval flow.
-    /// The milestone is moved to `Released` and a full token transfer is
-    /// executed to the freelancer.  The `MultisigLocked` flag is cleared.
-    ///
-    /// # Checks (in order)
-    /// 1. `admin.require_auth()` — SDK-level signature check.
-    /// 2. `require_admin` — verified admin key matches `DataKey::Admin`.
-    /// 3. `MultisigLocked` must be active (`InvalidStatus`).
-    /// 4. Escrow must be funded (`NotFunded`).
-    /// 5. `milestone_index` must be in range (`InvalidMilestone`).
-    /// 6. Milestone must not already be terminal (`InvalidStatus`).
-    ///
-    /// # Parameters
-    /// * `admin`           – Must hold the `Resolver` role (root admin by default).
-    /// * `milestone_index` – Target milestone.
-    ///
-    /// # Errors
-    /// * `NotInitialized`  – Contract has not been initialised.
-    /// * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidStatus`   – `MultisigLocked` is not active, or the milestone
-    ///                       is already `Released` / `Refunded`.
-    /// * `NotFunded`       – Escrow has not been funded.
-    /// * `InvalidMilestone`– `milestone_index` is out of range.
-    /// * `InvalidAmount`   – Remaining balance is ≤ 0.
+    //
+    // Use this when a multisig approval workflow is deadlocked (e.g. a
+    // required signer is unresponsive) and the admin must resolve the
+    // escrow without depending on the normal multi-party approval flow.
+    // The milestone is moved to `Released` and a full token transfer is
+    // executed to the freelancer.  The `MultisigLocked` flag is cleared.
+    //
+    // # Checks (in order)
+    // 1. `admin.require_auth()` — SDK-level signature check.
+    // 2. `require_admin` — verified admin key matches `DataKey::Admin`.
+    // 3. `MultisigLocked` must be active (`InvalidStatus`).
+    // 4. Escrow must be funded (`NotFunded`).
+    // 5. `milestone_index` must be in range (`InvalidMilestone`).
+    // 6. Milestone must not already be terminal (`InvalidStatus`).
+    //
+    // # Parameters
+    // * `admin`           – Must hold the `Resolver` role (root admin by default).
+    // * `milestone_index` – Target milestone.
+    //
+    // # Errors
+    // * `NotInitialized`  – Contract has not been initialised.
+    // * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidStatus`   – `MultisigLocked` is not active, or the milestone
+    //                       is already `Released` / `Refunded`.
+    // * `NotFunded`       – Escrow has not been funded.
+    // * `InvalidMilestone`– `milestone_index` is out of range.
+    // * `InvalidAmount`   – Remaining balance is ≤ 0.
     pub fn multisig_admin_override_release(
         env: Env,
         admin: Address,
@@ -11884,43 +11884,43 @@ impl MilestoneEscrow {
     }
 
     /// Force-refund a multisig-locked milestone back to the client.
-    ///
-    /// Use this when a multisig approval workflow is deadlocked and the admin
-    /// must return funds to the client without depending on the normal
-    /// multi-party resolution flow.  The milestone is moved to `Refunded`
-    /// and a full token transfer is executed back to the client.  The
-    /// `MultisigLocked` flag is cleared.
-    ///
-    /// # Checks (in order)
-    /// Authorization and source-state guards run **before** any job or
-    /// milestone ledger entry is read or written, so a rejected call cannot
-    /// mutate storage:
-    /// 1. `require_admin` — caller must be the stored admin (`Unauthorized`
-    ///    / `NotInitialized`).
-    /// 2. `MultisigLocked` must be active (`InvalidStatus`).
-    /// 3. Escrow must be funded (`NotFunded`).
-    /// 4. `milestone_index` must be in range (`InvalidMilestone`).
-    /// 5. Milestone must not already be `Released` or `Refunded`
-    ///    (`InvalidStatus`).
-    /// 6. Amount arithmetic is fully checked — pathological `i128` operands
-    ///    (negative `amount` / `released_amount`, or `released_amount` beyond
-    ///    `amount`, including `i128::MAX` / `i128::MIN`) return `InvalidAmount`
-    ///    without panic or wrap.
-    /// 7. Remaining balance must be > 0 (`InvalidAmount`).
-    ///
-    /// # Parameters
-    /// * `admin`           – Must hold the `Resolver` role (root admin by default).
-    /// * `milestone_index` – Target milestone.
-    ///
-    /// # Errors
-    /// * `NotInitialized`  – Contract has not been initialised.
-    /// * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidStatus`   – Multisig workflow is not locked, or the
-    ///                       milestone is already `Released` / `Refunded`.
-    /// * `NotFunded`       – Escrow has not been funded.
-    /// * `InvalidMilestone`– `milestone_index` is out of range.
-    /// * `InvalidAmount`   – Remaining balance is ≤ 0.
+    //
+    // Use this when a multisig approval workflow is deadlocked and the admin
+    // must return funds to the client without depending on the normal
+    // multi-party resolution flow.  The milestone is moved to `Refunded`
+    // and a full token transfer is executed back to the client.  The
+    // `MultisigLocked` flag is cleared.
+    //
+    // # Checks (in order)
+    // Authorization and source-state guards run **before** any job or
+    // milestone ledger entry is read or written, so a rejected call cannot
+    // mutate storage:
+    // 1. `require_admin` — caller must be the stored admin (`Unauthorized`
+    //    / `NotInitialized`).
+    // 2. `MultisigLocked` must be active (`InvalidStatus`).
+    // 3. Escrow must be funded (`NotFunded`).
+    // 4. `milestone_index` must be in range (`InvalidMilestone`).
+    // 5. Milestone must not already be `Released` or `Refunded`
+    //    (`InvalidStatus`).
+    // 6. Amount arithmetic is fully checked — pathological `i128` operands
+    //    (negative `amount` / `released_amount`, or `released_amount` beyond
+    //    `amount`, including `i128::MAX` / `i128::MIN`) return `InvalidAmount`
+    //    without panic or wrap.
+    // 7. Remaining balance must be > 0 (`InvalidAmount`).
+    //
+    // # Parameters
+    // * `admin`           – Must hold the `Resolver` role (root admin by default).
+    // * `milestone_index` – Target milestone.
+    //
+    // # Errors
+    // * `NotInitialized`  – Contract has not been initialised.
+    // * `Unauthorized`    – `admin` is neither the `Resolver` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidStatus`   – Multisig workflow is not locked, or the
+    //                       milestone is already `Released` / `Refunded`.
+    // * `NotFunded`       – Escrow has not been funded.
+    // * `InvalidMilestone`– `milestone_index` is out of range.
+    // * `InvalidAmount`   – Remaining balance is ≤ 0.
     pub fn multisig_admin_override_refund(
         env: Env,
         admin: Address,
@@ -11998,34 +11998,34 @@ impl MilestoneEscrow {
     // ── split-refund distribution ─────────────────────────────────────────────
 
     /// Calculate a split-refund allocation between client and freelancer.
-    ///
-    /// Given a total amount and basis-point ratios for each party, this
-    /// function computes how much should be refunded to the client and how
-    /// much should be paid to the freelancer.  The ratios must sum to
-    /// exactly `BPS_SCALE` (10 000).
-    ///
-    /// This is a pure computation (no storage access) that can be called
-    /// by off-chain clients to preview split-refund outcomes before
-    /// executing on-chain transfers.
-    ///
-    /// # Parameters
-    /// * `env`                  – Soroban environment.
-    /// * `admin`                – Must hold the `Resolver` role (root admin by default).
-    /// * `total_amount`         – Total amount to split.
-    /// * `client_refund_bps`    – Client's refund share in basis points.
-    /// * `freelancer_payout_bps`– Freelancer's payout share in basis points.
-    ///
-    /// # Returns
-    /// A `RefundAllocation` struct with computed amounts and the basis-point
-    /// ratios that were used.
-    ///
-    /// # Errors
-    /// * `NotInitialized`– Contract has not been initialized.
-    /// * `Unauthorized`  – `admin` is neither the `Resolver` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidStatus` – Multisig workflow is not locked.
-    /// * `InvalidRatio`  – Ratios do not sum to `BPS_SCALE`.
-    /// * `InvalidAmount` – `total_amount` ≤ 0 or arithmetic overflow.
+    //
+    // Given a total amount and basis-point ratios for each party, this
+    // function computes how much should be refunded to the client and how
+    // much should be paid to the freelancer.  The ratios must sum to
+    // exactly `BPS_SCALE` (10 000).
+    //
+    // This is a pure computation (no storage access) that can be called
+    // by off-chain clients to preview split-refund outcomes before
+    // executing on-chain transfers.
+    //
+    // # Parameters
+    // * `env`                  – Soroban environment.
+    // * `admin`                – Must hold the `Resolver` role (root admin by default).
+    // * `total_amount`         – Total amount to split.
+    // * `client_refund_bps`    – Client's refund share in basis points.
+    // * `freelancer_payout_bps`– Freelancer's payout share in basis points.
+    //
+    // # Returns
+    // A `RefundAllocation` struct with computed amounts and the basis-point
+    // ratios that were used.
+    //
+    // # Errors
+    // * `NotInitialized`– Contract has not been initialized.
+    // * `Unauthorized`  – `admin` is neither the `Resolver` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidStatus` – Multisig workflow is not locked.
+    // * `InvalidRatio`  – Ratios do not sum to `BPS_SCALE`.
+    // * `InvalidAmount` – `total_amount` ≤ 0 or arithmetic overflow.
     pub fn multisig_split_refund(
         env: Env,
         admin: Address,
@@ -12075,43 +12075,43 @@ impl MilestoneEscrow {
 
     /// Implement refund distribution pathways for split-refund claims during
     /// an emergency pause.
-    ///
-    /// # Guard order (#524)
-    ///
-    /// Every guard runs before the arguments are validated and before any
-    /// arithmetic, and each one only *reads* the instance entry, so a rejected
-    /// call writes no ledger entry and publishes no event:
-    /// 1. `caller.require_auth()`, then the caller must be the stored admin,
-    ///    client or freelancer (`NotInitialized` / `Unauthorized`).
-    /// 2. No pause transition may be half-applied (`EmergencyPauseInProgress`).
-    /// 3. The escrow must actually be emergency-paused (`NotPaused`) — this
-    ///    endpoint describes the refund split *while frozen*, so producing a
-    ///    figure for a running escrow is an illegal source state.
-    ///
-    /// # Conservation (#526)
-    ///
-    /// `client_refund + freelancer_payout == total_amount` for every positive
-    /// `total_amount` up to `i128::MAX` and every ratio summing to
-    /// `BPS_SCALE`.  See `Self::emergency_split_exact`.
-    ///
-    /// # Parameters
-    /// * `caller`               – Admin, client or freelancer. Must authorize.
-    /// * `total_amount`         – Total amount to split.
-    /// * `client_refund_bps`    – Client's refund share in basis points.
-    /// * `freelancer_payout_bps`– Freelancer's payout share in basis points.
-    ///
-    /// # Returns
-    /// A `RefundAllocation` struct with computed amounts and the basis-point
-    /// ratios that were used.
-    ///
-    /// # Errors
-    /// * `NotInitialized`           – The escrow has not been initialized.
-    /// * `Unauthorized`             – `caller` is not the admin, client or
-    ///   freelancer.
-    /// * `EmergencyPauseInProgress` – A pause transition is already running.
-    /// * `NotPaused`                – The escrow is not emergency-paused.
-    /// * `InvalidAmount`            – `total_amount` ≤ 0.
-    /// * `InvalidRatio`             – Ratios do not sum to `BPS_SCALE`.
+    //
+    // # Guard order (#524)
+    //
+    // Every guard runs before the arguments are validated and before any
+    // arithmetic, and each one only *reads* the instance entry, so a rejected
+    // call writes no ledger entry and publishes no event:
+    // 1. `caller.require_auth()`, then the caller must be the stored admin,
+    //    client or freelancer (`NotInitialized` / `Unauthorized`).
+    // 2. No pause transition may be half-applied (`EmergencyPauseInProgress`).
+    // 3. The escrow must actually be emergency-paused (`NotPaused`) — this
+    //    endpoint describes the refund split *while frozen*, so producing a
+    //    figure for a running escrow is an illegal source state.
+    //
+    // # Conservation (#526)
+    //
+    // `client_refund + freelancer_payout == total_amount` for every positive
+    // `total_amount` up to `i128::MAX` and every ratio summing to
+    // `BPS_SCALE`.  See `Self::emergency_split_exact`.
+    //
+    // # Parameters
+    // * `caller`               – Admin, client or freelancer. Must authorize.
+    // * `total_amount`         – Total amount to split.
+    // * `client_refund_bps`    – Client's refund share in basis points.
+    // * `freelancer_payout_bps`– Freelancer's payout share in basis points.
+    //
+    // # Returns
+    // A `RefundAllocation` struct with computed amounts and the basis-point
+    // ratios that were used.
+    //
+    // # Errors
+    // * `NotInitialized`           – The escrow has not been initialized.
+    // * `Unauthorized`             – `caller` is not the admin, client or
+    //   freelancer.
+    // * `EmergencyPauseInProgress` – A pause transition is already running.
+    // * `NotPaused`                – The escrow is not emergency-paused.
+    // * `InvalidAmount`            – `total_amount` ≤ 0.
+    // * `InvalidRatio`             – Ratios do not sum to `BPS_SCALE`.
     pub fn emergency_pause_split_refund(
         env: Env,
         caller: Address,
@@ -12196,69 +12196,69 @@ impl MilestoneEscrow {
     }
 
     /// Compute a split-refund allocation for a cancelled escrow.
-    ///
-    /// Defines refund distribution pathways for split-refund claims that arise
-    /// specifically from a `cancel_escrow` initiation.  The function is a pure
-    /// calculator — it does not transfer tokens or mutate storage — so callers
-    /// can safely invoke it to preview the allocation before committing to an
-    /// admin override.
-    ///
-    /// The arithmetic uses `split_round_nearest` so the client share is rounded
-    /// to nearest rather than always floored, and `client_refund + freelancer_payout`
-    /// always equals `total_amount` exactly.
-    ///
-    /// # Guard order
-    ///
-    /// The source-state guards run **first**, before the amount and ratio
-    /// validation and before any arithmetic, so an illegal source state is
-    /// rejected before the function reads or writes anything else.  They only
-    /// read the instance entry, so a rejected call touches no second ledger
-    /// entry and mutates nothing:
-    /// 1. `EscrowLocked` – a cancellation is already in flight
-    ///   (`DataKey::CancelLock`), so the refund split it will settle is not yet
-    ///   knowable.
-    /// 2. `Paused` – the admin pause or the party emergency pause is in
-    ///   force, so no cancellation-path figure should be produced.
-    ///
-    /// Both guards read a missing key as "not set", so an uninitialised
-    /// contract still answers as a pure calculator.
-    ///
-    /// # Caller authorization
-    ///
-    /// This endpoint deliberately takes no caller parameter: it is an
-    /// unauthenticated *preview*, not a settlement path, so no signature is
-    /// required and an escrow that has not been initialized can still be asked
-    /// what a ratio works out to (see
-    /// `test_cancel_escrow_split_refund_works_without_initialization`).
-    /// Because it moves no tokens and writes no ledger entry, authorization
-    /// cannot be bypassed by calling it — the only way to actually settle a
-    /// split refund on the cancellation path is the admin-gated
-    /// `Self::cancel_escrow_claim_refund`, and moving funds outright is
-    /// `Self::admin_override_cancel_refund`.  The source-state guards above
-    /// are therefore the complete set of conditions under which the preview is
-    /// allowed to answer; the guards deliberately mirror the claim's, which
-    /// requires a cancellation to be in flight.
-    ///
-    /// # Parameters
-    /// * `total_amount`          – Total escrowed balance to distribute. Must be > 0.
-    /// * `client_refund_bps`     – Client's share in basis points (0–10 000).
-    /// * `freelancer_payout_bps` – Freelancer's share in basis points (0–10 000).
-    ///   The two BPS values must sum to exactly 10 000.
-    ///
-    /// # Returns
-    /// A `RefundAllocation` with:
-    /// * `client_refund`         = round_nearest(`total_amount` × `client_refund_bps` / 10_000)
-    /// * `freelancer_payout`     = `total_amount` − `client_refund`
-    /// * `client_refund_bps`     = echoed input
-    /// * `freelancer_payout_bps` = echoed input
-    ///
-    /// # Errors
-    /// * `EscrowLocked`  – A cancellation is already in flight, or an emergency
-    ///                     pause is active.
-    /// * `Paused`        – The contract is administratively paused.
-    /// * `InvalidAmount` – `total_amount` ≤ 0 or arithmetic overflow.
-    /// * `InvalidRatio`  – `client_refund_bps + freelancer_payout_bps ≠ 10_000`,
-    ///                     or either value overflows `u32` on addition.
+    //
+    // Defines refund distribution pathways for split-refund claims that arise
+    // specifically from a `cancel_escrow` initiation.  The function is a pure
+    // calculator — it does not transfer tokens or mutate storage — so callers
+    // can safely invoke it to preview the allocation before committing to an
+    // admin override.
+    //
+    // The arithmetic uses `split_round_nearest` so the client share is rounded
+    // to nearest rather than always floored, and `client_refund + freelancer_payout`
+    // always equals `total_amount` exactly.
+    //
+    // # Guard order
+    //
+    // The source-state guards run **first**, before the amount and ratio
+    // validation and before any arithmetic, so an illegal source state is
+    // rejected before the function reads or writes anything else.  They only
+    // read the instance entry, so a rejected call touches no second ledger
+    // entry and mutates nothing:
+    // 1. `EscrowLocked` – a cancellation is already in flight
+    //   (`DataKey::CancelLock`), so the refund split it will settle is not yet
+    //   knowable.
+    // 2. `Paused` – the admin pause or the party emergency pause is in
+    //   force, so no cancellation-path figure should be produced.
+    //
+    // Both guards read a missing key as "not set", so an uninitialised
+    // contract still answers as a pure calculator.
+    //
+    // # Caller authorization
+    //
+    // This endpoint deliberately takes no caller parameter: it is an
+    // unauthenticated *preview*, not a settlement path, so no signature is
+    // required and an escrow that has not been initialized can still be asked
+    // what a ratio works out to (see
+    // `test_cancel_escrow_split_refund_works_without_initialization`).
+    // Because it moves no tokens and writes no ledger entry, authorization
+    // cannot be bypassed by calling it — the only way to actually settle a
+    // split refund on the cancellation path is the admin-gated
+    // `Self::cancel_escrow_claim_refund`, and moving funds outright is
+    // `Self::admin_override_cancel_refund`.  The source-state guards above
+    // are therefore the complete set of conditions under which the preview is
+    // allowed to answer; the guards deliberately mirror the claim's, which
+    // requires a cancellation to be in flight.
+    //
+    // # Parameters
+    // * `total_amount`          – Total escrowed balance to distribute. Must be > 0.
+    // * `client_refund_bps`     – Client's share in basis points (0–10 000).
+    // * `freelancer_payout_bps` – Freelancer's share in basis points (0–10 000).
+    //   The two BPS values must sum to exactly 10 000.
+    //
+    // # Returns
+    // A `RefundAllocation` with:
+    // * `client_refund`         = round_nearest(`total_amount` × `client_refund_bps` / 10_000)
+    // * `freelancer_payout`     = `total_amount` − `client_refund`
+    // * `client_refund_bps`     = echoed input
+    // * `freelancer_payout_bps` = echoed input
+    //
+    // # Errors
+    // * `EscrowLocked`  – A cancellation is already in flight, or an emergency
+    //                     pause is active.
+    // * `Paused`        – The contract is administratively paused.
+    // * `InvalidAmount` – `total_amount` ≤ 0 or arithmetic overflow.
+    // * `InvalidRatio`  – `client_refund_bps + freelancer_payout_bps ≠ 10_000`,
+    //                     or either value overflows `u32` on addition.
     pub fn cancel_escrow_split_refund(
         env: Env,
         total_amount: i128,
@@ -12318,37 +12318,37 @@ impl MilestoneEscrow {
     /// Admin-gated split-refund claim on the cancellation path — the authorized
     /// counterpart to the unauthenticated `cancel_escrow_split_refund`
     /// calculator.
-    ///
-    /// The calculator and the claim are deliberately complementary:
-    /// `cancel_escrow_split_refund` refuses to answer while a cancellation is
-    /// in flight (`EscrowLocked`), and this endpoint refuses to answer unless
-    /// one *is* in flight.  That matches `admin_override_cancel_refund`, which
-    /// also requires the cancel lock to be active.
-    ///
-    /// # Checks (in order)
-    /// 1. `admin.require_auth()` and the stored admin must match
-    ///    (`NotInitialized` / `Unauthorized`).
-    /// 2. A cancellation must be in flight (`InvalidStatus`).
-    /// 3. The escrow must be initialized, funded and hold a non-zero balance
-    ///    (`NotInitialized` / `NotFunded` / `EmptyBalance`).
-    /// 4. `total_amount` > 0 and the shares sum to `BPS_SCALE`
-    ///    (`InvalidAmount` / `InvalidRatio`).
-    ///
-    /// Every check runs before any arithmetic, so a rejected claim mutates no
-    /// ledger entry.
-    ///
-    /// # Returns
-    /// A `RefundAllocation` whose two amounts sum to `total_amount` exactly.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – No admin key has ever been stored, or no job.
-    /// * `Unauthorized`   – `admin` is neither the `Resolver` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidStatus`  – No cancellation is currently in flight.
-    /// * `NotFunded`      – The escrow has not been funded.
-    /// * `EmptyBalance`   – The contract holds no tokens to distribute.
-    /// * `InvalidAmount`  – `total_amount` ≤ 0, or overflow.
-    /// * `InvalidRatio`   – Shares do not sum to 10 000 bps.
+    //
+    // The calculator and the claim are deliberately complementary:
+    // `cancel_escrow_split_refund` refuses to answer while a cancellation is
+    // in flight (`EscrowLocked`), and this endpoint refuses to answer unless
+    // one *is* in flight.  That matches `admin_override_cancel_refund`, which
+    // also requires the cancel lock to be active.
+    //
+    // # Checks (in order)
+    // 1. `admin.require_auth()` and the stored admin must match
+    //    (`NotInitialized` / `Unauthorized`).
+    // 2. A cancellation must be in flight (`InvalidStatus`).
+    // 3. The escrow must be initialized, funded and hold a non-zero balance
+    //    (`NotInitialized` / `NotFunded` / `EmptyBalance`).
+    // 4. `total_amount` > 0 and the shares sum to `BPS_SCALE`
+    //    (`InvalidAmount` / `InvalidRatio`).
+    //
+    // Every check runs before any arithmetic, so a rejected claim mutates no
+    // ledger entry.
+    //
+    // # Returns
+    // A `RefundAllocation` whose two amounts sum to `total_amount` exactly.
+    //
+    // # Errors
+    // * `NotInitialized` – No admin key has ever been stored, or no job.
+    // * `Unauthorized`   – `admin` is neither the `Resolver` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidStatus`  – No cancellation is currently in flight.
+    // * `NotFunded`      – The escrow has not been funded.
+    // * `EmptyBalance`   – The contract holds no tokens to distribute.
+    // * `InvalidAmount`  – `total_amount` ≤ 0, or overflow.
+    // * `InvalidRatio`   – Shares do not sum to 10 000 bps.
     pub fn cancel_escrow_claim_refund(
         env: Env,
         admin: Address,
@@ -12389,59 +12389,59 @@ impl MilestoneEscrow {
 
     /// Admin-gated split-refund claim that may only run **while the contract
     /// is actually frozen**.
-    ///
-    /// `emergency_pause_split_refund` lets any escrow party (admin, client or
-    /// freelancer) ask "what would this split be?" while the escrow is frozen.
-    /// This endpoint is the admin-only operational counterpart: it enforces
-    /// the business rules that must hold
-    /// before an emergency refund is settled, rejecting each bad setup with a
-    /// distinct error variant before any arithmetic runs.
-    ///
-    /// # Business rules (checked in this order, each before any later read)
-    /// 1. `admin.require_auth()` runs first, before any ledger read.  The
-    ///    contract must be initialised and the caller must be the stored admin
-    ///    (`NotInitialized` / `Unauthorized`).
-    /// 2. No pause transition mid-execution (`EmergencyPauseInProgress`) — a
-    ///    refund must not be computed against a half-applied freeze.
-    /// 3. The contract **is** paused (`NotPaused`).  Settling an emergency
-    ///    refund on a running escrow would bypass the normal release and
-    ///    dispute paths.
-    /// 4. `total_amount` > 0 (`InvalidAmount`) and the two shares sum to
-    ///    exactly `BPS_SCALE` (`InvalidRatio`).
-    /// 5. The split is computed with checked `i128` arithmetic only
-    ///    (`ArithmeticOverflow`).
-    /// 6. The contract holds a non-zero balance (`EmptyBalance`) that covers
-    ///    `total_amount` (`InsufficientBalance`).
-    ///
-    /// # Storage footprint
-    /// The endpoint is read-only.  Every key it reads — `Admin`, the former reentrancy guard, `Ep`
-    /// and `Job` — lives in **instance** storage, so the whole call touches a
-    /// single contract ledger entry (plus the token balance read).  The admin
-    /// check uses `require_admin_from_instance` rather than `require_admin`,
-    /// which drops the separate persistent `Admin` entry from the footprint.
-    /// The token balance is fetched once and reused for both the balance
-    /// guards and the event's `remaining_balance`.
-    ///
-    /// # Events
-    /// On success only, publishes an [`EmergencyPauseClaimRefundEvent`] under
-    /// the topics `(symbol_short!("epclaim"), admin)`.
-    ///
-    /// # Returns
-    /// A `RefundAllocation` whose two amounts sum to `total_amount` exactly.
-    ///
-    /// # Errors
-    /// * `NotInitialized`           – Admin key has never been stored.
-    /// * `Unauthorized`             – `admin` is neither the `Resolver` delegate nor, if none is
-    ///   set, the stored admin.
-    /// * `EmergencyPauseInProgress` – A pause transition is already running.
-    /// * `NotPaused`                – The contract is not frozen.
-    /// * `InvalidAmount`            – `total_amount` ≤ 0.
-    /// * `InvalidRatio`             – Shares do not sum to 10 000 bps.
-    /// * `ArithmeticOverflow`       – The split overflowed `i128`.
-    /// * `EmptyBalance`             – The contract token balance is zero, so
-    ///   there is nothing to settle.
-    /// * `InsufficientBalance`      – `total_amount` exceeds the contract
-    ///   token balance.
+    //
+    // `emergency_pause_split_refund` lets any escrow party (admin, client or
+    // freelancer) ask "what would this split be?" while the escrow is frozen.
+    // This endpoint is the admin-only operational counterpart: it enforces
+    // the business rules that must hold
+    // before an emergency refund is settled, rejecting each bad setup with a
+    // distinct error variant before any arithmetic runs.
+    //
+    // # Business rules (checked in this order, each before any later read)
+    // 1. `admin.require_auth()` runs first, before any ledger read.  The
+    //    contract must be initialised and the caller must be the stored admin
+    //    (`NotInitialized` / `Unauthorized`).
+    // 2. No pause transition mid-execution (`EmergencyPauseInProgress`) — a
+    //    refund must not be computed against a half-applied freeze.
+    // 3. The contract **is** paused (`NotPaused`).  Settling an emergency
+    //    refund on a running escrow would bypass the normal release and
+    //    dispute paths.
+    // 4. `total_amount` > 0 (`InvalidAmount`) and the two shares sum to
+    //    exactly `BPS_SCALE` (`InvalidRatio`).
+    // 5. The split is computed with checked `i128` arithmetic only
+    //    (`ArithmeticOverflow`).
+    // 6. The contract holds a non-zero balance (`EmptyBalance`) that covers
+    //    `total_amount` (`InsufficientBalance`).
+    //
+    // # Storage footprint
+    // The endpoint is read-only.  Every key it reads — `Admin`, the former reentrancy guard, `Ep`
+    // and `Job` — lives in **instance** storage, so the whole call touches a
+    // single contract ledger entry (plus the token balance read).  The admin
+    // check uses `require_admin_from_instance` rather than `require_admin`,
+    // which drops the separate persistent `Admin` entry from the footprint.
+    // The token balance is fetched once and reused for both the balance
+    // guards and the event's `remaining_balance`.
+    //
+    // # Events
+    // On success only, publishes an [`EmergencyPauseClaimRefundEvent`] under
+    // the topics `(symbol_short!("epclaim"), admin)`.
+    //
+    // # Returns
+    // A `RefundAllocation` whose two amounts sum to `total_amount` exactly.
+    //
+    // # Errors
+    // * `NotInitialized`           – Admin key has never been stored.
+    // * `Unauthorized`             – `admin` is neither the `Resolver` delegate nor, if none is
+    //   set, the stored admin.
+    // * `EmergencyPauseInProgress` – A pause transition is already running.
+    // * `NotPaused`                – The contract is not frozen.
+    // * `InvalidAmount`            – `total_amount` ≤ 0.
+    // * `InvalidRatio`             – Shares do not sum to 10 000 bps.
+    // * `ArithmeticOverflow`       – The split overflowed `i128`.
+    // * `EmptyBalance`             – The contract token balance is zero, so
+    //   there is nothing to settle.
+    // * `InsufficientBalance`      – `total_amount` exceeds the contract
+    //   token balance.
     pub fn emergency_pause_claim_refund(
         env: Env,
         admin: Address,
@@ -12517,91 +12517,91 @@ impl MilestoneEscrow {
 
     /// Divide a frozen escrow balance across an arbitrary number of parties
     /// without losing value to rounding.
-    ///
-    /// # Why plain division is not enough
-    /// Allocating `total × weightᵢ / Σweights` with truncating division rounds
-    /// every party down, so the shares sum to *less* than `total`.  The
-    /// shortfall is at most `n − 1` stroops per call, but it is systematic:
-    /// the same party sizes lose value every time, and the residue is stranded
-    /// in the contract with no owner.
-    ///
-    /// # Algorithm — largest remainder (Hare quota)
-    /// ```text
-    /// weightedᵢ = total × weightᵢ
-    /// baseáµ¢     = weightedáµ¢ / Î£weights      (floor)
-    /// remáµ¢      = weightedáµ¢ % Î£weights      (exact fractional part, scaled)
-    /// residue   = total − Σbaseᵢ            (0 ≤ residue < n)
-    /// ```
-    /// The `residue` indivisible units are then handed out one at a time to
-    /// the parties with the largest `remáµ¢`, each party receiving at most one.
-    /// This is exact rather than approximate: `remáµ¢` is the true numerator of
-    /// the discarded fraction, so the units go to whoever was rounded down
-    /// hardest.
-    ///
-    /// # Guarantees
-    /// * **Conservation** – `Σallocations == total_amount` exactly, for every
-    ///   input.  No value is lost and none is created.
-    /// * **Bounded error** – each `allocationᵢ` is within one unit of the
-    ///   exact rational share `total × weightᵢ / Σweights`; it is never more
-    ///   than one unit below it, so no party is systematically rounded down.
-    /// * **Determinism** – ties in `remᵢ` are broken by lowest index, so the
-    ///   same inputs always produce the same vector.
-    /// * **Zero weights** – a party weighted `0` receives exactly `0`; its
-    ///   remainder is also `0`, so it never wins a residue unit ahead of a
-    ///   party with a real fractional claim.
-    ///
-    /// # Guard order (#536)
-    ///
-    /// Every guard runs *before* the weight vector is looked at and before any
-    /// arithmetic, and each one only reads instance storage, so a rejected
-    /// call writes no ledger entry and publishes no event:
-    ///
-    /// 1. `caller.require_auth()`.
-    /// 2. The caller must be the stored admin, the job's client or the job's
-    ///    freelancer — otherwise `NotInitialized` (no job recorded) or
-    ///    `Unauthorized`. The allocation describes how a frozen balance is
-    ///    shared, so it is a participant-only figure; an arbitrary address may
-    ///    not have the contract compute it.
-    /// 3. The escrow must actually be emergency-paused (`NotPaused`) — this
-    ///    endpoint describes the split *while frozen*, so producing a figure
-    ///    for a running escrow is an illegal source state.
-    ///
-    /// Authorization deliberately precedes the source-state guards so an
-    /// unauthorized caller learns nothing about the escrow's pause status.
-    ///
-    /// # Validation order
-    /// The total and the weight vector are fully validated *before* the first
-    /// division by `Î£weights` is attempted, so a malformed vector can never
-    /// reach the arithmetic and can never trap:
-    /// 1. `total_amount` ≤ 0                    → `InvalidAmount`
-    /// 2. `weights` empty, or over the cap      → `InvalidAllocationWeights`
-    /// 3. any `weight` < 0                      → `InvalidAllocationWeights`
-    /// 4. `Σweights` overflowing, or `≤ 0`      → `InvalidAllocationWeights`
-    ///
-    /// Step 3 is a per-entry scan, not a property of the total: a vector such
-    /// as `[5, -1, 6]` sums to `10`, so the sum check alone would let a
-    /// negative share cancel itself out of the divisor and hand that party a
-    /// negative allocation.  Step 4 is what keeps `weighted / weight_sum` from
-    /// ever being a division by zero.
-    ///
-    /// # Parameters
-    /// * `caller`        – Admin, client or freelancer. Must authorize.
-    /// * `total_amount` – Amount to divide; must be > 0.
-    /// * `weights`      – Per-party weights.  Need not sum to any particular
-    ///   scale; only their ratios matter.  Must be non-empty, at most
-    ///   `MAX_EMERGENCY_ALLOCATION_PARTIES` long, non-negative, and sum to > 0.
-    ///
-    /// # Returns
-    /// A `Vec<i128>` of per-party amounts, index-aligned with `weights`.
-    ///
-    /// # Errors
-    /// * `NotInitialized`           – No job has been recorded.
-    /// * `Unauthorized`             – `caller` is not the admin, client or
-    ///   freelancer.
-    /// * `NotPaused`                – The escrow is not emergency-paused.
-    /// * `InvalidAmount`             – `total_amount` ≤ 0, or arithmetic overflow.
-    /// * `InvalidAllocationWeights`  – `weights` empty, over the cap, negative,
-    ///   or summing to zero.
+    //
+    // # Why plain division is not enough
+    // Allocating `total × weightᵢ / Σweights` with truncating division rounds
+    // every party down, so the shares sum to *less* than `total`.  The
+    // shortfall is at most `n − 1` stroops per call, but it is systematic:
+    // the same party sizes lose value every time, and the residue is stranded
+    // in the contract with no owner.
+    //
+    // # Algorithm — largest remainder (Hare quota)
+    // ```text
+    // weightedᵢ = total × weightᵢ
+    // baseáµ¢     = weightedáµ¢ / Î£weights      (floor)
+    // remáµ¢      = weightedáµ¢ % Î£weights      (exact fractional part, scaled)
+    // residue   = total − Σbaseᵢ            (0 ≤ residue < n)
+    // ```
+    // The `residue` indivisible units are then handed out one at a time to
+    // the parties with the largest `remáµ¢`, each party receiving at most one.
+    // This is exact rather than approximate: `remáµ¢` is the true numerator of
+    // the discarded fraction, so the units go to whoever was rounded down
+    // hardest.
+    //
+    // # Guarantees
+    // * **Conservation** – `Σallocations == total_amount` exactly, for every
+    //   input.  No value is lost and none is created.
+    // * **Bounded error** – each `allocationᵢ` is within one unit of the
+    //   exact rational share `total × weightᵢ / Σweights`; it is never more
+    //   than one unit below it, so no party is systematically rounded down.
+    // * **Determinism** – ties in `remᵢ` are broken by lowest index, so the
+    //   same inputs always produce the same vector.
+    // * **Zero weights** – a party weighted `0` receives exactly `0`; its
+    //   remainder is also `0`, so it never wins a residue unit ahead of a
+    //   party with a real fractional claim.
+    //
+    // # Guard order (#536)
+    //
+    // Every guard runs *before* the weight vector is looked at and before any
+    // arithmetic, and each one only reads instance storage, so a rejected
+    // call writes no ledger entry and publishes no event:
+    //
+    // 1. `caller.require_auth()`.
+    // 2. The caller must be the stored admin, the job's client or the job's
+    //    freelancer — otherwise `NotInitialized` (no job recorded) or
+    //    `Unauthorized`. The allocation describes how a frozen balance is
+    //    shared, so it is a participant-only figure; an arbitrary address may
+    //    not have the contract compute it.
+    // 3. The escrow must actually be emergency-paused (`NotPaused`) — this
+    //    endpoint describes the split *while frozen*, so producing a figure
+    //    for a running escrow is an illegal source state.
+    //
+    // Authorization deliberately precedes the source-state guards so an
+    // unauthorized caller learns nothing about the escrow's pause status.
+    //
+    // # Validation order
+    // The total and the weight vector are fully validated *before* the first
+    // division by `Î£weights` is attempted, so a malformed vector can never
+    // reach the arithmetic and can never trap:
+    // 1. `total_amount` ≤ 0                    → `InvalidAmount`
+    // 2. `weights` empty, or over the cap      → `InvalidAllocationWeights`
+    // 3. any `weight` < 0                      → `InvalidAllocationWeights`
+    // 4. `Σweights` overflowing, or `≤ 0`      → `InvalidAllocationWeights`
+    //
+    // Step 3 is a per-entry scan, not a property of the total: a vector such
+    // as `[5, -1, 6]` sums to `10`, so the sum check alone would let a
+    // negative share cancel itself out of the divisor and hand that party a
+    // negative allocation.  Step 4 is what keeps `weighted / weight_sum` from
+    // ever being a division by zero.
+    //
+    // # Parameters
+    // * `caller`        – Admin, client or freelancer. Must authorize.
+    // * `total_amount` – Amount to divide; must be > 0.
+    // * `weights`      – Per-party weights.  Need not sum to any particular
+    //   scale; only their ratios matter.  Must be non-empty, at most
+    //   `MAX_EMERGENCY_ALLOCATION_PARTIES` long, non-negative, and sum to > 0.
+    //
+    // # Returns
+    // A `Vec<i128>` of per-party amounts, index-aligned with `weights`.
+    //
+    // # Errors
+    // * `NotInitialized`           – No job has been recorded.
+    // * `Unauthorized`             – `caller` is not the admin, client or
+    //   freelancer.
+    // * `NotPaused`                – The escrow is not emergency-paused.
+    // * `InvalidAmount`             – `total_amount` ≤ 0, or arithmetic overflow.
+    // * `InvalidAllocationWeights`  – `weights` empty, over the cap, negative,
+    //   or summing to zero.
     pub fn emergency_pause_allocation(
         env: Env,
         caller: Address,
@@ -12705,41 +12705,41 @@ impl MilestoneEscrow {
 
     /// Lock the multisig approval workflow, preventing further normal
     /// operations until an admin override resolves the deadlock.
-    ///
-    /// This is called internally by multisig-related functions when a
-    /// deadlock condition is detected.  Only the stored admin can invoke
-    /// the corresponding override endpoints.
-    ///
-    /// A `mslock` / `MultisigLockedEvent` is published once the flag is
-    /// durable so indexers and auditors get an immutable record of the lock
-    /// instead of polling storage.  The event mirrors the persisted state
-    /// field-for-field: `locked` is the value written under
-    /// `DataKey::MultisigLocked`.
-    ///
-    /// The lock is *taken* here and *cleared* by the override endpoints
-    /// (`multisig_admin_override_release` / `multisig_admin_override_refund`),
-    /// which already publish their own events, so a replay of `mslock` can
-    /// never be confused with a release.
-    ///
-    /// ## Storage-footprint note
-    ///
-    /// This function deliberately uses `require_admin_from_instance` rather
-    /// than the standard `require_admin` helper.  Both the admin verification
-    /// read (`DataKey::Admin`) and the lock write (`DataKey::MultisigLocked`)
-    /// therefore target **instance** storage, meaning a single invocation
-    /// touches exactly **one** ledger entry instead of two (persistent + instance).
-    /// Publishing the event does not alter that: events are contract logs, not
-    /// ledger entries.
-    ///
-    /// # Parameters
-    /// * `admin` – Must hold the `Resolver` role (root admin by default).
-    ///
-    /// # Errors
-    /// * `MigrationRequired` – The storage schema must be migrated first.
-    /// * `NotInitialized` – Contract has not been initialised.
-    /// * `Unauthorized`   – `admin` is neither the `Resolver` delegate nor, if none is set, the
-    ///   stored admin.
-    /// * `InvalidStatus`  – The multisig workflow is already locked.
+    //
+    // This is called internally by multisig-related functions when a
+    // deadlock condition is detected.  Only the stored admin can invoke
+    // the corresponding override endpoints.
+    //
+    // A `mslock` / `MultisigLockedEvent` is published once the flag is
+    // durable so indexers and auditors get an immutable record of the lock
+    // instead of polling storage.  The event mirrors the persisted state
+    // field-for-field: `locked` is the value written under
+    // `DataKey::MultisigLocked`.
+    //
+    // The lock is *taken* here and *cleared* by the override endpoints
+    // (`multisig_admin_override_release` / `multisig_admin_override_refund`),
+    // which already publish their own events, so a replay of `mslock` can
+    // never be confused with a release.
+    //
+    // ## Storage-footprint note
+    //
+    // This function deliberately uses `require_admin_from_instance` rather
+    // than the standard `require_admin` helper.  Both the admin verification
+    // read (`DataKey::Admin`) and the lock write (`DataKey::MultisigLocked`)
+    // therefore target **instance** storage, meaning a single invocation
+    // touches exactly **one** ledger entry instead of two (persistent + instance).
+    // Publishing the event does not alter that: events are contract logs, not
+    // ledger entries.
+    //
+    // # Parameters
+    // * `admin` – Must hold the `Resolver` role (root admin by default).
+    //
+    // # Errors
+    // * `MigrationRequired` – The storage schema must be migrated first.
+    // * `NotInitialized` – Contract has not been initialised.
+    // * `Unauthorized`   – `admin` is neither the `Resolver` delegate nor, if none is set, the
+    //   stored admin.
+    // * `InvalidStatus`  – The multisig workflow is already locked.
     pub fn multisig_lock(env: Env, admin: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
         // Authorization check at top - require auth and admin role first
@@ -12775,13 +12775,13 @@ impl MilestoneEscrow {
     }
 
     /// Check whether the multisig workflow is currently locked.
-    ///
-    /// Returns `true` if the `MultisigLocked` flag is set, meaning normal
-    /// multisig operations are blocked until an admin override resolves the
-    /// deadlock, and `false` for an initialized escrow that was never locked.
-    ///
-    /// # Errors
-    /// * `NotInitialized` – The contract has not been initialized.
+    //
+    // Returns `true` if the `MultisigLocked` flag is set, meaning normal
+    // multisig operations are blocked until an admin override resolves the
+    // deadlock, and `false` for an initialized escrow that was never locked.
+    //
+    // # Errors
+    // * `NotInitialized` – The contract has not been initialized.
     pub fn is_multisig_locked(env: Env) -> Result<bool, Error> {
         Self::load_multisig_locked(&env)
     }
