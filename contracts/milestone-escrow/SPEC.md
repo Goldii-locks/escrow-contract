@@ -325,7 +325,7 @@ change no milestone or escrow state.
 |---|---|---|---|
 | `split_refund_net_distribution` | none | not paused | `sprefnet` |
 | `calculate_platform_fee_split` | none | allocation initialised | `pf_split` |
-| `escrow_interest_yield` | none | valid inputs | `intyield` |
+| `escrow_interest_yield` | none | valid inputs | none |
 | `interest_yield_split_refund` | none | not paused; yield state unlocked | `iyspltref` |
 | `tax_withholding_split_refund` | none | valid inputs | `twspltref` |
 | `cancel_escrow_split_refund` | none | `ensure_not_paused`; `assert_not_paused` | `cxlspref` |
