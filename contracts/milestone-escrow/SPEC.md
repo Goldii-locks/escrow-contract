@@ -326,7 +326,7 @@ escrow state. Event publication, if any, is shown per endpoint.
 | `split_refund_net_distribution` | none | not paused | none |
 | `calculate_platform_fee_split` | none | allocation initialised | `pf_split` |
 | `escrow_interest_yield` | none | valid inputs | `intyield` |
-| `interest_yield_split_refund` | none | not paused; yield state unlocked | `iyspltref` |
+| `interest_yield_split_refund` | none | not paused; yield state unlocked | none |
 | `tax_withholding_split_refund` | none | valid inputs | `twspltref` |
 | `cancel_escrow_split_refund` | none | `ensure_not_paused`; `assert_not_paused` | `cxlspref` |
 | `cancel_escrow_claim_refund` | admin | `CancelLock` set | `cxlspref` |
