@@ -56,6 +56,10 @@ Three references are checked in CI and must stay in sync with the contract:
   ABI changes. Any PR that adds, removes, or alters user-visible ABI or contract
   behavior must update `CHANGELOG.md` in the same PR.
 
+For release steps, see [`RELEASING.md`](RELEASING.md). For an on-chain code
+upgrade and storage migration, see
+[`docs/runbooks/upgrade.md`](docs/runbooks/upgrade.md).
+
 ## Submitting Changes
 
 1. Commit your changes with a clear, descriptive message: `git commit -m "feat: add XYZ functionality"`
