@@ -18,6 +18,42 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
+DRY_RUN=0
+
+# Parse command-line options
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    --help)
+      cat <<'EOF'
+Deploy the escrow-factory contract to Stellar testnet.
+
+Usage: deploy-factory-testnet.sh [--dry-run] [--help]
+
+Options:
+  --dry-run   Resolve all configuration, print commands to be run, then exit
+              without sending any transactions. Requires no funded account.
+  --help      Show this message and exit.
+
+Environment variables (all required):
+  SOURCE_ACCOUNT              Stellar CLI key name paying for deployment
+  ADMIN_ADDRESS               Platform admin Stellar address (admin of every escrow)
+  ADMIN_SOURCE                Stellar CLI key name for ADMIN_ADDRESS (signs allow_token)
+  ALLOWED_TOKENS              Comma-separated list of token contract IDs
+  MAX_WASM_BYTES              (Optional, default: 131072) Max contract size in bytes
+EOF
+      exit 0
+      ;;
+    *)
+      printf 'Unknown option: %s\n' "$1" >&2
+      exit 1
+      ;;
+  esac
+done
+
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 for tool in docker git stellar python3; do
   command -v "$tool" >/dev/null 2>&1 || fail "required tool '$tool' not found on PATH"
@@ -35,6 +71,33 @@ BUILD_INFO="$ROOT_DIR/dist/build-info.json"
 DEPLOYMENTS="$ROOT_DIR/deployments/testnet-factory.json"
 # Testnet and mainnet reject contract code above contract_max_size_bytes.
 MAX_WASM_BYTES="${MAX_WASM_BYTES:-131072}"
+
+if [[ $DRY_RUN -eq 1 ]]; then
+  printf 'DRY RUN: Configuration resolved\n'
+  printf '  Network: %s\n' "$NETWORK"
+  printf '  Deployment account (key name): %s\n' "$SOURCE_ACCOUNT"
+  printf '  Admin account (key name): %s\n' "$ADMIN_SOURCE"
+  printf '  Escrow WASM path: %s\n' "$ESCROW_WASM"
+  if [[ -f "$ESCROW_WASM" ]]; then
+    printf '  Escrow WASM sha256: %s\n' "$(sha256sum "$ESCROW_WASM" | awk '{print $1}')"
+  fi
+  printf '  Factory WASM path: %s\n' "$FACTORY_WASM"
+  if [[ -f "$FACTORY_WASM" ]]; then
+    printf '  Factory WASM sha256: %s\n' "$(sha256sum "$FACTORY_WASM" | awk '{print $1}')"
+  fi
+  printf '  Build info: %s\n' "$BUILD_INFO"
+  printf '  Deployments file: %s\n' "$DEPLOYMENTS"
+  printf '  Max WASM size: %s bytes\n' "$MAX_WASM_BYTES"
+  printf '\nWould execute:\n'
+  printf '  stellar contract upload --wasm "%s" --source "%s" --network "%s"\n' "$ESCROW_WASM" "$SOURCE_ACCOUNT" "$NETWORK"
+  printf '  stellar contract deploy --wasm "%s" --source "%s" --network "%s" -- \\\n' "$FACTORY_WASM" "$SOURCE_ACCOUNT" "$NETWORK"
+  printf '    --admin "%s" \\\n' "$ADMIN_ADDRESS"
+  printf '    --wasm_hash "<escrow_wasm_hash>"\n'
+  printf '\nFor each token in ALLOWED_TOKENS:\n'
+  printf '  stellar contract invoke --id <factory_id> --source "%s" --network "%s" -- \\\n' "$ADMIN_SOURCE" "$NETWORK"
+  printf '    allow_token --admin "%s" --token <token>\n' "$ADMIN_ADDRESS"
+  exit 0
+fi
 
 printf 'Building reproducible escrow and factory WASM with the pinned Docker toolchain...\n'
 scripts/build-reproducible.sh
