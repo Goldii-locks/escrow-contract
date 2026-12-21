@@ -32,6 +32,11 @@ import sys
 
 path = pathlib.Path(sys.argv[1])
 record = json.loads(path.read_text(encoding="utf-8"))
+# deploy-factory-testnet.sh appends to a list; the latest entry is the live one.
+if isinstance(record, list):
+    if not record:
+        raise SystemExit(f"{path} is an empty list")
+    record = record[-1]
 network = record.get("network") or "testnet"
 contract_id = record.get("contract_id")
 expected = record.get("wasm_sha256")

@@ -1,0 +1,28 @@
+[
+  {
+    "date": "2026-12-21",
+    "network": "testnet",
+    "factory_id": "CAQLQEYKEUVYQD3ZK7VWKCL6OAPV6FGWGMT5MISZV32LG2ARWT4N2UVA",
+    "contract_id": "CAQLQEYKEUVYQD3ZK7VWKCL6OAPV6FGWGMT5MISZV32LG2ARWT4N2UVA",
+    "wasm_sha256": "6d167a7cb6330d50305cc28ef5ee806ecf3a972c1fa9937d8ef22ce88c19dc2b",
+    "factory_wasm": "escrow_factory.wasm",
+    "factory_sha256": "6d167a7cb6330d50305cc28ef5ee806ecf3a972c1fa9937d8ef22ce88c19dc2b",
+    "escrow_wasm_hash": "f1e866a3bce2fd82293e8d522aeafe2061a0618df022d3601ff5b8fc7c6d296e",
+    "admin": "GA2PTD2ZZXJFPFWTLSCNPQCCJQ3CZSWCTVP6KYJ3NNVPQV5LV6H3G7M2",
+    "source_commit": "19976a5db33e4f29836bc660fe61a7900d46303e",
+    "build": {
+      "source_commit": "19976a5db33e4f29836bc660fe61a7900d46303e",
+      "wasm": "milestone_escrow.wasm",
+      "wasm_sha256": "f1e866a3bce2fd82293e8d522aeafe2061a0618df022d3601ff5b8fc7c6d296e",
+      "factory": "escrow-factory",
+      "factory_wasm": "escrow_factory.wasm",
+      "factory_sha256": "6d167a7cb6330d50305cc28ef5ee806ecf3a972c1fa9937d8ef22ce88c19dc2b",
+      "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+      "stellar_cli": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+      "dockerfile_sha256": "2e95c2be0d8725b907d9879cf58be54255429959836bf52ad10e4d231fce1fb9"
+    },
+    "allowed_tokens": [
+      "CCZJ4RREF7QFBYSDQQFFMZ4WAB3QEPULS2TQUA7IRYYX2HFUHZKOR24W"
+    ]
+  }
+]
