@@ -7,6 +7,49 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
+DRY_RUN=0
+
+# Parse command-line options
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    --help)
+      cat <<'EOF'
+Deploy the milestone escrow contract to Stellar testnet.
+
+Usage: deploy-testnet.sh [--dry-run] [--help]
+
+Options:
+  --dry-run   Resolve all configuration, print commands to be run, then exit
+              without sending any transactions. Requires no funded account.
+  --help      Show this message and exit.
+
+Environment variables (all required unless noted):
+  SOURCE_ACCOUNT              Stellar CLI key name paying for deployment
+  ADMIN_ADDRESS               Escrow admin Stellar address
+  CLIENT_ADDRESS              Client Stellar address
+  FREELANCER_ADDRESS          Freelancer Stellar address
+  ARBITER_ADDRESS             Arbiter Stellar address
+  TOKEN_ADDRESS               Token contract ID
+  AUTO_RELEASE_SECONDS        Positive integer auto-release window
+  MILESTONE_AMOUNTS           JSON array of positive integer amounts
+  MILESTONE_SPEC_HASHES       JSON array of 32-byte hex hashes
+  FUNDING_MODE                (Optional, default: "Upfront") Funding mode
+  DISPUTE_TIMEOUT_SECONDS     (Optional, default: 2592000) Dispute timeout in seconds
+  ARBITER_FEE_BPS             (Optional, default: 0) Arbiter fee in basis points (0-1000)
+EOF
+      exit 0
+      ;;
+    *)
+      printf 'Unknown option: %s\n' "$1" >&2
+      exit 1
+      ;;
+  esac
+done
+
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 for tool in docker git stellar python3; do
   command -v "$tool" >/dev/null 2>&1 || fail "required tool '$tool' not found on PATH"
@@ -30,6 +73,31 @@ NETWORK=testnet
 WASM="$ROOT_DIR/dist/milestone_escrow.wasm"
 BUILD_INFO="$ROOT_DIR/dist/build-info.json"
 DEPLOYMENTS="$ROOT_DIR/deployments/testnet.json"
+
+if [[ $DRY_RUN -eq 1 ]]; then
+  printf 'DRY RUN: Configuration resolved\n'
+  printf '  Network: %s\n' "$NETWORK"
+  printf '  Source account (key name): %s\n' "$SOURCE_ACCOUNT"
+  printf '  WASM path: %s\n' "$WASM"
+  if [[ -f "$WASM" ]]; then
+    printf '  WASM sha256: %s\n' "$(sha256sum "$WASM" | awk '{print $1}')"
+  fi
+  printf '  Build info: %s\n' "$BUILD_INFO"
+  printf '  Deployments file: %s\n' "$DEPLOYMENTS"
+  printf '\nWould execute:\n'
+  printf '  stellar contract upload --wasm "%s" --source "%s" --network "%s"\n' "$WASM" "$SOURCE_ACCOUNT" "$NETWORK"
+  printf '  stellar contract deploy --wasm-hash <hash> --source "%s" --network "%s" -- \\\n' "$SOURCE_ACCOUNT" "$NETWORK"
+  printf '    --admin "%s" \\\n' "$ADMIN_ADDRESS"
+  printf '    --client "%s" \\\n' "$CLIENT_ADDRESS"
+  printf '    --freelancer "%s" \\\n' "$FREELANCER_ADDRESS"
+  printf '    --arbiter "%s" \\\n' "$ARBITER_ADDRESS"
+  printf '    --token "%s" \\\n' "$TOKEN_ADDRESS"
+  printf '    --auto_release_seconds "%s" \\\n' "$AUTO_RELEASE_SECONDS"
+  printf '    --milestone_amounts %s \\\n' "$MILESTONE_AMOUNTS"
+  printf '    --milestone_spec_hashes %s \\\n' "$MILESTONE_SPEC_HASHES"
+  printf '    --settings %s\n' "$SETTINGS"
+  exit 0
+fi
 
 printf 'Building reproducible WASM with the pinned Docker toolchain...\n'
 scripts/build-reproducible.sh
