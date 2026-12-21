@@ -64,6 +64,7 @@ mod execute_admin_transfer_tests;
 mod fee_allocation_freeze_tests;
 mod freelancer_rotation_tests;
 mod fund_footprint_tests;
+mod fund_milestones_tests;
 mod funded_count_tests;
 mod funding_mode_tests;
 mod get_escrow_interest_yield_no_mutation_tests;
