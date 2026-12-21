@@ -12401,16 +12401,14 @@ impl MilestoneEscrow {
     /// 1. `admin.require_auth()` runs first, before any ledger read.  The
     ///    contract must be initialised and the caller must be the stored admin
     ///    (`NotInitialized` / `Unauthorized`).
-    /// 2. No pause transition mid-execution (`EmergencyPauseInProgress`) — a
-    ///    refund must not be computed against a half-applied freeze.
-    /// 3. The contract **is** paused (`NotPaused`).  Settling an emergency
+    /// 2. The contract **is** paused (`NotPaused`).  Settling an emergency
     ///    refund on a running escrow would bypass the normal release and
     ///    dispute paths.
-    /// 4. `total_amount` > 0 (`InvalidAmount`) and the two shares sum to
+    /// 3. `total_amount` > 0 (`InvalidAmount`) and the two shares sum to
     ///    exactly `BPS_SCALE` (`InvalidRatio`).
-    /// 5. The split is computed with checked `i128` arithmetic only
+    /// 4. The split is computed with checked `i128` arithmetic only
     ///    (`ArithmeticOverflow`).
-    /// 6. The contract holds a non-zero balance (`EmptyBalance`) that covers
+    /// 5. The contract holds a non-zero balance (`EmptyBalance`) that covers
     ///    `total_amount` (`InsufficientBalance`).
     ///
     /// # Storage footprint
@@ -12433,7 +12431,6 @@ impl MilestoneEscrow {
     /// * `NotInitialized`           – Admin key has never been stored.
     /// * `Unauthorized`             – `admin` is neither the `Resolver` delegate nor, if none is
     ///   set, the stored admin.
-    /// * `EmergencyPauseInProgress` – A pause transition is already running.
     /// * `NotPaused`                – The contract is not frozen.
     /// * `InvalidAmount`            – `total_amount` ≤ 0.
     /// * `InvalidRatio`             – Shares do not sum to 10 000 bps.
