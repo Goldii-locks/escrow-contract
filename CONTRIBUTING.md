@@ -6,23 +6,25 @@ Thank you for your interest in contributing! This document outlines the process 
 
 1. Fork the repository on GitHub
 2. Clone your forked repo locally
-3. Install dependencies: `cargo build`
-4. Run tests to verify your setup: `cargo test`
+3. Install [just](https://github.com/casey/just): `cargo install just`
+4. Verify your setup passes all the same checks CI runs: `just ci`
 
 ## Making Changes
 
 1. Create a new branch for your feature/fix: `git checkout -b my-feature`
 2. Make your changes to the codebase
 3. Write tests for new functionality (if applicable)
-4. Verify all tests pass: `cargo test --all-targets`
-5. Ensure the code builds: `cargo build --release`
-6. If your change adds, removes or alters a state transition, its required signers, its token movements or its event, update [`contracts/milestone-escrow/SPEC.md`](contracts/milestone-escrow/SPEC.md) in the same PR
+4. Run `just ci` — this executes every pre-wasm check CI performs, in the same order
+5. If your change adds, removes or alters a state transition, its required signers, its token movements or its event, update [`contracts/milestone-escrow/SPEC.md`](contracts/milestone-escrow/SPEC.md) in the same PR
+
+See `just --list` for all available recipes (`fmt`, `lint`, `test`, `ci`,
+`build`, `snapshots`, `deploy-testnet`).
 
 ## Code Style
 
-Follow Rust's standard code style and use `cargo fmt` before committing:
+Follow Rust's standard code style and use `just fmt` before committing:
 ```bash
-cargo fmt
+just fmt
 ```
 
 ## Test coverage

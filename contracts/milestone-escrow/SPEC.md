@@ -169,6 +169,7 @@ topic.
 |---|---|---|---|---|---|---|
 | `__constructor` | deployer | not initialized; valid addresses; non-empty positive amounts; `0 < auto_release_seconds <= MAX_AUTO_RELEASE_SECONDS` (10 years) | none | every milestone `Pending` | none | `init` |
 | `fund` | client | `ensure_not_paused`; not funded | n/a | job `funded = true` | client → contract, total amount | `fund` |
+| `fund_milestones` | client | `ensure_migrated`; `ensure_not_paused`; `PerMilestone` funding mode; non-empty list of at most `MAX_BATCH_APPROVALS` distinct in-range indices; every listed milestone unfunded with a positive amount | n/a | job `funded = true` once every milestone is funded | client → contract, the summed amount of the listed milestones (received amount checked) | `msfund` (one per listed milestone) |
 | `add_whitelisted_token` | admin | not funded; whitelist not full | n/a | n/a | none | `wtok` |
 | `remove_whitelisted_token` | admin | not funded; token present; not the last token | n/a | n/a | none | `wldel` |
 | `accept_job` | freelancer | not already accepted by the freelancer | n/a | sets freelancer acceptance | none | `acceptjob` |
@@ -190,7 +191,8 @@ acceptance flags are left as they are.
 
 | Entry point | Signer(s) | Guards | Source status | Target status | Token movement | Event |
 |---|---|---|---|---|---|---|
-| `mark_delivered` | freelancer | `ensure_not_paused`; funded; accepted by both | `Pending` | `Delivered` | none | `deliver` |
+| `mark_delivered` | freelancer | `ensure_not_paused`; funded; accepted by both; legacy path that records an all-zero deliverable hash — prefer `mark_delivered_with_hash` | `Pending` | `Delivered` | none | `deliver` |
+| `mark_delivered_with_hash` | freelancer | same guards as `mark_delivered`; additionally takes a 32-byte `deliverable` hash of the delivered artifact, stored on the milestone and echoed in the `deliver` event | `Pending` | `Delivered` | none | `deliver` |
 | `extend_milestone_deadline` | client | `assert_not_paused`; `extra_seconds > 0` | `Delivered`, `PartiallyReleased` | unchanged | none | `extend` |
 | `approve_partial` | client | `ensure_not_paused`; funded; `0 < amount <= remaining` | `Delivered`, `PartiallyReleased` | `PartiallyReleased`, or `Released` when fully paid | → freelancer, `amount` | `approve` |
 | `approve_milestone` | client | `ensure_not_paused`; funded | `Delivered` | `Released` | → freelancer, remaining | `approve` |
@@ -318,8 +320,13 @@ Upgrade procedure: call `upgrade` to install the new WASM, then call `migrate` b
 
 ### Calculation endpoints
 
-These return a computed split without moving tokens or changing milestone or
-escrow state. Event publication, if any, is shown per endpoint.
+These return a computed split, but move no tokens and change no milestone or
+escrow state. The entries that still publish an event are `cancel_escrow_split_refund`,
+`cancel_escrow_claim_refund`, `admin_tax_withholding_deductions`,
+`emergency_pause_claim_refund`, `emergency_pause_allocation`,
+`payment_streaming_milestones`, `payment_streaming_consent`,
+`milestone_time_extensions`, and `time_extensions_consent`.
+All other rows publish nothing — the events listed in SPEC were removed in #676.
 
 | Entry point | Signer(s) | Guards | Event |
 |---|---|---|---|
@@ -327,14 +334,14 @@ escrow state. Event publication, if any, is shown per endpoint.
 | `calculate_platform_fee_split` | none | allocation initialised | none |
 | `escrow_interest_yield` | none | valid inputs | none |
 | `interest_yield_split_refund` | none | not paused; yield state unlocked | none |
-| `tax_withholding_split_refund` | none | valid inputs | `twspltref` |
+| `tax_withholding_split_refund` | none | valid inputs | none |
 | `cancel_escrow_split_refund` | none | `ensure_not_paused`; `assert_not_paused` | `cxlspref` |
 | `cancel_escrow_claim_refund` | admin | `CancelLock` set | `cxlspref` |
 | `multisig_split_refund` | admin | `MultisigLocked` set | none |
 | `compute_ratio_allocation` | none (read-only calculation) | `total_amount` > 0; non-empty `ratios` with no negative entry and a positive sum; at most `MAX_MULTISIG_RATIO_COUNT` entries | none |
 | `admin_tax_withholding_deductions` | admin | funded | `taxwh` |
-| `emergency_pause_split_refund` | client, freelancer or admin | emergency paused | `epspltref` |
-| `emergency_pause_claim_refund` | admin | emergency paused | `emergency_pause_claim_refund` |
+| `emergency_pause_split_refund` | client, freelancer or admin | emergency paused | none |
+| `emergency_pause_claim_refund` | admin | emergency paused | `epclaim` |
 | `emergency_pause_allocation` | client, freelancer or admin | emergency paused | `epalloc` |
 | `payment_streaming_milestones` | contract, client and freelancer | not paused | `p_stream` |
 | `payment_streaming_consent` | client and freelancer | not paused | `p_strcns` |
