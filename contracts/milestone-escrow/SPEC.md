@@ -190,7 +190,8 @@ acceptance flags are left as they are.
 
 | Entry point | Signer(s) | Guards | Source status | Target status | Token movement | Event |
 |---|---|---|---|---|---|---|
-| `mark_delivered` | freelancer | `ensure_not_paused`; funded; accepted by both | `Pending` | `Delivered` | none | `deliver` |
+| `mark_delivered` | freelancer | `ensure_not_paused`; funded; accepted by both; legacy path that records an all-zero deliverable hash — prefer `mark_delivered_with_hash` | `Pending` | `Delivered` | none | `deliver` |
+| `mark_delivered_with_hash` | freelancer | same guards as `mark_delivered`; additionally takes a 32-byte `deliverable` hash of the delivered artifact, stored on the milestone and echoed in the `deliver` event | `Pending` | `Delivered` | none | `deliver` |
 | `extend_milestone_deadline` | client | `assert_not_paused`; `extra_seconds > 0` | `Delivered`, `PartiallyReleased` | unchanged | none | `extend` |
 | `approve_partial` | client | `ensure_not_paused`; funded; `0 < amount <= remaining` | `Delivered`, `PartiallyReleased` | `PartiallyReleased`, or `Released` when fully paid | → freelancer, `amount` | `approve` |
 | `approve_milestone` | client | `ensure_not_paused`; funded | `Delivered` | `Released` | → freelancer, remaining | `approve` |
@@ -319,19 +320,23 @@ Upgrade procedure: call `upgrade` to install the new WASM, then call `migrate` b
 ### Calculation endpoints
 
 These return a computed split, but move no tokens and change no milestone or
-escrow state. Most publish an event; `emergency_pause_split_refund` and
-`compute_ratio_allocation` are pure calculations that publish nothing.
+escrow state. The entries that still publish an event are `cancel_escrow_split_refund`,
+`cancel_escrow_claim_refund`, `admin_tax_withholding_deductions`,
+`emergency_pause_claim_refund`, `emergency_pause_allocation`,
+`payment_streaming_milestones`, `payment_streaming_consent`,
+`milestone_time_extensions`, and `time_extensions_consent`.
+All other rows publish nothing — the events listed in SPEC were removed in #676.
 
 | Entry point | Signer(s) | Guards | Event |
 |---|---|---|---|
-| `split_refund_net_distribution` | none | not paused | `sprefnet` |
-| `calculate_platform_fee_split` | none | allocation initialised | `pf_split` |
-| `escrow_interest_yield` | none | valid inputs | `intyield` |
-| `interest_yield_split_refund` | none | not paused; yield state unlocked | `iyspltref` |
-| `tax_withholding_split_refund` | none | valid inputs | `twspltref` |
+| `split_refund_net_distribution` | none | not paused | none |
+| `calculate_platform_fee_split` | none | allocation initialised | none |
+| `escrow_interest_yield` | none | valid inputs | none |
+| `interest_yield_split_refund` | none | not paused; yield state unlocked | none |
+| `tax_withholding_split_refund` | none | valid inputs | none |
 | `cancel_escrow_split_refund` | none | `ensure_not_paused`; `assert_not_paused` | `cxlspref` |
 | `cancel_escrow_claim_refund` | admin | `CancelLock` set | `cxlspref` |
-| `multisig_split_refund` | admin | `MultisigLocked` set | `splitref` |
+| `multisig_split_refund` | admin | `MultisigLocked` set | none |
 | `compute_ratio_allocation` | none (read-only calculation) | `total_amount` > 0; non-empty `ratios` with no negative entry and a positive sum; at most `MAX_MULTISIG_RATIO_COUNT` entries | none |
 | `admin_tax_withholding_deductions` | admin | funded | `taxwh` |
 | `emergency_pause_split_refund` | client, freelancer or admin | emergency paused | none |
