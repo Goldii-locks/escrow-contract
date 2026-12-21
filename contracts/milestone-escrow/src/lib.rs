@@ -10833,18 +10833,17 @@ impl MilestoneEscrow {
     ///    instance copy of `DataKey::Admin` (see the storage-footprint note
     ///    on the function body).
     /// 3. Contract must currently be paused (`NotPaused`).
-    /// 4. No pause transition may already be mid-execution
-    ///    (`EmergencyPauseInProgress`).
     ///
     /// # Parameters
     /// * `admin` – Must hold the `Operator` role (root admin by default).
     ///
     /// # Errors
-    /// * `NotInitialized`           – Contract has not been initialised.
-    /// * `Unauthorized`             – `admin` is neither the `Operator` delegate nor, if none is
+    /// * `NotInitialized`     – Contract has not been initialised.
+    /// * `Unauthorized`       – `admin` is neither the `Operator` delegate nor, if none is
     ///   set, the stored admin.
-    /// * `NotPaused`                – The escrow is not currently paused.
-    /// * `EmergencyPauseInProgress` – A pause transition is already running.
+    /// * `NotPaused`          – The escrow is not currently paused.
+    /// * `ArithmeticOverflow` – Closing the pause interval overflowed the accumulated paused
+    ///   seconds.
     pub fn admin_resume_escrow(env: Env, admin: Address) -> Result<(), Error> {
         // Storage-footprint note (issue #449): authorize against the *instance*
         // copy of `DataKey::Admin` via `require_admin_from_instance` instead of
