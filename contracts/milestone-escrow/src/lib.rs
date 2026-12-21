@@ -10788,17 +10788,12 @@ impl MilestoneEscrow {
     /// * `Unauthorized`   – `admin` is neither the `Operator` delegate nor, if none is set, the
     ///   stored admin.
     /// * `AlreadyPaused`  – The escrow is already paused.
-    /// * `EmergencyPauseInProgress` – A pause/resume transition is already
-    ///   in flight; the escrow cannot be re-paused mid-transition.
     pub fn admin_pause_escrow(env: Env, admin: Address) -> Result<(), Error> {
         // Authorization: only the `Operator` delegate (or, if none is set, the
         // stored admin) may pause the escrow.  Any other caller is rejected
         // with `Unauthorized`, and a contract that has never been initialised
         // with `NotInitialized`, before any ledger entry is read or written.
         Self::require_role(&env, &admin, AdminRole::Operator)?;
-
-        // Precondition: reject an illegal source state — an emergency
-        // pause/resume transition already in flight — before any write.
 
         // Reject redundant pause calls so an operator cannot mistake a
         // redundant call for having taken fresh action.
