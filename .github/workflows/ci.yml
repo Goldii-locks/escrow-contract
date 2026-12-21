@@ -34,7 +34,7 @@ jobs:
           components: llvm-tools-preview
 
       - name: Install stellar-cli
-        uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        uses: stellar/stellar-cli@91ab0ef30cfe5c01264433970f496d54fac70b7a # v30.1.0
         with:
           version: "30.0.1"
 
@@ -106,7 +106,7 @@ jobs:
         # soroban-sdk 28 refuses to build under a bare `cargo build` and
         # requires stellar-cli v25.2.0+. The action installs a prebuilt binary;
         # pin to a commit SHA so a retagged release cannot change CI output.
-        uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        uses: stellar/stellar-cli@91ab0ef30cfe5c01264433970f496d54fac70b7a # v30.1.0
         with:
           # A SHA ref carries no version, so name the release to download.
           version: "30.0.1"
@@ -331,7 +331,7 @@ jobs:
           targets: wasm32v1-none
 
       - name: Install stellar-cli
-        uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        uses: stellar/stellar-cli@91ab0ef30cfe5c01264433970f496d54fac70b7a # v30.1.0
         with:
           # A SHA ref carries no version, so name the release to download.
           version: "30.0.1"

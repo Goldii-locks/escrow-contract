@@ -23,7 +23,7 @@ jobs:
           targets: wasm32v1-none
 
       - name: Install stellar-cli
-        uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        uses: stellar/stellar-cli@91ab0ef30cfe5c01264433970f496d54fac70b7a # v30.1.0
         with:
           # A SHA ref carries no version, so name the release to download.
           version: "30.0.1"
