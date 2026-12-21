@@ -2312,8 +2312,6 @@ impl MilestoneEscrow {
             .unwrap_or(0)
     }
 
-    /// Contract token balance minus the credits still owed to recipients, i.e.
-    /// the part of the balance that settlement paths may pay out.
     /// Drop a milestone's persistent deadline extension once it reaches a
     /// terminal state (#671). Checking first keeps the many milestones that
     /// were never extended from paying for a ledger write.
@@ -2324,29 +2322,14 @@ impl MilestoneEscrow {
         }
     }
 
+    /// Contract token balance minus the credits still owed to recipients, i.e.
+    /// the part of the balance that settlement paths may pay out.
     fn available_balance(env: &Env, token_client: &token::Client) -> i128 {
         token_client
             .balance(&env.current_contract_address())
             .saturating_sub(Self::load_total_owed(env))
     }
 
-    /// Pay `amount` of the escrowed token from the contract to `to`, or credit
-    /// it to `DataKey::Owed(to)` when the transfer fails.
-    ///
-    /// For a classic asset wrapped by its SAC, a transfer to an account with no
-    /// trustline (or a deauthorized or full one) fails and would revert the
-    /// whole settlement, letting the recipient's account state block every
-    /// payout and refund path. Instead the amount is credited and later claimed
-    /// by the recipient through `withdraw`, so settlement always completes.
-    ///
-    /// A failure while the contract holds less than `amount` (net of credits
-    /// already owed) is not converted into a credit, so no unbacked balance is
-    /// ever owed.
-    ///
-    /// # Errors
-    /// * `InsufficientBalance` – the transfer failed and the contract does not
-    ///   hold `amount` beyond what is already owed.
-    /// * `ArithmeticOverflow`  – the credited totals overflow `i128`.
     /// Treasury receiving platform fees. Defaults to the admin until an
     /// admin-timelocked update is applied, so old deployments need no migration.
     fn treasury_address(env: &Env) -> Result<Address, Error> {
@@ -2416,6 +2399,23 @@ impl MilestoneEscrow {
         Ok(())
     }
 
+    /// Pay `amount` of the escrowed token from the contract to `to`, or credit
+    /// it to `DataKey::Owed(to)` when the transfer fails.
+    ///
+    /// For a classic asset wrapped by its SAC, a transfer to an account with no
+    /// trustline (or a deauthorized or full one) fails and would revert the
+    /// whole settlement, letting the recipient's account state block every
+    /// payout and refund path. Instead the amount is credited and later claimed
+    /// by the recipient through `withdraw`, so settlement always completes.
+    ///
+    /// A failure while the contract holds less than `amount` (net of credits
+    /// already owed) is not converted into a credit, so no unbacked balance is
+    /// ever owed.
+    ///
+    /// # Errors
+    /// * `InsufficientBalance` – the transfer failed and the contract does not
+    ///   hold `amount` beyond what is already owed.
+    /// * `ArithmeticOverflow`  – the credited totals overflow `i128`.
     fn pay_or_credit(
         env: &Env,
         token_client: &token::Client,
