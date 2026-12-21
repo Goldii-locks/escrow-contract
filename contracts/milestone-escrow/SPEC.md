@@ -330,7 +330,7 @@ escrow state. Event publication, if any, is shown per endpoint.
 | `tax_withholding_split_refund` | none | valid inputs | `twspltref` |
 | `cancel_escrow_split_refund` | none | `ensure_not_paused`; `assert_not_paused` | `cxlspref` |
 | `cancel_escrow_claim_refund` | admin | `CancelLock` set | `cxlspref` |
-| `multisig_split_refund` | admin | `MultisigLocked` set | `splitref` |
+| `multisig_split_refund` | admin | `MultisigLocked` set | none |
 | `compute_ratio_allocation` | none (read-only calculation) | `total_amount` > 0; non-empty `ratios` with no negative entry and a positive sum; at most `MAX_MULTISIG_RATIO_COUNT` entries | none |
 | `admin_tax_withholding_deductions` | admin | funded | `taxwh` |
 | `emergency_pause_split_refund` | client, freelancer or admin | emergency paused | `epspltref` |
