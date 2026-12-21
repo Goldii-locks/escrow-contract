@@ -457,6 +457,14 @@ events, so `created` events cannot be backfilled):
   `EscrowNotFound` (1008) outside that range.
 - `client_escrows(client)` — the client's most recent escrows, newest last,
   capped at 10 entries; the by-index registry is the authoritative list.
+- `freelancer_escrows(freelancer)` — the freelancer's most recent escrows,
+  newest last, capped at 10 entries. Allows a freelancer to list their jobs
+  without scanning the registry. Note: a client can spam this list (since they
+  choose the freelancer address), but the cap prevents unbounded storage growth.
+- `arbiter_escrows(arbiter)` — the arbiter's most recent escrows, newest last,
+  capped at 10 entries. Allows an arbiter to list their disputes without
+  scanning the registry. Note: a client can spam this list (since they choose
+  the arbiter address), but the cap prevents unbounded storage growth.
 
 Each creation writes one registry entry and extends its TTL; the `created`
 event carries the escrow's index, so an indexer that sees a gap between

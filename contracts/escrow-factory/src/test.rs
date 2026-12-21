@@ -1159,3 +1159,265 @@ fn client_escrows_lists_are_isolated_between_clients() {
     assert_eq!(busy_list.len() as usize, MAX_CLIENT_ESCROWS);
     assert!(!busy_list.contains(&quiet_escrow));
 }
+
+#[test]
+fn freelancer_escrows_keeps_only_the_newest_max_escrows() {
+    use crate::MAX_CLIENT_ESCROWS;
+
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let freelancer = Address::generate(&env);
+
+    let mut all = std::vec::Vec::new();
+    for salt in 0..(MAX_CLIENT_ESCROWS as u8 + 1) {
+        let client = Address::generate(&env);
+        let escrow = factory.create_escrow(
+            &client,
+            &freelancer,
+            &Address::generate(&env),
+            &token,
+            &604800u64,
+            &vec![&env, 1_000_i128],
+            &zero_hashes(&env, 1),
+            &default_settings(),
+            &BytesN::from_array(&env, &[salt + 1; 32]),
+        );
+        all.push(escrow);
+    }
+    assert_eq!(all.len(), MAX_CLIENT_ESCROWS + 1);
+
+    let listed = factory.freelancer_escrows(&freelancer);
+    assert_eq!(
+        listed.len() as usize,
+        MAX_CLIENT_ESCROWS,
+        "capped at the maximum"
+    );
+    assert!(!listed.contains(&all[0]), "the first escrow was evicted");
+    assert_eq!(
+        listed.get(0).unwrap(),
+        all[1].clone(),
+        "oldest remaining is first"
+    );
+    assert_eq!(
+        listed.get(listed.len() - 1).unwrap(),
+        all[MAX_CLIENT_ESCROWS].clone(),
+        "newest is last"
+    );
+    // The surviving entries stay in creation order.
+    for (offset, escrow) in all[1..].iter().enumerate() {
+        assert_eq!(listed.get(offset as u32).unwrap(), escrow.clone());
+    }
+}
+
+#[test]
+fn arbiter_escrows_keeps_only_the_newest_max_escrows() {
+    use crate::MAX_CLIENT_ESCROWS;
+
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let arbiter = Address::generate(&env);
+
+    let mut all = std::vec::Vec::new();
+    for salt in 0..(MAX_CLIENT_ESCROWS as u8 + 1) {
+        let client = Address::generate(&env);
+        let escrow = factory.create_escrow(
+            &client,
+            &Address::generate(&env),
+            &arbiter,
+            &token,
+            &604800u64,
+            &vec![&env, 1_000_i128],
+            &zero_hashes(&env, 1),
+            &default_settings(),
+            &BytesN::from_array(&env, &[salt + 1; 32]),
+        );
+        all.push(escrow);
+    }
+    assert_eq!(all.len(), MAX_CLIENT_ESCROWS + 1);
+
+    let listed = factory.arbiter_escrows(&arbiter);
+    assert_eq!(
+        listed.len() as usize,
+        MAX_CLIENT_ESCROWS,
+        "capped at the maximum"
+    );
+    assert!(!listed.contains(&all[0]), "the first escrow was evicted");
+    assert_eq!(
+        listed.get(0).unwrap(),
+        all[1].clone(),
+        "oldest remaining is first"
+    );
+    assert_eq!(
+        listed.get(listed.len() - 1).unwrap(),
+        all[MAX_CLIENT_ESCROWS].clone(),
+        "newest is last"
+    );
+    // The surviving entries stay in creation order.
+    for (offset, escrow) in all[1..].iter().enumerate() {
+        assert_eq!(listed.get(offset as u32).unwrap(), escrow.clone());
+    }
+}
+
+#[test]
+fn spam_against_freelancer_escrows_cannot_exceed_the_cap() {
+    use crate::MAX_CLIENT_ESCROWS;
+
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let victim_freelancer = Address::generate(&env);
+
+    // Client spams the freelancer's list beyond the cap
+    let mut all = std::vec::Vec::new();
+    for salt in 0..(MAX_CLIENT_ESCROWS as u8 * 2) {
+        let escrow = factory.create_escrow(
+            &Address::generate(&env),
+            &victim_freelancer,
+            &Address::generate(&env),
+            &token,
+            &604800u64,
+            &vec![&env, 1_000_i128],
+            &zero_hashes(&env, 1),
+            &default_settings(),
+            &BytesN::from_array(&env, &[salt + 1; 32]),
+        );
+        all.push(escrow);
+    }
+
+    let listed = factory.freelancer_escrows(&victim_freelancer);
+    // Despite MAX_CLIENT_ESCROWS * 2 escrows created, list is capped
+    assert_eq!(
+        listed.len() as usize,
+        MAX_CLIENT_ESCROWS,
+        "storage is bounded by the cap"
+    );
+    // The last MAX_CLIENT_ESCROWS escrows are retained (newest-last order)
+    let start_idx = all.len() - MAX_CLIENT_ESCROWS;
+    for (offset, escrow) in all[start_idx..].iter().enumerate() {
+        assert_eq!(listed.get(offset as u32).unwrap(), escrow.clone());
+    }
+}
+
+#[test]
+fn spam_against_arbiter_escrows_cannot_exceed_the_cap() {
+    use crate::MAX_CLIENT_ESCROWS;
+
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let victim_arbiter = Address::generate(&env);
+
+    // Client spams the arbiter's list beyond the cap
+    let mut all = std::vec::Vec::new();
+    for salt in 0..(MAX_CLIENT_ESCROWS as u8 * 2) {
+        let escrow = factory.create_escrow(
+            &Address::generate(&env),
+            &Address::generate(&env),
+            &victim_arbiter,
+            &token,
+            &604800u64,
+            &vec![&env, 1_000_i128],
+            &zero_hashes(&env, 1),
+            &default_settings(),
+            &BytesN::from_array(&env, &[salt + 1; 32]),
+        );
+        all.push(escrow);
+    }
+
+    let listed = factory.arbiter_escrows(&victim_arbiter);
+    // Despite MAX_CLIENT_ESCROWS * 2 escrows created, list is capped
+    assert_eq!(
+        listed.len() as usize,
+        MAX_CLIENT_ESCROWS,
+        "storage is bounded by the cap"
+    );
+    // The last MAX_CLIENT_ESCROWS escrows are retained (newest-last order)
+    let start_idx = all.len() - MAX_CLIENT_ESCROWS;
+    for (offset, escrow) in all[start_idx..].iter().enumerate() {
+        assert_eq!(listed.get(offset as u32).unwrap(), escrow.clone());
+    }
+}
+
+#[test]
+fn freelancer_escrows_lists_are_isolated_between_freelancers() {
+    use crate::MAX_CLIENT_ESCROWS;
+
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let busy_freelancer = Address::generate(&env);
+    let quiet_freelancer = Address::generate(&env);
+
+    let quiet_escrow = factory.create_escrow(
+        &Address::generate(&env),
+        &quiet_freelancer,
+        &Address::generate(&env),
+        &token,
+        &604800u64,
+        &vec![&env, 1_000_i128],
+        &zero_hashes(&env, 1),
+        &default_settings(),
+        &BytesN::from_array(&env, &[1u8; 32]),
+    );
+    for salt in 0..(MAX_CLIENT_ESCROWS as u8 + 2) {
+        factory.create_escrow(
+            &Address::generate(&env),
+            &busy_freelancer,
+            &Address::generate(&env),
+            &token,
+            &604800u64,
+            &vec![&env, 1_000_i128],
+            &zero_hashes(&env, 1),
+            &default_settings(),
+            &BytesN::from_array(&env, &[salt + 2; 32]),
+        );
+    }
+
+    assert_eq!(
+        factory.freelancer_escrows(&quiet_freelancer),
+        vec![&env, quiet_escrow.clone()]
+    );
+    let busy_list = factory.freelancer_escrows(&busy_freelancer);
+    assert_eq!(busy_list.len() as usize, MAX_CLIENT_ESCROWS);
+    assert!(!busy_list.contains(&quiet_escrow));
+}
+
+#[test]
+fn arbiter_escrows_lists_are_isolated_between_arbiters() {
+    use crate::MAX_CLIENT_ESCROWS;
+
+    let (env, fid, _admin, token, _wasm_hash) = setup();
+    let factory = EscrowFactoryClient::new(&env, &fid);
+    let busy_arbiter = Address::generate(&env);
+    let quiet_arbiter = Address::generate(&env);
+
+    let quiet_escrow = factory.create_escrow(
+        &Address::generate(&env),
+        &Address::generate(&env),
+        &quiet_arbiter,
+        &token,
+        &604800u64,
+        &vec![&env, 1_000_i128],
+        &zero_hashes(&env, 1),
+        &default_settings(),
+        &BytesN::from_array(&env, &[1u8; 32]),
+    );
+    for salt in 0..(MAX_CLIENT_ESCROWS as u8 + 2) {
+        factory.create_escrow(
+            &Address::generate(&env),
+            &Address::generate(&env),
+            &busy_arbiter,
+            &token,
+            &604800u64,
+            &vec![&env, 1_000_i128],
+            &zero_hashes(&env, 1),
+            &default_settings(),
+            &BytesN::from_array(&env, &[salt + 2; 32]),
+        );
+    }
+
+    assert_eq!(
+        factory.arbiter_escrows(&quiet_arbiter),
+        vec![&env, quiet_escrow.clone()]
+    );
+    let busy_list = factory.arbiter_escrows(&busy_arbiter);
+    assert_eq!(busy_list.len() as usize, MAX_CLIENT_ESCROWS);
+    assert!(!busy_list.contains(&quiet_escrow));
+}

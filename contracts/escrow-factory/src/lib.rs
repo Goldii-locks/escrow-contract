@@ -95,6 +95,10 @@ enum DataKey {
     EscrowByIndex(u64),
     /// Most recent `MAX_CLIENT_ESCROWS` escrows created by `Address`.
     ClientEscrows(Address),
+    /// Most recent `MAX_CLIENT_ESCROWS` escrows where `Address` is the freelancer.
+    FreelancerEscrows(Address),
+    /// Most recent `MAX_CLIENT_ESCROWS` escrows where `Address` is the arbiter.
+    ArbiterEscrows(Address),
     PendingWasmHash,
     Paused,
 }
@@ -494,6 +498,40 @@ impl EscrowFactory {
             .persistent()
             .extend_ttl(&client_key, TTL_THRESHOLD, TTL_EXTEND_TO);
 
+        let freelancer_key = DataKey::FreelancerEscrows(freelancer.clone());
+        let mut recent_freelancer: Vec<Address> = env
+            .storage()
+            .persistent()
+            .get(&freelancer_key)
+            .unwrap_or_else(|| Vec::new(&env));
+        if recent_freelancer.len() as usize >= MAX_CLIENT_ESCROWS {
+            recent_freelancer.pop_front();
+        }
+        recent_freelancer.push_back(escrow.clone());
+        env.storage()
+            .persistent()
+            .set(&freelancer_key, &recent_freelancer);
+        env.storage()
+            .persistent()
+            .extend_ttl(&freelancer_key, TTL_THRESHOLD, TTL_EXTEND_TO);
+
+        let arbiter_key = DataKey::ArbiterEscrows(arbiter.clone());
+        let mut recent_arbiter: Vec<Address> = env
+            .storage()
+            .persistent()
+            .get(&arbiter_key)
+            .unwrap_or_else(|| Vec::new(&env));
+        if recent_arbiter.len() as usize >= MAX_CLIENT_ESCROWS {
+            recent_arbiter.pop_front();
+        }
+        recent_arbiter.push_back(escrow.clone());
+        env.storage()
+            .persistent()
+            .set(&arbiter_key, &recent_arbiter);
+        env.storage()
+            .persistent()
+            .extend_ttl(&arbiter_key, TTL_THRESHOLD, TTL_EXTEND_TO);
+
         env.events().publish(
             (symbol_short!("created"), client, freelancer, arbiter),
             EscrowCreatedEvent {
@@ -597,6 +635,30 @@ impl EscrowFactory {
         env.storage()
             .persistent()
             .get(&DataKey::ClientEscrows(client))
+            .unwrap_or_else(|| Vec::new(&env))
+    }
+
+    /// Most recent escrows where `freelancer` is the freelancer, newest last,
+    /// capped at `MAX_CLIENT_ESCROWS`. Allows a freelancer to list their jobs
+    /// without scanning the full registry. Note that clients choose the
+    /// freelancer address, so a client can spam a freelancer's list up to the
+    /// cap (pushing out older entries).
+    pub fn freelancer_escrows(env: Env, freelancer: Address) -> Vec<Address> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::FreelancerEscrows(freelancer))
+            .unwrap_or_else(|| Vec::new(&env))
+    }
+
+    /// Most recent escrows where `arbiter` is the arbiter, newest last, capped
+    /// at `MAX_CLIENT_ESCROWS`. Allows an arbiter to list their disputes
+    /// without scanning the full registry. Note that clients choose the
+    /// arbiter address, so a client can spam an arbiter's list up to the
+    /// cap (pushing out older entries).
+    pub fn arbiter_escrows(env: Env, arbiter: Address) -> Vec<Address> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::ArbiterEscrows(arbiter))
             .unwrap_or_else(|| Vec::new(&env))
     }
 
