@@ -556,6 +556,21 @@ impl EscrowFactory {
         Self::load_tokens(&env)
     }
 
+    /// Check whether a specific token is allowed by the factory.
+    ///
+    /// Returns `true` if the token is on the factory's allow-list, `false` otherwise.
+    /// Returns `false` if the factory has not been initialized.
+    ///
+    /// This view reuses the same membership test that `create_escrow` performs
+    /// internally, allowing callers (frontends or other contracts) to check
+    /// token eligibility without fetching and scanning the entire allow-list.
+    pub fn is_token_allowed(env: Env, token: Address) -> bool {
+        match Self::load_tokens(&env) {
+            Ok(tokens) => tokens.contains(&token),
+            Err(_) => false,
+        }
+    }
+
     /// Total number of escrows the factory has deployed (#934). Indexes run
     /// `0..escrow_count()`, so a frontend can page the full registry even
     /// without an indexer or a backend.
