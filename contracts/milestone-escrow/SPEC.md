@@ -324,7 +324,7 @@ change no milestone or escrow state.
 | Entry point | Signer(s) | Guards | Event |
 |---|---|---|---|
 | `split_refund_net_distribution` | none | not paused | `sprefnet` |
-| `calculate_platform_fee_split` | none | allocation initialised | `pf_split` |
+| `calculate_platform_fee_split` | none | allocation initialised | none |
 | `escrow_interest_yield` | none | valid inputs | `intyield` |
 | `interest_yield_split_refund` | none | not paused; yield state unlocked | `iyspltref` |
 | `tax_withholding_split_refund` | none | valid inputs | `twspltref` |
