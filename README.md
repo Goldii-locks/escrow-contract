@@ -321,6 +321,13 @@ The full state machine, including every entry point, its required signers and th
 
 Roles, trust assumptions, admin powers and known risks are described in [`THREAT_MODEL.md`](THREAT_MODEL.md).
 
+## Releases and upgrades
+
+Maintainers should follow [`RELEASING.md`](RELEASING.md) to tag a release and
+publish both TypeScript binding packages. For an on-chain escrow code upgrade,
+storage migration, and rollback limitations, use the
+[upgrade runbook](docs/runbooks/upgrade.md).
+
 ## Prerequisites
 
 - https://rustup.rs/ (the toolchain is pinned to 1.96.0 by `rust-toolchain.toml`)
