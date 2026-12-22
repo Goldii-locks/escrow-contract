@@ -73,6 +73,8 @@ The contract exposes **94 public functions** grouped by category below.
 | `replace_arbiter` | Client + Freelancer | Appoint a new arbiter when the sitting one is unavailable; refused while a dispute is open |
 | `get_job` | Anyone | View current job state |
 | `get_milestone` | Anyone | View one milestone without loading the whole job |
+| `get_milestone_due_at` | Anyone | Get milestone delivery deadline (`index` parameter; `0` when none). Errors: `NotInitialized`, `InvalidMilestone` |
+| `get_escrow_state` | Anyone | One-call snapshot of job, admin, pause/cancel state, milestone timing, fee allocation, funding mode, acceptance and version (no parameters). Error: `NotInitialized` |
 | `milestone_count` | Anyone | Number of milestones |
 | `version` | Anyone | Get contract version |
 
@@ -80,7 +82,8 @@ The contract exposes **94 public functions** grouped by category below.
 
 | Function | Caller | Description |
 |---|---|---|
-| `mark_delivered` | Freelancer | Mark a milestone as delivered |
+| `mark_delivered` | Freelancer | Mark a milestone as delivered (legacy path; records an all-zero deliverable hash) |
+| `mark_delivered_with_hash` | Freelancer | Mark a milestone as delivered and store a 32-byte `deliverable` hash (`freelancer`, `milestone_index`, `deliverable` parameters); same errors as `mark_delivered` |
 | `request_revision` | Client | Return a delivered milestone to Pending (max 3 revisions) |
 | `get_revision_count` | Anyone | Get revision count for a milestone |
 | `extend_milestone_deadline` | Client | Extend auto-release deadline for a delivered milestone |
@@ -181,6 +184,7 @@ either is set. `emergency_unpause` lets the admin lift both.
 | Function | Caller | Description |
 |---|---|---|
 | `multisig_approval_init` | Admin | Initialize multisig signers & threshold |
+| `get_pending_multisig_config` | Anyone | View the pending signer set, threshold and proposal ID, or none (no parameters, no errors) |
 | `multisig_approve` | Signer | Approve a multisig proposal |
 | `is_multisig_approved` | Anyone | Check if proposal is approved |
 | `multisig_lock` | Admin | Lock multisig (require admin intervention) |

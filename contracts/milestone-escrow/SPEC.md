@@ -38,7 +38,7 @@ PRs that add, remove or change a transition must update this file (see
 ```mermaid
 stateDiagram-v2
     [*] --> Pending: __constructor
-    Pending --> Delivered: mark_delivered
+    Pending --> Delivered: mark_delivered, mark_delivered_with_hash
     Delivered --> Released: approve_milestone, claim_auto_release, approve_partial (full)
     Delivered --> PartiallyReleased: approve_partial
     PartiallyReleased --> PartiallyReleased: approve_partial
@@ -393,7 +393,8 @@ These neither change state nor publish events: `get_job`, `get_reputation`,
 `get_pending_admin_transfer`, `is_escrow_interest_yield_locked`,
 `get_escrow_interest_yield`, `get_yield_info`, `is_multisig_locked`,
 `get_dispute_info`, `get_acceptance`, `get_acceptance_deadline`,
-`get_dispute_timeout` (#971). `get_acceptance` returns
+`get_dispute_timeout` (#971), `get_escrow_state`, `get_milestone_due_at`,
+`get_pending_multisig_config`. `get_acceptance` returns
 `(freelancer, arbiter)`; `get_acceptance_deadline` is `None` until funding
 writes `FundedAt`.
 
@@ -408,3 +409,6 @@ Single-value getters, also read-only:
 - `get_owed(address) -> Result<i128, Error>`: amount credited to `address` and not yet withdrawn; `0` when none. No writes, TTL extensions or events. `NotInitialized`.
 - `get_tax_recipient() -> Option<Address>`: `None` when no tax recipient is configured. No errors.
 - `schema_version() -> u32`: storage layout version; `1` on deployments that predate the marker. No errors.
+- `get_escrow_state() -> Result<EscrowState, Error>`: one-call snapshot of the job, admin, pause and cancel state, milestone timing, fee allocation, funding mode, acceptance and version. Takes no parameters. `NotInitialized`.
+- `get_milestone_due_at(index) -> Result<u64, Error>`: delivery deadline of milestone `index`, or `0` when none is set. `NotInitialized`, `InvalidMilestone`.
+- `get_pending_multisig_config() -> Option<PendingMultiSigConfig>`: pending signer set, threshold and proposal ID, or `None`. Takes no parameters. No errors.

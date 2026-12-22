@@ -3067,22 +3067,18 @@ impl MilestoneEscrow {
                 .amount
                 .checked_sub(milestone.released_amount)
                 .ok_or(Error::ArithmeticOverflow)?;
-            if remaining > 0 {
-                outstanding = outstanding
-                    .checked_add(remaining)
-                    .ok_or(Error::ArithmeticOverflow)?;
-            }
+            outstanding = outstanding
+                .checked_add(remaining.max(0))
+                .ok_or(Error::ArithmeticOverflow)?;
         }
         let yield_accrued: i128 = env
             .storage()
             .persistent()
             .get(&DataKey::YieldAccrued)
             .unwrap_or(0);
-        if yield_accrued > 0 {
-            outstanding = outstanding
-                .checked_add(yield_accrued)
-                .ok_or(Error::ArithmeticOverflow)?;
-        }
+        outstanding = outstanding
+            .checked_add(yield_accrued.max(0))
+            .ok_or(Error::ArithmeticOverflow)?;
         // Amounts credited to parties whose transfer failed (#755) are still
         // owed and must never be swept.
         outstanding = outstanding
