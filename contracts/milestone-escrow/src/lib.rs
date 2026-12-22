@@ -9861,11 +9861,12 @@ impl MilestoneEscrow {
     // Every guard runs before this function reads the payload ledger entry or
     // performs its single write, in this order:
     //
-    // 1. **Authorization** — `require_admin_from_instance` performs
-    //    `admin.require_auth()` (so a transaction that omits the admin
-    //    signature is rejected by the host before the contract body executes)
-    //    and then compares against the stored admin.  Being first, an
-    //    unauthorized caller learns nothing about the configuration.
+    // 1. **Authorization** — `require_role` (for `AdminRole::FeeManager`)
+    //    performs `admin.require_auth()` (so a transaction that omits the
+    //    caller's signature is rejected by the host before the contract body
+    //    executes), then reads the instance `AdminRole` entry and falls back
+    //    to the instance `Admin` entry when the role is unassigned.  Being
+    //    first, an unauthorized caller learns nothing about the configuration.
     // 2. **Illegal source state** — a funded escrow is refused with
     //    `AlreadyFunded` (the admin may not move yield between the parties
     //    after they committed funds), then `ensure_interest_yield_writable`
@@ -9885,10 +9886,11 @@ impl MilestoneEscrow {
     //
     // ## Storage-footprint note
     //
-    // The admin check and the funded check both read the contract-instance
-    // entry (`require_admin_from_instance`, `DataKey::Job`), so together they
-    // add a single ledger entry. `InterestYieldState` is cold configuration in
-    // persistent storage (issue #772); the precondition guard issues exactly
+    // Authorization and the funded check both read contract-instance storage:
+    // `require_role` reads the instance `AdminRole` (and falls back to the
+    // instance `Admin` when unassigned), and the `DataKey::Job` funded check
+    // reads the same instance entry. `InterestYieldState` is cold configuration
+    // in persistent storage (issue #772); the precondition guard issues exactly
     // one read of it before the single write.
     //
     // # Errors
@@ -10047,11 +10049,12 @@ impl MilestoneEscrow {
     // Both guards run before this function performs its single ledger write, in
     // this order:
     //
-    // 1. **Authorization** — `require_admin_from_instance` performs
-    //    `admin.require_auth()` (so a transaction that omits the admin
-    //    signature is rejected by the host before the contract body executes)
-    //    and then compares against the stored admin.  Being first, an
-    //    unauthorized caller learns nothing about the lock: it cannot
+    // 1. **Authorization** — `require_role` (for `AdminRole::FeeManager`)
+    //    performs `admin.require_auth()` (so a transaction that omits the
+    //    caller's signature is rejected by the host before the contract body
+    //    executes), then reads the instance `AdminRole` entry and falls back
+    //    to the instance `Admin` entry when the role is unassigned.  Being
+    //    first, an unauthorized caller learns nothing about the lock: it cannot
     //    distinguish “already locked” from “not configured” on an escrow it
     //    is not allowed to administer.
     // 2. **Illegal source state** — an absent `InterestYieldState` entry is
@@ -10072,12 +10075,11 @@ impl MilestoneEscrow {
     //
     // ## Storage-footprint note
     //
-    // Like `set_escrow_interest_yield`, this function uses
-    // `require_admin_from_instance` rather than the standard `require_admin`
-    // helper, so the admin verification read lands on the contract-instance
-    // entry every call loads anyway rather than adding the persistent `Admin`
-    // entry; the `InterestYieldState` read/write is on its own persistent key
-    // (issue #772).
+    // Like `set_escrow_interest_yield`, this function authorizes through
+    // `require_role` (for `AdminRole::FeeManager`), which reads the instance
+    // `AdminRole` entry and falls back to the instance `Admin` entry when the
+    // role is unassigned. The `InterestYieldState` read/write is on its own
+    // persistent key (issue #772).
     //
     // # Errors
     // Listed in evaluation order; a call that violates more than one guard
@@ -10461,18 +10463,16 @@ impl MilestoneEscrow {
     //
     // ## Storage-footprint note
     //
-    // This function authorizes through `require_admin_from_instance` rather
-    // than the standard `require_admin` helper, so the admin verification read
-    // (`DataKey::Admin`, instance) and the job-metadata read it performs right
-    // after (`DataKey::Job`, instance) share the **same single ledger entry**.
-    //
-    // That drops the separate persistent `DataKey::Admin` entry from the call:
-    // one invocation now touches two ledger entries — the instance entry
-    // (`Admin` + `Job`) and the persistent `YieldAccrued` accumulator — instead
-    // of three.  The instance copy of `DataKey::Admin` is a complete mirror of
-    // the persistent one: `initialize` writes both, and both admin-transfer
-    // paths (`transfer_admin` and `execute_admin_transfer`) keep them in sync,
-    // so authorizing against the instance copy cannot accept a stale admin.
+    // This function authorizes through `require_role` (for
+    // `AdminRole::FeeManager`), which reads the instance `AdminRole` entry and
+    // falls back to the instance `Admin` entry when the role is unassigned.
+    // The subsequent job-metadata read (`DataKey::Job`, instance) lands on the
+    // same contract-instance entry, so authorization and job-meta share
+    // instance storage. One invocation touches two ledger entries overall — the
+    // instance entry (`AdminRole`/`Admin` + `Job`) and the persistent
+    // `YieldAccrued` accumulator. The instance `Admin` copy is kept in sync by
+    // initialization and both admin-transfer paths (`transfer_admin` and
+    // `execute_admin_transfer`).
     //
     // # Parameters
     // * `admin`           – Must hold the `FeeManager` role (root admin by default).
@@ -10496,8 +10496,9 @@ impl MilestoneEscrow {
         accrued_amount: i128,
     ) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
-        // Authorize from instance storage so the admin read shares a ledger
-        // entry with the `DataKey::Job` read below (see the rustdoc note).
+        // Authorize via `require_role` (instance `AdminRole`, falling back to
+        // instance `Admin`) so authorization shares instance storage with the
+        // `DataKey::Job` read below (see the rustdoc note).
         Self::require_role(&env, &admin, AdminRole::FeeManager)?;
 
         let meta = Self::load_job_meta(&env)?;

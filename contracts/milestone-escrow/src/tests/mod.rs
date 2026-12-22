@@ -11928,10 +11928,10 @@ fn test_escrow_interest_yield_unauthorized_admin_fails() {
 //   1. persistent::Admin  — read by require_admin / load_admin
 //   2. instance (Admin, InterestYieldState, …)
 //
-// After the consolidation, Admin is read from instance storage via
-// require_admin_from_instance. InterestYieldState itself later moved to its
-// own persistent key (issue #772) so the instance entry every call loads
-// stays small.
+// Authorization now reads the admin from instance storage via require_role
+// (instance AdminRole, falling back to Admin while the role is unassigned).
+// InterestYieldState itself later moved to its own persistent key (issue
+// #772) so the instance entry every call loads stays small.
 
 /// set_escrow_interest_yield must write InterestYieldState to persistent
 /// storage, while the Admin read stays on the instance copy.
@@ -12105,7 +12105,7 @@ fn test_set_escrow_interest_yield_invalid_ratio_leaves_no_trace() {
 }
 
 /// Calling before initialize must return NotInitialized and write nothing —
-/// the instance Admin key is absent so require_admin_from_instance returns early.
+/// the instance Admin key is absent so require_role returns early.
 #[test]
 fn test_set_escrow_interest_yield_before_initialize_returns_not_initialized() {
     let env = Env::default();

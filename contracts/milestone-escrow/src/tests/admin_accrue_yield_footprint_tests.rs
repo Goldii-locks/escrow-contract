@@ -6,16 +6,18 @@
 //!   * `DataKey::Job`       (instance)   — via `load_job_meta`
 //!   * `DataKey::YieldAccrued` (persistent) — read and then written
 //!
-//! `admin_accrue_yield` now authorizes through `require_admin_from_instance`,
-//! so the admin read and the job-metadata read share the **single** instance
+//! `admin_accrue_yield` now authorizes through `require_role`
+//! (`AdminRole::FeeManager`), which reads the instance `AdminRole` entry and
+//! falls back to the instance `Admin` entry while the role is unassigned, so
+//! the admin read and the job-metadata read share the **single** instance
 //! ledger entry.  The call is down to **two** entries: the instance entry
-//! (`Admin` + `Job`) and the persistent `YieldAccrued` accumulator.
+//! (`AdminRole`/`Admin` + `Job`) and the persistent `YieldAccrued` accumulator.
 //!
-//! The instance copy of `DataKey::Admin` is a complete mirror of the persistent
-//! one — `initialize` writes both, and both `transfer_admin` and
-//! `execute_admin_transfer` keep them in sync — so these tests also pin that a
-//! post-transfer accrual is authorized against the *new* admin and rejected for
-//! the old one, which is what makes the instance read safe to rely on.
+//! The instance copy of `DataKey::Admin` is kept in sync by initialization and
+//! both admin-transfer paths (`transfer_admin` and `execute_admin_transfer`),
+//! so these tests also pin that a post-transfer accrual is authorized against
+//! the *new* admin and rejected for the old one, which is what makes the
+//! instance read safe to rely on.
 //!
 //! Every existing precondition is asserted unchanged: `NotInitialized`,
 //! `Unauthorized`, `InvalidMilestone`, `InvalidAmount` (both the non-positive

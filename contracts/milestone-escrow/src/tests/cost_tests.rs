@@ -270,9 +270,10 @@ fn main_entrypoint_cost_baselines() {
     for index in 0..5u32 {
         setup.escrow.mark_delivered(&setup.freelancer_addr, &index);
     }
-    setup
-        .escrow
-        .approve_milestones(&setup.client_addr, &vec![&env, 0u32, 1u32, 2u32, 3u32, 4u32]);
+    setup.escrow.approve_milestones(
+        &setup.client_addr,
+        &vec![&env, 0u32, 1u32, 2u32, 3u32, 4u32],
+    );
     let approve_milestones_cost = measure("approve_milestones_5", &env);
 
     let costs = [
