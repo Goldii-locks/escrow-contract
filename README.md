@@ -161,6 +161,10 @@ either is set. `emergency_unpause` lets the admin lift both.
 | `pf_alloc_admin_override` | Admin | Admin override for fee allocation |
 | `get_platform_fee_allocation` | Anyone | View current fee allocation |
 | `calculate_platform_fee_split` | Anyone | Calculate fee split for an amount |
+| `propose_treasury_update` | Fee manager | Propose a new fee treasury; applies after a seven-day delay |
+| `apply_treasury_update` | Fee manager | Apply the pending treasury once the delay has passed |
+| `get_treasury` | Anyone | Current fee treasury (the admin until one is applied) |
+| `get_pending_treasury` | Anyone | Pending treasury change and its `effective_at`, if any |
 
 ### Payment Streaming
 
@@ -304,6 +308,8 @@ action — never a caller-supplied calculation.
 | 55 | `DisputePending` | `replace_arbiter` was called while a milestone is `Disputed` |
 | 56 | `ReviewWindowClosed` | `raise_dispute` or `request_revision` was called on a `Delivered` milestone after its auto-release deadline |
 | 57 | `InvalidDeadline` | `set_milestone_due_dates` got a non-zero due date at or before the current ledger timestamp |
+| 58 | `NoPendingTreasuryUpdate` | `apply_treasury_update` was called with no treasury proposal pending |
+| 59 | `TreasuryUpdateNotReady` | `apply_treasury_update` was called before the proposal's `effective_at` (seven days after `propose_treasury_update`) |
 
 ## Milestone States
 
@@ -493,9 +499,9 @@ Read-only getters for frontends and deploy scripts. None needs a signature.
 
 ### Factory error codes
 
-The factory's error codes start at 1001 (#1082), while the escrow's stay in
-1-43, so a bare `Error(Contract, #)` identifies which contract failed. The
-factory's codes:
+The factory's error codes start at 1001 (#1082), while the escrow's start at 1
+and stay below 1001, so a bare `Error(Contract, #)` identifies which contract
+failed. The factory's codes:
 
 | Code | Error | Meaning |
 |---|---|---|
@@ -507,6 +513,11 @@ factory's codes:
 | 1006 | `InvalidDisputeTimeout` | `dispute_timeout_seconds` outside 1-180 days |
 | 1007 | `InvalidToken` | `allow_token` address is not a token contract |
 | 1008 | `EscrowNotFound` | `escrow_at` index outside `0..escrow_count()` |
+| 1009 | `TooManyTokens` | `allow_token` would grow the allow-list past `MAX_ALLOWED_TOKENS` (50) |
+| 1010 | `ArithmeticOverflow` | An arithmetic operation overflowed (for example `escrow_count`) |
+| 1011 | `NoPendingWasmHash` | `activate_wasm_hash` / `cancel_wasm_hash` found no pending WASM hash proposal |
+| 1012 | `InvalidWasmHash` | `propose_wasm_hash` / `set_wasm_hash` got an invalid WASM hash |
+| 1013 | `Paused` | `create_escrow` was called while the factory is paused |
 
 
 ## Deploy (Testnet)
