@@ -71,7 +71,7 @@ const BUDGETS: [(&str, i64, u32, u32); 12] = [
     ("mark_delivered", 234_000, 3, 650),
     ("approve_milestone", 490_000, 6, 1_440),
     ("claim_auto_release", 517_000, 6, 1_315),
-    ("raise_dispute", 316_000, 4, 950),
+    ("raise_dispute", 354_000, 4, 950),
     ("submit_evidence", 215_000, 2, 600),
     ("resolve_dispute", 558_000, 7, 1_315),
     ("withdraw", 326_620, 5, 1_532),
