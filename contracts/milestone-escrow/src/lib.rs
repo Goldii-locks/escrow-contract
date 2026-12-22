@@ -270,6 +270,9 @@ pub enum Error {
     /// A non-zero milestone due date was not in the future at the time
     /// `set_milestone_due_dates` was called.
     InvalidDeadline = 57,
+    /// `cancel_treasury_update` / `apply_treasury_update` was called with no
+    /// pending treasury update.
+    NoPendingTreasuryUpdate = 58,
 }
 
 const MAX_REVISIONS: u32 = 3;
@@ -1110,6 +1113,15 @@ pub struct PendingTreasury {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TreasuryUpdatedEvent {
+    pub treasury: Address,
+}
+
+/// Emitted (`treascxl`) by `cancel_treasury_update` when a pending treasury
+/// change is withdrawn (issue #1115).
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TreasuryUpdateCancelledEvent {
+    pub admin: Address,
     pub treasury: Address,
 }
 
@@ -7781,6 +7793,36 @@ impl MilestoneEscrow {
         Ok(())
     }
 
+    /// Withdraw a pending treasury change before it can be applied
+    /// (issue #1115).
+    ///
+    /// Uses the same `FeeManager` role as `propose_treasury_update` and
+    /// `apply_treasury_update`. The active treasury is unchanged and the
+    /// pending entry is cleared. Emits `treascxl`.
+    ///
+    /// # Errors
+    /// * `NotInitialized` – Contract not initialised.
+    /// * `Unauthorized` – `admin` does not hold the `FeeManager` role.
+    /// * `NoPendingTreasuryUpdate` – No treasury update is pending.
+    pub fn cancel_treasury_update(env: Env, admin: Address) -> Result<(), Error> {
+        Self::ensure_migrated(&env)?;
+        Self::require_role(&env, &admin, AdminRole::FeeManager)?;
+        let pending: PendingTreasury = env
+            .storage()
+            .instance()
+            .get(&DataKey::PendingTreasury)
+            .ok_or(Error::NoPendingTreasuryUpdate)?;
+        env.storage().instance().remove(&DataKey::PendingTreasury);
+        env.events().publish(
+            (symbol_short!("treascxl"),),
+            TreasuryUpdateCancelledEvent {
+                admin,
+                treasury: pending.address,
+            },
+        );
+        Ok(())
+    }
+
     /// Apply a treasury change once its timelock has elapsed.
     pub fn apply_treasury_update(env: Env, admin: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
@@ -7789,7 +7831,7 @@ impl MilestoneEscrow {
             .storage()
             .instance()
             .get(&DataKey::PendingTreasury)
-            .ok_or(Error::NotInitialized)?;
+            .ok_or(Error::NoPendingTreasuryUpdate)?;
         if env.ledger().timestamp() < pending.effective_at {
             return Err(Error::InvalidStatus);
         }

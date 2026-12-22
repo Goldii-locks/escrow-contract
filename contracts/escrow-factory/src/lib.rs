@@ -53,7 +53,7 @@ pub enum Error {
     /// `activate_wasm_hash` or `cancel_wasm_hash` was called with no pending
     /// WASM hash proposal.
     NoPendingWasmHash = 1011,
-    /// `propose_wasm_hash` or `set_wasm_hash` was called with an invalid WASM hash.
+    /// `propose_wasm_hash` was called with an invalid WASM hash.
     InvalidWasmHash = 1012,
     /// `create_escrow` was called while the factory is paused.
     Paused = 1013,

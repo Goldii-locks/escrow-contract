@@ -4,7 +4,7 @@ Every state-changing public entry point on `MilestoneEscrow` and its required
 signer(s).  The rows have matching tests in
 `src/tests/auth_requirements_tests.rs`, except for entry points added after it
 (`rotate_freelancer`, `replace_arbiter`, the signer-set rotation calls,
-`migrate`, milestone amendment, `set_tax_recipient`, the treasury update pair,
+`migrate`, milestone amendment, `set_tax_recipient`, the treasury update functions,
 `mark_delivered_with_hash`, `reclaim_overdue`, `set_milestone_due_dates`), whose
 auth is tested in their own test modules (`treasury_fee_tests.rs`,
 `deliverable_hash_tests.rs` and `overdue_reclaim_tests.rs` for the last five).
@@ -95,6 +95,7 @@ are listed at the bottom as **No auth required**.
 | `set_tax_recipient` | `FeeManager` role (root `admin` by default) | `require_role(AdminRole::FeeManager)` |
 | `propose_treasury_update` | `FeeManager` role (root `admin` by default) | `require_role(AdminRole::FeeManager)` |
 | `apply_treasury_update` | `FeeManager` role (root `admin` by default) | `require_role(AdminRole::FeeManager)` |
+| `cancel_treasury_update` | `FeeManager` role (root `admin` by default) | `require_role(AdminRole::FeeManager)` |
 | `migrate` | `Upgrader` role (root `admin` by default) | `require_role(AdminRole::Upgrader)` |
 | `propose_multisig_config` | `admin` | `require_admin` |
 | `cancel_multisig_config_proposal` | `admin` | `require_admin` |
