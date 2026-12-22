@@ -225,6 +225,7 @@ either is set. `emergency_unpause` lets the admin lift both.
 | `sweep_excess` | Client or Admin | Recover surplus tokens |
 | `get_milestone_spec_hash` | Anyone | Get spec hash for milestone |
 | `get_reputation` | Anyone | Get address reputation |
+| `get_owed` | Anyone | Get amount credited to an address and still withdrawable |
 | `compute_ratio_allocation` | Anyone | Compute ratio allocation (largest remainder) |
 
 Events carry party addresses as extra topics for `getEvents` filtering; see

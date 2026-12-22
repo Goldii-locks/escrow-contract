@@ -2968,6 +2968,14 @@ impl MilestoneEscrow {
             .ok_or(Error::InvalidMilestone)
     }
 
+    /// Push a persistent entry's live-until ledger out to `TTL_EXTEND_TO`
+    /// once it is within `TTL_THRESHOLD` of expiring.
+    fn extend_persistent(env: &Env, key: &DataKey) {
+        env.storage()
+            .persistent()
+            .extend_ttl(key, TTL_THRESHOLD, TTL_EXTEND_TO);
+    }
+
     fn store_milestone(env: &Env, index: u32, milestone: &Milestone) {
         env.storage()
             .persistent()
@@ -4488,7 +4496,7 @@ impl MilestoneEscrow {
     // the only ways to add work are cancelling the whole escrow or leaving
     // the new deliverable unfunded.  Both parties must sign, and the client
     // deposits `amount` into escrow in the same call, so the conservation
-    // invariant `total_amount == Î£ milestone.amounts` holds across the
+    // invariant `total_amount == Σ milestone.amounts` holds across the
     // amendment: `total_amount` grows by exactly `amount` and the escrow
     // token balance grows by exactly `amount`.
     //
@@ -4592,7 +4600,7 @@ impl MilestoneEscrow {
     // `Delivered` or partially-released milestone has work behind it and its
     // remaining balance is already committed to a release/dispute path.  The
     // refund is exact, so the conservation invariant
-    // `total_amount == Î£ milestone.amounts` holds across the amendment.
+    // `total_amount == Σ milestone.amounts` holds across the amendment.
     //
     // # Parameters
     // * `client`          – The job's client; receives the refund.
@@ -5308,6 +5316,7 @@ impl MilestoneEscrow {
             &DataKey::WindowPauseBaseline(milestone_index),
             &Self::current_paused_seconds(&env)?,
         );
+        Self::extend_persistent(&env, &DataKey::WindowPauseBaseline(milestone_index));
 
         env.events().publish(
             (symbol_short!("deliver"), meta.freelancer.clone()),
@@ -6229,6 +6238,9 @@ impl MilestoneEscrow {
                 raised_by: caller.clone(),
             },
         );
+        // A dispute can stay open until the arbiter acts or the timeout lets a
+        // party escalate; an archived entry would stall funds held by it.
+        Self::extend_persistent(env, &DataKey::DisputeInfo(milestone_index));
         // Escalation timeout starts at the dispute (#972). The same key carries
         // the baseline for every milestone clock, and the statuses are
         // mutually exclusive: Pending (due date), Delivered (review) and
@@ -6237,6 +6249,7 @@ impl MilestoneEscrow {
             &DataKey::WindowPauseBaseline(milestone_index),
             &Self::current_paused_seconds(env)?,
         );
+        Self::extend_persistent(env, &DataKey::WindowPauseBaseline(milestone_index));
         milestone.status = MilestoneStatus::Disputed;
         Self::store_milestone(env, milestone_index, &milestone);
 
@@ -6322,6 +6335,7 @@ impl MilestoneEscrow {
             submitted_at,
         });
         env.storage().persistent().set(&key, &dispute_info);
+        Self::extend_persistent(&env, &key);
 
         env.events().publish(
             (symbol_short!("evidence"),),
@@ -9764,6 +9778,27 @@ impl MilestoneEscrow {
             .unwrap_or(0))
     }
 
+    /// Return the amount credited to `address` that it can still `withdraw`.
+    //
+    // Read-only: performs no storage writes, TTL extensions or event
+    // publications, like `get_reputation`. `owed_no_mutation_tests` pins this
+    // with whole-ledger snapshots taken around the call.
+    //
+    // # Returns
+    // * `Ok(n)` where `n` is the stored `DataKey::Owed(address)` credit.
+    // * `Ok(0)` when nothing is credited, including after a `withdraw`.
+    //
+    // # Errors
+    // * `NotInitialized` - Contract has not been initialized.
+    pub fn get_owed(env: Env, address: Address) -> Result<i128, Error> {
+        Self::require_initialized(&env)?;
+        Ok(env
+            .storage()
+            .persistent()
+            .get(&DataKey::Owed(address))
+            .unwrap_or(0))
+    }
+
     // ── escrow_interest_yield: estimator + share-config validation ────────────
 
     /// Estimate the interest yield that would accrue on an escrowed balance
@@ -12644,13 +12679,13 @@ impl MilestoneEscrow {
     // # Algorithm — largest remainder (Hare quota)
     // ```text
     // weightedᵢ = total × weightᵢ
-    // baseáµ¢     = weightedáµ¢ / Î£weights      (floor)
-    // remáµ¢      = weightedáµ¢ % Î£weights      (exact fractional part, scaled)
+    // baseᵢ     = weightedᵢ / Σweights      (floor)
+    // remᵢ      = weightedᵢ % Σweights      (exact fractional part, scaled)
     // residue   = total − Σbaseᵢ            (0 ≤ residue < n)
     // ```
     // The `residue` indivisible units are then handed out one at a time to
-    // the parties with the largest `remáµ¢`, each party receiving at most one.
-    // This is exact rather than approximate: `remáµ¢` is the true numerator of
+    // the parties with the largest `remᵢ`, each party receiving at most one.
+    // This is exact rather than approximate: `remᵢ` is the true numerator of
     // the discarded fraction, so the units go to whoever was rounded down
     // hardest.
     //
@@ -12687,7 +12722,7 @@ impl MilestoneEscrow {
     //
     // # Validation order
     // The total and the weight vector are fully validated *before* the first
-    // division by `Î£weights` is attempted, so a malformed vector can never
+    // division by `Σweights` is attempted, so a malformed vector can never
     // reach the arithmetic and can never trap:
     // 1. `total_amount` ≤ 0                    → `InvalidAmount`
     // 2. `weights` empty, or over the cap      → `InvalidAllocationWeights`

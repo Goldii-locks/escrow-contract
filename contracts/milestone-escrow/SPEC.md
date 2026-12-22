@@ -405,5 +405,6 @@ Single-value getters, also read-only:
 - `get_milestone_spec_hash(index) -> Result<BytesN<32>, Error>`: the milestone's committed description hash. `NotInitialized`, `InvalidMilestone`.
 - `get_revision_count(milestone_index) -> Result<u32, Error>`: revisions requested so far; `0` when none. `NotInitialized`, `InvalidMilestone`.
 - `get_admin_role(role) -> Result<Address, Error>`: the role's assignee, or the root admin when unassigned. `NotInitialized`.
+- `get_owed(address) -> Result<i128, Error>`: amount credited to `address` and not yet withdrawn; `0` when none. No writes, TTL extensions or events. `NotInitialized`.
 - `get_tax_recipient() -> Option<Address>`: `None` when no tax recipient is configured. No errors.
 - `schema_version() -> u32`: storage layout version; `1` on deployments that predate the marker. No errors.
