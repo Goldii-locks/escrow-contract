@@ -115,6 +115,7 @@ freelancer when the client acts and the client otherwise:
 | `pf_set`   | `PlatformFeeAllocationSetEvent`  | state change      |
 | `pf_lock`  | `PlatformFeeAllocationLockedEvent` | state change    |
 | `pf_ovr`   | `PlatformFeeAllocationOverrideEvent` | state change  |
+| `treas_prp`| `TreasuryProposedEvent`          | state change      |
 | `treasury` | `TreasuryUpdatedEvent`           | state change      |
 | `pf_charge`| `PlatformFeeChargedEvent`        | payout fee        |
 | `p_stream` | `PaymentStreamingEvent`          | calculation       |

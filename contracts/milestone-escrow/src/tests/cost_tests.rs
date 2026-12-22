@@ -62,6 +62,9 @@ struct Cost {
 /// runs the schema guard and `DisputeInfo` carries `raised_by` (#997).
 /// `mark_delivered` gained one ledger write when the review window began
 /// recording its pause baseline (#972).
+/// `resolve_dispute` raised to 590k instructions once `increment_reputation`
+/// extends each party's `Reputation` TTL (#1187): two `extend_ttl` calls add
+/// about 26k instructions and no ledger write.
 const BUDGETS: [(&str, i64, u32, u32); 8] = [
     ("initialize", 245_000, 7, 1_910),
     ("fund", 362_000, 4, 1_530),
@@ -70,7 +73,7 @@ const BUDGETS: [(&str, i64, u32, u32); 8] = [
     ("claim_auto_release", 517_000, 6, 1_315),
     ("raise_dispute", 316_000, 4, 950),
     ("submit_evidence", 215_000, 2, 600),
-    ("resolve_dispute", 558_000, 7, 1_315),
+    ("resolve_dispute", 590_000, 7, 1_315),
 ];
 
 fn fixture(env: &Env) -> Fixture<'_> {

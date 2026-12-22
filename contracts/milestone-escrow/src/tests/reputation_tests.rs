@@ -160,3 +160,49 @@ fn reputation_change_emits_event_for_both_parties() {
         assert_eq!(emitted.milestone_index, 0);
     }
 }
+
+/// Remaining TTL, in ledgers, of a party's `Reputation` entry (#1187).
+fn reputation_ttl(env: &Env, contract_id: &Address, party: &Address) -> u32 {
+    use soroban_sdk::testutils::storage::Persistent as _;
+    env.as_contract(contract_id, || {
+        env.storage()
+            .persistent()
+            .get_ttl(&crate::DataKey::Reputation(party.clone()))
+    })
+}
+
+#[test]
+fn increment_reputation_extends_the_entry_ttl_on_each_increment() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let fx = EscrowFixture::new(&env)
+        .milestones(&[1_000_i128, 500_i128])
+        .funded()
+        .build();
+
+    fx.escrow.mark_delivered(&fx.freelancer, &0u32);
+    fx.escrow.approve_milestone(&fx.client, &0u32);
+    for party in [&fx.client, &fx.freelancer] {
+        assert!(
+            reputation_ttl(&env, &fx.contract_id, party) >= crate::TTL_EXTEND_TO,
+            "first increment must extend the Reputation TTL"
+        );
+    }
+
+    // Let the entry age past the extension threshold, then increment again:
+    // the second write must top it back up.
+    let aged = crate::TTL_EXTEND_TO - crate::TTL_THRESHOLD + 1;
+    env.ledger().with_mut(|l| l.sequence_number += aged);
+    for party in [&fx.client, &fx.freelancer] {
+        assert!(reputation_ttl(&env, &fx.contract_id, party) < crate::TTL_THRESHOLD);
+    }
+    fx.escrow.mark_delivered(&fx.freelancer, &1u32);
+    fx.escrow.approve_milestone(&fx.client, &1u32);
+    for party in [&fx.client, &fx.freelancer] {
+        assert_eq!(fx.escrow.get_reputation(party), 2);
+        assert!(
+            reputation_ttl(&env, &fx.contract_id, party) >= crate::TTL_EXTEND_TO,
+            "second increment must extend the Reputation TTL again"
+        );
+    }
+}
