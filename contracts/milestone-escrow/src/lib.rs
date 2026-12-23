@@ -12567,9 +12567,9 @@ impl MilestoneEscrow {
     //
     // # Storage footprint
     // The endpoint is read-only. Every key it reads — `AdminRole(Resolver)`
-    // (and, if unassigned, `Admin`), the former reentrancy guard, `Ep` and
-    // `Job` — lives in **instance** storage, so the whole call touches a
-    // single contract ledger entry (plus the token balance read).
+    // (and, if unassigned, `Admin`), `Ep` and `Job` — lives in **instance**
+    // storage, so the whole call touches a single contract ledger entry (plus
+    // the token balance read).
     // The token balance is fetched once and reused for both the balance
     // guards and the event's `remaining_balance`.
     //
