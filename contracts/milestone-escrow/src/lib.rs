@@ -7947,13 +7947,10 @@ impl MilestoneEscrow {
     // none is set, the stored admin.
     //
     // Storage footprint: the call writes exactly one instance-storage map
-    // key, `DataKey::PlatformFeeAllocation`. Unlike `set_platform_fee_allocation`
-    // / `lock_platform_fee_allocation`, it does not take the
-    // the former reentrancy guard re-entrancy guard: the body performs a
-    // single unconditional `set` with no external or cross-contract calls
-    // between validation and the write, so there is no re-entrancy window to
-    // protect, and omitting the guard's set-true / set-false pair keeps the
-    // invocation to a single written key.
+    // key, `DataKey::PlatformFeeAllocation`. It performs a single unconditional
+    // `set` with no external or cross-contract calls between validation and
+    // the write, so there is no re-entrancy window and no guard flag is
+    // needed.
     pub fn pf_alloc_admin_override(
         env: Env,
         admin: Address,
