@@ -7525,9 +7525,7 @@ impl MilestoneEscrow {
     //    authorise the call (`require_auth`).  Neither party -- nor the admin
     //    -- can freeze the escrow alone; the admin's unilateral path is
     //    `admin_pause_escrow`.
-    // 3. No pause transition may already be mid-execution
-    //    (`EmergencyPauseInProgress`).
-    // 4. The contract must not already be paused (`AlreadyPaused`).  A
+    // 3. The contract must not already be paused (`AlreadyPaused`).  A
     //    redundant pause previously succeeded silently, which let an operator
     //    believe they had taken fresh action during an incident when the
     //    freeze was in fact already in place.
@@ -7536,7 +7534,6 @@ impl MilestoneEscrow {
     // * `NotInitialized`            – No job has been stored.
     // * `Unauthorized`              – `client` / `freelancer` do not match the
     //                                 addresses recorded on the job.
-    // * `EmergencyPauseInProgress`  – A pause transition is already running.
     // * `AlreadyPaused`             – The contract is already paused.
     pub fn emergency_pause(env: Env, client: Address, freelancer: Address) -> Result<(), Error> {
         let meta = Self::load_job_meta(&env)?;
@@ -7581,7 +7578,6 @@ impl MilestoneEscrow {
     // * `Unauthorized`              – `admin` is neither the `Operator` delegate nor, if none is
     //   set, the stored admin.
     // * `NotPaused`                 – The contract is not currently paused.
-    // * `EmergencyPauseInProgress`  – A pause transition is already running.
     pub fn emergency_unpause(env: Env, admin: Address) -> Result<(), Error> {
         Self::require_role(&env, &admin, AdminRole::Operator)?;
 
@@ -7985,13 +7981,10 @@ impl MilestoneEscrow {
     // none is set, the stored admin.
     //
     // Storage footprint: the call writes exactly one instance-storage map
-    // key, `DataKey::PlatformFeeAllocation`. Unlike `set_platform_fee_allocation`
-    // / `lock_platform_fee_allocation`, it does not take the
-    // the former reentrancy guard re-entrancy guard: the body performs a
-    // single unconditional `set` with no external or cross-contract calls
-    // between validation and the write, so there is no re-entrancy window to
-    // protect, and omitting the guard's set-true / set-false pair keeps the
-    // invocation to a single written key.
+    // key, `DataKey::PlatformFeeAllocation`. It performs a single unconditional
+    // `set` with no external or cross-contract calls between validation and
+    // the write, so there is no re-entrancy window and no guard flag is
+    // needed.
     pub fn pf_alloc_admin_override(
         env: Env,
         admin: Address,
@@ -12608,9 +12601,9 @@ impl MilestoneEscrow {
     //
     // # Storage footprint
     // The endpoint is read-only. Every key it reads — `AdminRole(Resolver)`
-    // (and, if unassigned, `Admin`), the former reentrancy guard, `Ep` and
-    // `Job` — lives in **instance** storage, so the whole call touches a
-    // single contract ledger entry (plus the token balance read).
+    // (and, if unassigned, `Admin`), `Ep` and `Job` — lives in **instance**
+    // storage, so the whole call touches a single contract ledger entry (plus
+    // the token balance read).
     // The token balance is fetched once and reused for both the balance
     // guards and the event's `remaining_balance`.
     //
