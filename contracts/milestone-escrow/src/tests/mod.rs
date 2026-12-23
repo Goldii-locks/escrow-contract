@@ -154,6 +154,7 @@ pub(crate) mod testutils;
 mod time_ext_persistence_tests;
 mod time_until_auto_release_tests;
 mod treasury_auth_tests;
+mod treasury_cancel_tests;
 mod treasury_fee_tests;
 mod treasury_timelock_tests;
 mod trigger_auto_release_tests;

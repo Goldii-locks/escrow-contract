@@ -20,6 +20,16 @@ hash for every commit in the `reproducible-wasm` job summary.
   backend decoder must be regenerated. Storage layout is unchanged, so
   `SCHEMA_VERSION` is not bumped.
 
+### Added (milestone-escrow)
+
+- `cancel_treasury_update` withdraws a pending treasury update before it can
+  be applied (#1115). It uses the same `FeeManager` role as
+  `propose_treasury_update` and `apply_treasury_update`, clears the pending
+  entry and emits `treascxl`. With nothing pending, both
+  `cancel_treasury_update` and `apply_treasury_update` return the new
+  `NoPendingTreasuryUpdate` (58); `apply_treasury_update` previously returned
+  `NotInitialized` for a missing pending entry.
+
 ### Changed (escrow-factory, wire format — before first mainnet deploy)
 
 - **Factory error codes renumbered into a dedicated 1001+ range (#1082).**
