@@ -7570,7 +7570,6 @@ impl MilestoneEscrow {
     // * `Unauthorized`              – `admin` is neither the `Operator` delegate nor, if none is
     //   set, the stored admin.
     // * `NotPaused`                 – The contract is not currently paused.
-    // * `EmergencyPauseInProgress`  – A pause transition is already running.
     pub fn emergency_unpause(env: Env, admin: Address) -> Result<(), Error> {
         Self::require_role(&env, &admin, AdminRole::Operator)?;
 
