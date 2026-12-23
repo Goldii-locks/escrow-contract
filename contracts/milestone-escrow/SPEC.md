@@ -38,7 +38,7 @@ PRs that add, remove or change a transition must update this file (see
 ```mermaid
 stateDiagram-v2
     [*] --> Pending: __constructor
-    Pending --> Delivered: mark_delivered
+    Pending --> Delivered: mark_delivered, mark_delivered_with_hash
     Delivered --> Released: approve_milestone, claim_auto_release, approve_partial (full)
     Delivered --> PartiallyReleased: approve_partial
     PartiallyReleased --> PartiallyReleased: approve_partial
@@ -312,8 +312,9 @@ overwritten, so the original approver must opt in again. `cxlappr` carries
 | `unlock_escrow_interest_yield` | admin | yield state locked | unlocks yield state | `yldunlock` |
 | `admin_set_yield_rate` | admin | `assert_not_paused`; not emergency paused; `rate_bps <= 10_000` | stores yield rate | `yldrate` |
 | `admin_accrue_yield` | admin | valid milestone; positive amount | adds to `YieldAccrued` | `yldacc` |
+| `cancel_treasury_update` | `FeeManager` role holder (the admin while unassigned) | pending treasury update | clears pending treasury update | `treascxl` |
 | `sweep_excess` | client or admin | `ensure_migrated`; `ensure_not_paused`; caller is the client or admin (`Unauthorized`); excess > 0 (`NothingToSweep`). Excess is the whole balance for any other token; for the escrow token it is the balance minus outstanding obligations (unreleased remainder of every funded non-terminal milestone, accrued yield and owed `withdraw` credits), and a balance below those obligations fails with `InsufficientBalance` | contract → client, the excess | `sweep` |
-| `upgrade` | `Upgrader` delegate or admin | `Upgrader` role only; runs even while paused/cancel-locked (#973) | installs new contract code and increments the stored version counter | `upgrade` |
+| `upgrade` | `Upgrader` role holder (the admin while unassigned) | `Upgrader` role (the delegate if set, otherwise the stored admin); runs even while paused/cancel-locked (#973) | installs new contract code and increments the stored version counter | `upgrade` |
 | `migrate` | `Upgrader` delegate or admin | `Upgrader` role only; `ensure_not_migrated` (`AlreadyMigrated` when storage is already at `SCHEMA_VERSION`) | rewrites stored entries stepwise (v1→2→3→4→5→6 as needed) and records `SCHEMA_VERSION` | `migrate` |
 
 Upgrade procedure: call `upgrade` to install the new WASM, then call `migrate` before any other state-changing entry point. Once the installed code's `SCHEMA_VERSION` is ahead of stored storage, state-changing calls fail with `MigrationRequired` until `migrate` completes.
@@ -393,7 +394,8 @@ These neither change state nor publish events: `get_job`, `get_reputation`,
 `get_pending_admin_transfer`, `is_escrow_interest_yield_locked`,
 `get_escrow_interest_yield`, `get_yield_info`, `is_multisig_locked`,
 `get_dispute_info`, `get_acceptance`, `get_acceptance_deadline`,
-`get_dispute_timeout` (#971). `get_acceptance` returns
+`get_dispute_timeout` (#971), `get_escrow_state`, `get_milestone_due_at`,
+`get_pending_multisig_config`. `get_acceptance` returns
 `(freelancer, arbiter)`; `get_acceptance_deadline` is `None` until funding
 writes `FundedAt`.
 
@@ -405,5 +407,9 @@ Single-value getters, also read-only:
 - `get_milestone_spec_hash(index) -> Result<BytesN<32>, Error>`: the milestone's committed description hash. `NotInitialized`, `InvalidMilestone`.
 - `get_revision_count(milestone_index) -> Result<u32, Error>`: revisions requested so far; `0` when none. `NotInitialized`, `InvalidMilestone`.
 - `get_admin_role(role) -> Result<Address, Error>`: the role's assignee, or the root admin when unassigned. `NotInitialized`.
+- `get_owed(address) -> Result<i128, Error>`: amount credited to `address` and not yet withdrawn; `0` when none. No writes, TTL extensions or events. `NotInitialized`.
 - `get_tax_recipient() -> Option<Address>`: `None` when no tax recipient is configured. No errors.
 - `schema_version() -> u32`: storage layout version; `1` on deployments that predate the marker. No errors.
+- `get_escrow_state() -> Result<EscrowState, Error>`: one-call snapshot of the job, admin, pause and cancel state, milestone timing, fee allocation, funding mode, acceptance and version. Takes no parameters. `NotInitialized`.
+- `get_milestone_due_at(index) -> Result<u64, Error>`: delivery deadline of milestone `index`, or `0` when none is set. `NotInitialized`, `InvalidMilestone`.
+- `get_pending_multisig_config() -> Option<PendingMultiSigConfig>`: pending signer set, threshold and proposal ID, or `None`. Takes no parameters. No errors.

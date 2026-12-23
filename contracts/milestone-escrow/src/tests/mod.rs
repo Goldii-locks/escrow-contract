@@ -54,11 +54,13 @@ mod dispute_evidence_tests;
 mod dispute_raised_by_tests;
 mod dispute_resolution_branch_tests;
 mod dispute_timeout_tests;
+mod dispute_ttl_tests;
 mod emergency_pause_admin_override_tests;
 mod emergency_pause_allocation_guards_tests;
 mod emergency_pause_split_refund_tests;
 mod emergency_pause_test;
 mod error_variant_usage_tests;
+mod escalate_dispute_rejection_tests;
 mod event_docs_sync_tests;
 mod event_topic_tests;
 mod execute_admin_transfer_tests;
@@ -102,6 +104,7 @@ mod multisig_approval_init_event_tests;
 mod multisig_approval_init_footprint_tests;
 mod multisig_approve_checked_arithmetic_tests;
 mod multisig_approve_footprint_tests;
+mod multisig_config_event_tests;
 mod multisig_config_rotation_tests;
 mod multisig_error_branches_tests;
 mod multisig_legacy_config_tests;
@@ -110,6 +113,7 @@ mod multisig_lock_event_tests;
 mod multisig_split_refund_tests;
 mod multisig_transfer_admin_tests;
 mod overdue_reclaim_tests;
+mod owed_tests;
 mod partial_approval_completion_tests;
 mod partial_auto_release_tests;
 mod pause_window_tests;
@@ -152,6 +156,7 @@ pub(crate) mod testutils;
 mod time_ext_persistence_tests;
 mod time_until_auto_release_tests;
 mod treasury_auth_tests;
+mod treasury_cancel_tests;
 mod treasury_fee_tests;
 mod treasury_getters_tests;
 mod treasury_timelock_tests;
@@ -11929,10 +11934,10 @@ fn test_escrow_interest_yield_unauthorized_admin_fails() {
 //   1. persistent::Admin  — read by require_admin / load_admin
 //   2. instance (Admin, InterestYieldState, …)
 //
-// After the consolidation, Admin is read from instance storage via
-// require_admin_from_instance. InterestYieldState itself later moved to its
-// own persistent key (issue #772) so the instance entry every call loads
-// stays small.
+// Authorization now reads the admin from instance storage via require_role
+// (instance AdminRole, falling back to Admin while the role is unassigned).
+// InterestYieldState itself later moved to its own persistent key (issue
+// #772) so the instance entry every call loads stays small.
 
 /// set_escrow_interest_yield must write InterestYieldState to persistent
 /// storage, while the Admin read stays on the instance copy.
@@ -12106,7 +12111,7 @@ fn test_set_escrow_interest_yield_invalid_ratio_leaves_no_trace() {
 }
 
 /// Calling before initialize must return NotInitialized and write nothing —
-/// the instance Admin key is absent so require_admin_from_instance returns early.
+/// the instance Admin key is absent so require_role returns early.
 #[test]
 fn test_set_escrow_interest_yield_before_initialize_returns_not_initialized() {
     let env = Env::default();

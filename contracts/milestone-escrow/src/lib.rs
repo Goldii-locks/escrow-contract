@@ -270,7 +270,8 @@ pub enum Error {
     /// A non-zero milestone due date was not in the future at the time
     /// `set_milestone_due_dates` was called.
     InvalidDeadline = 57,
-    /// `apply_treasury_update` was called with no treasury proposal pending.
+    /// `cancel_treasury_update` / `apply_treasury_update` was called with no
+    /// pending treasury update.
     NoPendingTreasuryUpdate = 58,
     /// `apply_treasury_update` was called before the pending proposal's
     /// `effective_at` (`TREASURY_UPDATE_DELAY_SECONDS` after the proposal).
@@ -1123,6 +1124,15 @@ pub struct PendingTreasury {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TreasuryUpdatedEvent {
+    pub treasury: Address,
+}
+
+/// Emitted (`treascxl`) by `cancel_treasury_update` when a pending treasury
+/// change is withdrawn (issue #1115).
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TreasuryUpdateCancelledEvent {
+    pub admin: Address,
     pub treasury: Address,
 }
 
@@ -2981,6 +2991,14 @@ impl MilestoneEscrow {
             .ok_or(Error::InvalidMilestone)
     }
 
+    /// Push a persistent entry's live-until ledger out to `TTL_EXTEND_TO`
+    /// once it is within `TTL_THRESHOLD` of expiring.
+    fn extend_persistent(env: &Env, key: &DataKey) {
+        env.storage()
+            .persistent()
+            .extend_ttl(key, TTL_THRESHOLD, TTL_EXTEND_TO);
+    }
+
     fn store_milestone(env: &Env, index: u32, milestone: &Milestone) {
         env.storage()
             .persistent()
@@ -3072,22 +3090,18 @@ impl MilestoneEscrow {
                 .amount
                 .checked_sub(milestone.released_amount)
                 .ok_or(Error::ArithmeticOverflow)?;
-            if remaining > 0 {
-                outstanding = outstanding
-                    .checked_add(remaining)
-                    .ok_or(Error::ArithmeticOverflow)?;
-            }
+            outstanding = outstanding
+                .checked_add(remaining.max(0))
+                .ok_or(Error::ArithmeticOverflow)?;
         }
         let yield_accrued: i128 = env
             .storage()
             .persistent()
             .get(&DataKey::YieldAccrued)
             .unwrap_or(0);
-        if yield_accrued > 0 {
-            outstanding = outstanding
-                .checked_add(yield_accrued)
-                .ok_or(Error::ArithmeticOverflow)?;
-        }
+        outstanding = outstanding
+            .checked_add(yield_accrued.max(0))
+            .ok_or(Error::ArithmeticOverflow)?;
         // Amounts credited to parties whose transfer failed (#755) are still
         // owed and must never be swept.
         outstanding = outstanding
@@ -4501,7 +4515,7 @@ impl MilestoneEscrow {
     // the only ways to add work are cancelling the whole escrow or leaving
     // the new deliverable unfunded.  Both parties must sign, and the client
     // deposits `amount` into escrow in the same call, so the conservation
-    // invariant `total_amount == Î£ milestone.amounts` holds across the
+    // invariant `total_amount == Σ milestone.amounts` holds across the
     // amendment: `total_amount` grows by exactly `amount` and the escrow
     // token balance grows by exactly `amount`.
     //
@@ -4605,7 +4619,7 @@ impl MilestoneEscrow {
     // `Delivered` or partially-released milestone has work behind it and its
     // remaining balance is already committed to a release/dispute path.  The
     // refund is exact, so the conservation invariant
-    // `total_amount == Î£ milestone.amounts` holds across the amendment.
+    // `total_amount == Σ milestone.amounts` holds across the amendment.
     //
     // # Parameters
     // * `client`          – The job's client; receives the refund.
@@ -5321,6 +5335,7 @@ impl MilestoneEscrow {
             &DataKey::WindowPauseBaseline(milestone_index),
             &Self::current_paused_seconds(&env)?,
         );
+        Self::extend_persistent(&env, &DataKey::WindowPauseBaseline(milestone_index));
 
         env.events().publish(
             (symbol_short!("deliver"), meta.freelancer.clone()),
@@ -6242,6 +6257,9 @@ impl MilestoneEscrow {
                 raised_by: caller.clone(),
             },
         );
+        // A dispute can stay open until the arbiter acts or the timeout lets a
+        // party escalate; an archived entry would stall funds held by it.
+        Self::extend_persistent(env, &DataKey::DisputeInfo(milestone_index));
         // Escalation timeout starts at the dispute (#972). The same key carries
         // the baseline for every milestone clock, and the statuses are
         // mutually exclusive: Pending (due date), Delivered (review) and
@@ -6250,6 +6268,7 @@ impl MilestoneEscrow {
             &DataKey::WindowPauseBaseline(milestone_index),
             &Self::current_paused_seconds(env)?,
         );
+        Self::extend_persistent(env, &DataKey::WindowPauseBaseline(milestone_index));
         milestone.status = MilestoneStatus::Disputed;
         Self::store_milestone(env, milestone_index, &milestone);
 
@@ -6335,6 +6354,7 @@ impl MilestoneEscrow {
             submitted_at,
         });
         env.storage().persistent().set(&key, &dispute_info);
+        Self::extend_persistent(&env, &key);
 
         env.events().publish(
             (symbol_short!("evidence"),),
@@ -7516,9 +7536,7 @@ impl MilestoneEscrow {
     //    authorise the call (`require_auth`).  Neither party -- nor the admin
     //    -- can freeze the escrow alone; the admin's unilateral path is
     //    `admin_pause_escrow`.
-    // 3. No pause transition may already be mid-execution
-    //    (`EmergencyPauseInProgress`).
-    // 4. The contract must not already be paused (`AlreadyPaused`).  A
+    // 3. The contract must not already be paused (`AlreadyPaused`).  A
     //    redundant pause previously succeeded silently, which let an operator
     //    believe they had taken fresh action during an incident when the
     //    freeze was in fact already in place.
@@ -7527,7 +7545,6 @@ impl MilestoneEscrow {
     // * `NotInitialized`            – No job has been stored.
     // * `Unauthorized`              – `client` / `freelancer` do not match the
     //                                 addresses recorded on the job.
-    // * `EmergencyPauseInProgress`  – A pause transition is already running.
     // * `AlreadyPaused`             – The contract is already paused.
     pub fn emergency_pause(env: Env, client: Address, freelancer: Address) -> Result<(), Error> {
         let meta = Self::load_job_meta(&env)?;
@@ -7572,7 +7589,6 @@ impl MilestoneEscrow {
     // * `Unauthorized`              – `admin` is neither the `Operator` delegate nor, if none is
     //   set, the stored admin.
     // * `NotPaused`                 – The contract is not currently paused.
-    // * `EmergencyPauseInProgress`  – A pause transition is already running.
     pub fn emergency_unpause(env: Env, admin: Address) -> Result<(), Error> {
         Self::require_role(&env, &admin, AdminRole::Operator)?;
 
@@ -7792,6 +7808,36 @@ impl MilestoneEscrow {
         env.storage().instance().get(&DataKey::PendingTreasury)
     }
 
+    /// Withdraw a pending treasury change before it can be applied
+    /// (issue #1115).
+    ///
+    /// Uses the same `FeeManager` role as `propose_treasury_update` and
+    /// `apply_treasury_update`. The active treasury is unchanged and the
+    /// pending entry is cleared. Emits `treascxl`.
+    ///
+    /// # Errors
+    /// * `NotInitialized` – Contract not initialised.
+    /// * `Unauthorized` – `admin` does not hold the `FeeManager` role.
+    /// * `NoPendingTreasuryUpdate` – No treasury update is pending.
+    pub fn cancel_treasury_update(env: Env, admin: Address) -> Result<(), Error> {
+        Self::ensure_migrated(&env)?;
+        Self::require_role(&env, &admin, AdminRole::FeeManager)?;
+        let pending: PendingTreasury = env
+            .storage()
+            .instance()
+            .get(&DataKey::PendingTreasury)
+            .ok_or(Error::NoPendingTreasuryUpdate)?;
+        env.storage().instance().remove(&DataKey::PendingTreasury);
+        env.events().publish(
+            (symbol_short!("treascxl"),),
+            TreasuryUpdateCancelledEvent {
+                admin,
+                treasury: pending.address,
+            },
+        );
+        Ok(())
+    }
+
     /// Apply a treasury change once its timelock has elapsed.
     pub fn apply_treasury_update(env: Env, admin: Address) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
@@ -7958,13 +8004,10 @@ impl MilestoneEscrow {
     // none is set, the stored admin.
     //
     // Storage footprint: the call writes exactly one instance-storage map
-    // key, `DataKey::PlatformFeeAllocation`. Unlike `set_platform_fee_allocation`
-    // / `lock_platform_fee_allocation`, it does not take the
-    // the former reentrancy guard re-entrancy guard: the body performs a
-    // single unconditional `set` with no external or cross-contract calls
-    // between validation and the write, so there is no re-entrancy window to
-    // protect, and omitting the guard's set-true / set-false pair keeps the
-    // invocation to a single written key.
+    // key, `DataKey::PlatformFeeAllocation`. It performs a single unconditional
+    // `set` with no external or cross-contract calls between validation and
+    // the write, so there is no re-entrancy window and no guard flag is
+    // needed.
     pub fn pf_alloc_admin_override(
         env: Env,
         admin: Address,
@@ -9794,6 +9837,27 @@ impl MilestoneEscrow {
             .unwrap_or(0))
     }
 
+    /// Return the amount credited to `address` that it can still `withdraw`.
+    //
+    // Read-only: performs no storage writes, TTL extensions or event
+    // publications, like `get_reputation`. `owed_no_mutation_tests` pins this
+    // with whole-ledger snapshots taken around the call.
+    //
+    // # Returns
+    // * `Ok(n)` where `n` is the stored `DataKey::Owed(address)` credit.
+    // * `Ok(0)` when nothing is credited, including after a `withdraw`.
+    //
+    // # Errors
+    // * `NotInitialized` - Contract has not been initialized.
+    pub fn get_owed(env: Env, address: Address) -> Result<i128, Error> {
+        Self::require_initialized(&env)?;
+        Ok(env
+            .storage()
+            .persistent()
+            .get(&DataKey::Owed(address))
+            .unwrap_or(0))
+    }
+
     // ── escrow_interest_yield: estimator + share-config validation ────────────
 
     /// Estimate the interest yield that would accrue on an escrowed balance
@@ -9891,11 +9955,12 @@ impl MilestoneEscrow {
     // Every guard runs before this function reads the payload ledger entry or
     // performs its single write, in this order:
     //
-    // 1. **Authorization** — `require_admin_from_instance` performs
-    //    `admin.require_auth()` (so a transaction that omits the admin
-    //    signature is rejected by the host before the contract body executes)
-    //    and then compares against the stored admin.  Being first, an
-    //    unauthorized caller learns nothing about the configuration.
+    // 1. **Authorization** — `require_role` (for `AdminRole::FeeManager`)
+    //    performs `admin.require_auth()` (so a transaction that omits the
+    //    caller's signature is rejected by the host before the contract body
+    //    executes), then reads the instance `AdminRole` entry and falls back
+    //    to the instance `Admin` entry when the role is unassigned.  Being
+    //    first, an unauthorized caller learns nothing about the configuration.
     // 2. **Illegal source state** — a funded escrow is refused with
     //    `AlreadyFunded` (the admin may not move yield between the parties
     //    after they committed funds), then `ensure_interest_yield_writable`
@@ -9915,10 +9980,11 @@ impl MilestoneEscrow {
     //
     // ## Storage-footprint note
     //
-    // The admin check and the funded check both read the contract-instance
-    // entry (`require_admin_from_instance`, `DataKey::Job`), so together they
-    // add a single ledger entry. `InterestYieldState` is cold configuration in
-    // persistent storage (issue #772); the precondition guard issues exactly
+    // Authorization and the funded check both read contract-instance storage:
+    // `require_role` reads the instance `AdminRole` (and falls back to the
+    // instance `Admin` when unassigned), and the `DataKey::Job` funded check
+    // reads the same instance entry. `InterestYieldState` is cold configuration
+    // in persistent storage (issue #772); the precondition guard issues exactly
     // one read of it before the single write.
     //
     // # Errors
@@ -10077,11 +10143,12 @@ impl MilestoneEscrow {
     // Both guards run before this function performs its single ledger write, in
     // this order:
     //
-    // 1. **Authorization** — `require_admin_from_instance` performs
-    //    `admin.require_auth()` (so a transaction that omits the admin
-    //    signature is rejected by the host before the contract body executes)
-    //    and then compares against the stored admin.  Being first, an
-    //    unauthorized caller learns nothing about the lock: it cannot
+    // 1. **Authorization** — `require_role` (for `AdminRole::FeeManager`)
+    //    performs `admin.require_auth()` (so a transaction that omits the
+    //    caller's signature is rejected by the host before the contract body
+    //    executes), then reads the instance `AdminRole` entry and falls back
+    //    to the instance `Admin` entry when the role is unassigned.  Being
+    //    first, an unauthorized caller learns nothing about the lock: it cannot
     //    distinguish “already locked” from “not configured” on an escrow it
     //    is not allowed to administer.
     // 2. **Illegal source state** — an absent `InterestYieldState` entry is
@@ -10102,12 +10169,11 @@ impl MilestoneEscrow {
     //
     // ## Storage-footprint note
     //
-    // Like `set_escrow_interest_yield`, this function uses
-    // `require_admin_from_instance` rather than the standard `require_admin`
-    // helper, so the admin verification read lands on the contract-instance
-    // entry every call loads anyway rather than adding the persistent `Admin`
-    // entry; the `InterestYieldState` read/write is on its own persistent key
-    // (issue #772).
+    // Like `set_escrow_interest_yield`, this function authorizes through
+    // `require_role` (for `AdminRole::FeeManager`), which reads the instance
+    // `AdminRole` entry and falls back to the instance `Admin` entry when the
+    // role is unassigned. The `InterestYieldState` read/write is on its own
+    // persistent key (issue #772).
     //
     // # Errors
     // Listed in evaluation order; a call that violates more than one guard
@@ -10491,18 +10557,16 @@ impl MilestoneEscrow {
     //
     // ## Storage-footprint note
     //
-    // This function authorizes through `require_admin_from_instance` rather
-    // than the standard `require_admin` helper, so the admin verification read
-    // (`DataKey::Admin`, instance) and the job-metadata read it performs right
-    // after (`DataKey::Job`, instance) share the **same single ledger entry**.
-    //
-    // That drops the separate persistent `DataKey::Admin` entry from the call:
-    // one invocation now touches two ledger entries — the instance entry
-    // (`Admin` + `Job`) and the persistent `YieldAccrued` accumulator — instead
-    // of three.  The instance copy of `DataKey::Admin` is a complete mirror of
-    // the persistent one: `initialize` writes both, and both admin-transfer
-    // paths (`transfer_admin` and `execute_admin_transfer`) keep them in sync,
-    // so authorizing against the instance copy cannot accept a stale admin.
+    // This function authorizes through `require_role` (for
+    // `AdminRole::FeeManager`), which reads the instance `AdminRole` entry and
+    // falls back to the instance `Admin` entry when the role is unassigned.
+    // The subsequent job-metadata read (`DataKey::Job`, instance) lands on the
+    // same contract-instance entry, so authorization and job-meta share
+    // instance storage. One invocation touches two ledger entries overall — the
+    // instance entry (`AdminRole`/`Admin` + `Job`) and the persistent
+    // `YieldAccrued` accumulator. The instance `Admin` copy is kept in sync by
+    // initialization and both admin-transfer paths (`transfer_admin` and
+    // `execute_admin_transfer`).
     //
     // # Parameters
     // * `admin`           – Must hold the `FeeManager` role (root admin by default).
@@ -10526,8 +10590,9 @@ impl MilestoneEscrow {
         accrued_amount: i128,
     ) -> Result<(), Error> {
         Self::ensure_migrated(&env)?;
-        // Authorize from instance storage so the admin read shares a ledger
-        // entry with the `DataKey::Job` read below (see the rustdoc note).
+        // Authorize via `require_role` (instance `AdminRole`, falling back to
+        // instance `Admin`) so authorization shares instance storage with the
+        // `DataKey::Job` read below (see the rustdoc note).
         Self::require_role(&env, &admin, AdminRole::FeeManager)?;
 
         let meta = Self::load_job_meta(&env)?;
@@ -12564,9 +12629,9 @@ impl MilestoneEscrow {
     //
     // # Storage footprint
     // The endpoint is read-only. Every key it reads — `AdminRole(Resolver)`
-    // (and, if unassigned, `Admin`), the former reentrancy guard, `Ep` and
-    // `Job` — lives in **instance** storage, so the whole call touches a
-    // single contract ledger entry (plus the token balance read).
+    // (and, if unassigned, `Admin`), `Ep` and `Job` — lives in **instance**
+    // storage, so the whole call touches a single contract ledger entry (plus
+    // the token balance read).
     // The token balance is fetched once and reused for both the balance
     // guards and the event's `remaining_balance`.
     //
@@ -12674,13 +12739,13 @@ impl MilestoneEscrow {
     // # Algorithm — largest remainder (Hare quota)
     // ```text
     // weightedᵢ = total × weightᵢ
-    // baseáµ¢     = weightedáµ¢ / Î£weights      (floor)
-    // remáµ¢      = weightedáµ¢ % Î£weights      (exact fractional part, scaled)
+    // baseᵢ     = weightedᵢ / Σweights      (floor)
+    // remᵢ      = weightedᵢ % Σweights      (exact fractional part, scaled)
     // residue   = total − Σbaseᵢ            (0 ≤ residue < n)
     // ```
     // The `residue` indivisible units are then handed out one at a time to
-    // the parties with the largest `remáµ¢`, each party receiving at most one.
-    // This is exact rather than approximate: `remáµ¢` is the true numerator of
+    // the parties with the largest `remᵢ`, each party receiving at most one.
+    // This is exact rather than approximate: `remᵢ` is the true numerator of
     // the discarded fraction, so the units go to whoever was rounded down
     // hardest.
     //
@@ -12717,7 +12782,7 @@ impl MilestoneEscrow {
     //
     // # Validation order
     // The total and the weight vector are fully validated *before* the first
-    // division by `Î£weights` is attempted, so a malformed vector can never
+    // division by `Σweights` is attempted, so a malformed vector can never
     // reach the arithmetic and can never trap:
     // 1. `total_amount` ≤ 0                    → `InvalidAmount`
     // 2. `weights` empty, or over the cap      → `InvalidAllocationWeights`

@@ -5,7 +5,7 @@ use std::println;
 
 use crate::{
     test::{decision_hash, dispute_reason_hash},
-    MilestoneEscrow, MilestoneEscrowClient,
+    DataKey, MilestoneEscrow, MilestoneEscrowClient,
 };
 use soroban_sdk::{
     testutils::{Address as _, EnvTestConfig, Ledger as _},
@@ -17,6 +17,7 @@ const AUTO_RELEASE_SECONDS: u64 = 604_800;
 const INITIAL_TIMESTAMP: u64 = 1_700_000_000;
 
 struct Fixture<'a> {
+    contract_id: Address,
     client_addr: Address,
     freelancer_addr: Address,
     arbiter_addr: Address,
@@ -62,18 +63,28 @@ struct Cost {
 /// runs the schema guard and `DisputeInfo` carries `raised_by` (#997).
 /// `mark_delivered` gained one ledger write when the review window began
 /// recording its pause baseline (#972).
-const BUDGETS: [(&str, i64, u32, u32); 8] = [
+/// The additional flows were measured on 2026-12-21; instruction and write
+/// byte budgets include ~10% headroom, while write-entry budgets remain exact.
+const BUDGETS: [(&str, i64, u32, u32); 12] = [
     ("initialize", 245_000, 7, 1_910),
     ("fund", 362_000, 4, 1_530),
     ("mark_delivered", 234_000, 3, 650),
     ("approve_milestone", 490_000, 6, 1_440),
     ("claim_auto_release", 517_000, 6, 1_315),
-    ("raise_dispute", 316_000, 4, 950),
+    ("raise_dispute", 354_000, 4, 950),
     ("submit_evidence", 215_000, 2, 600),
     ("resolve_dispute", 558_000, 7, 1_315),
+    ("withdraw", 326_620, 5, 1_532),
+    ("cancel_escrow", 225_389, 2, 1_180),
+    ("add_milestone", 441_907, 6, 2_090),
+    ("approve_milestones_5", 1_414_551, 10, 3_116),
 ];
 
 fn fixture(env: &Env) -> Fixture<'_> {
+    fixture_with_milestones(env, &[MILESTONE_AMOUNT])
+}
+
+fn fixture_with_milestones<'a>(env: &'a Env, amounts: &[i128]) -> Fixture<'a> {
     env.ledger().set_timestamp(INITIAL_TIMESTAMP);
     let client_addr = Address::generate(env);
     let freelancer_addr = Address::generate(env);
@@ -82,9 +93,13 @@ fn fixture(env: &Env) -> Fixture<'_> {
     let token_contract_id = env
         .register_stellar_asset_contract_v2(admin_addr.clone())
         .address();
-    token::StellarAssetClient::new(env, &token_contract_id).mint(&client_addr, &MILESTONE_AMOUNT);
-    let amounts = vec![env, MILESTONE_AMOUNT];
-    let spec_hashes = crate::spec_hashes_for(&amounts);
+    let total_amount: i128 = amounts.iter().copied().sum();
+    token::StellarAssetClient::new(env, &token_contract_id).mint(&client_addr, &total_amount);
+    let mut milestone_amounts = soroban_sdk::Vec::new(env);
+    for amount in amounts {
+        milestone_amounts.push_back(*amount);
+    }
+    let spec_hashes = crate::spec_hashes_for(&milestone_amounts);
     let contract_id = env.register(MilestoneEscrow, ());
     let escrow = MilestoneEscrowClient::new(env, &contract_id);
     escrow.initialize(
@@ -94,11 +109,12 @@ fn fixture(env: &Env) -> Fixture<'_> {
         &arbiter_addr,
         &token_contract_id,
         &AUTO_RELEASE_SECONDS,
-        &amounts,
+        &milestone_amounts,
         &spec_hashes,
     );
 
     Fixture {
+        contract_id,
         client_addr,
         freelancer_addr,
         arbiter_addr,
@@ -214,6 +230,52 @@ fn main_entrypoint_cost_baselines() {
         .resolve_dispute(&setup.arbiter_addr, &0, &true, &decision_hash(&env));
     let resolve_dispute_cost = measure("resolve_dispute", &env);
 
+    let env = new_env();
+    let setup = fixture(&env);
+    token::StellarAssetClient::new(&env, &setup._token_contract_id)
+        .mint(&setup.contract_id, &MILESTONE_AMOUNT);
+    env.as_contract(&setup.contract_id, || {
+        env.storage().persistent().set(
+            &DataKey::Owed(setup.freelancer_addr.clone()),
+            &MILESTONE_AMOUNT,
+        );
+        env.storage()
+            .instance()
+            .set(&DataKey::TotalOwed, &MILESTONE_AMOUNT);
+    });
+    setup.escrow.withdraw(&setup.freelancer_addr);
+    let withdraw_cost = measure("withdraw", &env);
+
+    let env = new_env();
+    let setup = fixture(&env);
+    fund(&setup);
+    setup.escrow.cancel_escrow(&setup.client_addr);
+    let cancel_escrow_cost = measure("cancel_escrow", &env);
+
+    let env = new_env();
+    let setup = fixture(&env);
+    fund(&setup);
+    token::StellarAssetClient::new(&env, &setup._token_contract_id)
+        .mint(&setup.client_addr, &MILESTONE_AMOUNT);
+    setup.escrow.add_milestone(
+        &setup.client_addr,
+        &setup.freelancer_addr,
+        &MILESTONE_AMOUNT,
+    );
+    let add_milestone_cost = measure("add_milestone", &env);
+
+    let env = new_env();
+    let setup = fixture_with_milestones(&env, &[MILESTONE_AMOUNT; 5]);
+    fund(&setup);
+    for index in 0..5u32 {
+        setup.escrow.mark_delivered(&setup.freelancer_addr, &index);
+    }
+    setup.escrow.approve_milestones(
+        &setup.client_addr,
+        &vec![&env, 0u32, 1u32, 2u32, 3u32, 4u32],
+    );
+    let approve_milestones_cost = measure("approve_milestones_5", &env);
+
     let costs = [
         initialize_cost,
         fund_cost,
@@ -223,6 +285,10 @@ fn main_entrypoint_cost_baselines() {
         raise_dispute_cost,
         submit_evidence_cost,
         resolve_dispute_cost,
+        withdraw_cost,
+        cancel_escrow_cost,
+        add_milestone_cost,
+        approve_milestones_cost,
     ];
 
     println!("\nMain entry-point resource costs");

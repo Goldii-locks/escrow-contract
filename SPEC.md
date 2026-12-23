@@ -19,6 +19,13 @@ Each milestone carries a `MilestoneStatus`:
 | `Disputed`          | Frozen for arbitration.                                              |
 | `Split`             | Settled by an arbiter-directed split. Terminal.                      |
 
+`mark_delivered(freelancer, milestone_index)` is the legacy delivery path and
+records an all-zero deliverable hash. `mark_delivered_with_hash(freelancer,
+milestone_index, deliverable)` is the preferred path: it takes a 32-byte
+`deliverable` hash, stores it on the milestone and echoes it in the `deliver`
+event. Both move the milestone from `Pending` to `Delivered` with the same
+guards and errors.
+
 ## Funding modes
 
 The escrow supports two funding modes.
@@ -154,6 +161,19 @@ Notes:
   and the cancellation / auto-release paths — `raise_dispute` is not the
   mechanism for non-delivery.
 - When a dispute is rejected, no milestone or storage state is mutated.
+
+## Read-only helpers
+
+- `get_escrow_state()` takes no parameters and returns one snapshot of the job,
+  the admin, both pause flags, the cancellation state, per-milestone timing,
+  the platform-fee allocation, funding mode, acceptance and version. It returns
+  `NotInitialized` before initialization and writes nothing.
+- `get_milestone_due_at(index)` returns the delivery deadline of milestone
+  `index`, or `0` when none is set. It returns `NotInitialized` or
+  `InvalidMilestone`.
+- `get_pending_multisig_config()` takes no parameters and returns the pending
+  signer-set change (`PendingMultiSigConfig`: signers, threshold and
+  `proposal_id`), or `None` when nothing is pending. It returns no errors.
 
 ## Events
 

@@ -126,6 +126,9 @@ jobs:
       - name: Check for orphaned test modules
         run: python3 scripts/check-orphan-test-modules.py
 
+      - name: Check public functions are documented
+        run: python3 scripts/check-documented-functions.py
+
       - name: Check toolchain versions
         run: python3 scripts/check-toolchain-versions.py
 
@@ -311,12 +314,11 @@ jobs:
     # Issue #744: clients hand-encode ScVals today (backend build-tx mapper,
     # frontend initialize call) and their decoding of get_job /
     # get_whitelisted_tokens is broken precisely because nothing pins the
-    # contract's types. Generate TypeScript bindings from the built wasm for
-    # every main build and publish them as a versioned GitHub Package on
-    # release, so client repos can switch to a typed client instead of
-    # spelling out { type: "u64", value } by hand.
-    # The bindings carry no contract id; consumers pass the deployed escrow's
-    # id when instantiating the client (see docs/typescript-bindings.md).
+    # contract's types. Generate TypeScript bindings from both built contracts
+    # for every main build and publish them as versioned GitHub Packages on
+    # release.
+    # The bindings carry no contract id; consumers pass the deployed
+    # contract's id when instantiating the client (see docs/typescript-bindings.md).
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: test
@@ -345,8 +347,11 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: Build WASM
+      - name: Build escrow WASM
         run: stellar contract build --manifest-path contracts/milestone-escrow/Cargo.toml
+
+      - name: Build factory WASM
+        run: stellar contract build --manifest-path contracts/escrow-factory/Cargo.toml
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -354,12 +359,16 @@ jobs:
 
       - name: Generate TypeScript bindings
         # The bindings carry no contract id: consumers pass the deployed
-        # escrow's id when they create the client (docs/typescript-bindings.md).
+        # contract's id when they create the client (docs/typescript-bindings.md).
         run: |
           set -euo pipefail
           stellar contract bindings typescript \
             --wasm target/wasm32v1-none/release/milestone_escrow.wasm \
             --output-dir bindings/ts \
+            --overwrite
+          stellar contract bindings typescript \
+            --wasm target/wasm32v1-none/release/escrow_factory.wasm \
+            --output-dir bindings/factory-ts \
             --overwrite
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
@@ -370,23 +379,37 @@ jobs:
           npm pkg set name=@goldii-locks/milestone-escrow-bindings version="$VERSION"
           npm install
           npm run build
+          cd ../factory-ts
+          npm pkg set name=@goldii-locks/escrow-factory-bindings version="$VERSION"
+          npm install
+          npm run build
           {
             echo "### TypeScript bindings"
             echo
             echo "- package version: \`$VERSION\`"
+            echo "- packages: \`@goldii-locks/milestone-escrow-bindings\`, \`@goldii-locks/escrow-factory-bindings\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload bindings
+      - name: Upload escrow bindings
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: milestone-escrow-bindings-ts-${{ github.sha }}
           path: |
             bindings/ts/
             !bindings/ts/node_modules/
+          if-no-files-found: error
+
+      - name: Upload factory bindings
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: escrow-factory-bindings-ts-${{ github.sha }}
+          path: |
+            bindings/factory-ts/
+            !bindings/factory-ts/node_modules/
+          if-no-files-found: error
 
   publish-bindings:
-    # On a v* tag, publish the bindings built above as a versioned package in
-    # GitHub Packages so client repos can depend on it (issue #744).
+    # On a v* tag, publish both generated contract clients to GitHub Packages.
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -400,14 +423,25 @@ jobs:
           name: milestone-escrow-bindings-ts-${{ github.sha }}
           path: bindings/ts
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: escrow-factory-bindings-ts-${{ github.sha }}
+          path: bindings/factory-ts
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           registry-url: https://npm.pkg.github.com
           scope: '@goldii-locks'
 
-      - name: Publish
+      - name: Publish milestone escrow bindings
         working-directory: bindings/ts
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish escrow factory bindings
+        working-directory: bindings/factory-ts
         run: npm publish --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

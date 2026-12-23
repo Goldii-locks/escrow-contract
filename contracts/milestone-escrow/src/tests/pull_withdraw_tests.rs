@@ -11,7 +11,7 @@ use crate::{DataKey, Error, MilestoneEscrow, MilestoneEscrowClient, WithdrawnEve
 use soroban_sdk::testutils::{Address as _, IssuerFlags};
 use soroban_sdk::{symbol_short, token, vec, Address, Env, Symbol, TryIntoVal};
 
-fn setup_revocable_escrow(
+pub(super) fn setup_revocable_escrow(
     env: &Env,
 ) -> (
     Address,
