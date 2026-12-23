@@ -53,23 +53,25 @@ snapshots:
 # Steps, in order:
 #   1. check-orphan-snapshots.py    – no stale golden snapshots
 #   2. check-orphan-test-modules.py – no unreferenced .rs test files
-#   3. check-toolchain-versions.py  – pinned versions consistent
-#   4. fmt --check (milestone-escrow)
-#   5. clippy -D warnings (milestone-escrow)
-#   6. rustdoc -D warnings (milestone-escrow)
-#   7. rustdoc -D warnings (escrow-factory)
-#   8. cost_tests::main_entrypoint_cost_baselines
-#   9. cargo test (milestone-escrow)
-#  10. golden snapshots unchanged
-#  11. fmt --check (escrow-factory)
-#  12. clippy -D warnings (escrow-factory)
-#  13. cargo test (escrow-factory)
+#   3. check-documented-functions.py – every public function is in markdown
+#   4. check-toolchain-versions.py  – pinned versions consistent
+#   5. fmt --check (milestone-escrow)
+#   6. clippy -D warnings (milestone-escrow)
+#   7. rustdoc -D warnings (milestone-escrow)
+#   8. rustdoc -D warnings (escrow-factory)
+#   9. cost_tests::main_entrypoint_cost_baselines
+#  10. cargo test (milestone-escrow)
+#  11. golden snapshots unchanged
+#  12. fmt --check (escrow-factory)
+#  13. clippy -D warnings (escrow-factory)
+#  14. cargo test (escrow-factory)
 # ---------------------------------------------------------------------------
 
 # Run every pre-wasm check that CI runs before the WASM build steps
 ci:
     python3 scripts/check-orphan-snapshots.py
     python3 scripts/check-orphan-test-modules.py
+    python3 scripts/check-documented-functions.py
     python3 scripts/check-toolchain-versions.py
     cargo fmt --manifest-path contracts/milestone-escrow/Cargo.toml --check
     cargo clippy --manifest-path contracts/milestone-escrow/Cargo.toml --all-targets -- -D warnings

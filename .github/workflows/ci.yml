@@ -126,6 +126,9 @@ jobs:
       - name: Check for orphaned test modules
         run: python3 scripts/check-orphan-test-modules.py
 
+      - name: Check public functions are documented
+        run: python3 scripts/check-documented-functions.py
+
       - name: Check toolchain versions
         run: python3 scripts/check-toolchain-versions.py
 
