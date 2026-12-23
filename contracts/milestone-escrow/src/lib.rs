@@ -7517,9 +7517,7 @@ impl MilestoneEscrow {
     //    authorise the call (`require_auth`).  Neither party -- nor the admin
     //    -- can freeze the escrow alone; the admin's unilateral path is
     //    `admin_pause_escrow`.
-    // 3. No pause transition may already be mid-execution
-    //    (`EmergencyPauseInProgress`).
-    // 4. The contract must not already be paused (`AlreadyPaused`).  A
+    // 3. The contract must not already be paused (`AlreadyPaused`).  A
     //    redundant pause previously succeeded silently, which let an operator
     //    believe they had taken fresh action during an incident when the
     //    freeze was in fact already in place.
@@ -7528,7 +7526,6 @@ impl MilestoneEscrow {
     // * `NotInitialized`            – No job has been stored.
     // * `Unauthorized`              – `client` / `freelancer` do not match the
     //                                 addresses recorded on the job.
-    // * `EmergencyPauseInProgress`  – A pause transition is already running.
     // * `AlreadyPaused`             – The contract is already paused.
     pub fn emergency_pause(env: Env, client: Address, freelancer: Address) -> Result<(), Error> {
         let meta = Self::load_job_meta(&env)?;
