@@ -7,8 +7,11 @@
 //! `withdraw`, which only succeeds once the account can receive again.
 
 use crate::test::{decision_hash, dispute_reason_hash};
-use crate::{DataKey, Error, MilestoneEscrow, MilestoneEscrowClient, WithdrawnEvent};
-use soroban_sdk::testutils::{Address as _, IssuerFlags};
+use crate::{
+    CreditedEvent, DataKey, Error, MilestoneEscrow, MilestoneEscrowClient, WithdrawnEvent,
+    TTL_EXTEND_TO, TTL_THRESHOLD,
+};
+use soroban_sdk::testutils::{storage::Persistent as _, Address as _, IssuerFlags, Ledger};
 use soroban_sdk::{symbol_short, token, vec, Address, Env, Symbol, TryIntoVal};
 
 pub(super) fn setup_revocable_escrow(
@@ -58,6 +61,21 @@ pub(super) fn setup_revocable_escrow(
         client,
         contract_id,
     )
+}
+
+fn credited_events(env: &Env) -> std::vec::Vec<(Address, CreditedEvent)> {
+    crate::all_event_tuples(env)
+        .iter()
+        .filter_map(|(_, topics, data)| {
+            let name: Symbol = topics.get(0)?.try_into_val(env).ok()?;
+            if name != symbol_short!("credited") {
+                return None;
+            }
+            let recipient: Address = topics.get(1)?.try_into_val(env).ok()?;
+            let event: CreditedEvent = data.try_into_val(env).ok()?;
+            Some((recipient, event))
+        })
+        .collect()
 }
 
 #[test]
@@ -132,10 +150,69 @@ fn test_payout_with_trustline_is_pushed_directly() {
     // Nothing is credited when the push succeeds.
     assert_eq!(token_client.balance(&freelancer_addr), 1_000);
     assert_eq!(token_client.balance(&contract_id), 0);
+    assert!(credited_events(&env).is_empty());
     assert_eq!(
         client.try_withdraw(&freelancer_addr),
         Err(Ok(Error::InvalidAmount))
     );
+}
+
+#[test]
+fn test_credited_event_is_indexed_and_reports_the_new_owed_total() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (client_addr, freelancer_addr, token_admin, _, client, _) = setup_revocable_escrow(&env);
+
+    client.mark_delivered(&freelancer_addr, &0u32);
+    token_admin.set_authorized(&freelancer_addr, &false);
+    client.approve_milestone(&client_addr, &0u32);
+
+    assert_eq!(
+        credited_events(&env),
+        std::vec![(
+            freelancer_addr,
+            CreditedEvent {
+                amount: 1_000,
+                total_owed: 1_000,
+            },
+        )]
+    );
+}
+
+#[test]
+fn test_owed_credit_ttl_survives_idle_period_and_withdraw_succeeds() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let (client_addr, freelancer_addr, token_admin, token_client, client, contract_id) =
+        setup_revocable_escrow(&env);
+    client.mark_delivered(&freelancer_addr, &0u32);
+    token_admin.set_authorized(&freelancer_addr, &false);
+    client.approve_milestone(&client_addr, &0u32);
+
+    let owed_key = DataKey::Owed(freelancer_addr.clone());
+    let live_until = env.as_contract(&contract_id, || {
+        env.storage().persistent().get_ttl(&owed_key)
+    });
+    assert!(
+        live_until >= TTL_EXTEND_TO,
+        "owed credit TTL should be extended when it is written"
+    );
+
+    let sequence = env.ledger().sequence();
+    env.ledger()
+        .set_sequence_number(sequence + TTL_THRESHOLD + 1);
+    assert!(
+        env.as_contract(&contract_id, || {
+            env.storage().persistent().has(&owed_key)
+        }),
+        "owed credit should remain available after the default TTL threshold"
+    );
+
+    token_admin.set_authorized(&freelancer_addr, &true);
+    client.withdraw(&freelancer_addr);
+    assert_eq!(token_client.balance(&freelancer_addr), 1_000);
 }
 
 /// A credited refund stays owed to the client, so `sweep_excess` must not

@@ -26,6 +26,7 @@ freelancer when the client acts and the client otherwise:
 | `acceptarb`| `arbiter`, `client`                   |
 | `msfund`   | `client`, `freelancer`                |
 | `withdraw` | `caller`, counterparty (`recipient` in the body) |
+| `credited` | `recipient` |
 | `sweep`    | `client`, `freelancer`                |
 | `overdue`  | `client`, `freelancer`                |
 | `unaccref` | `client`, `freelancer`                |
@@ -51,6 +52,7 @@ freelancer when the client acts and the client otherwise:
 | `unaccref` | `UnacceptedWithdrawnEvent`       | state change      |
 | `overdue`  | `OverdueReclaimedEvent`          | state change      |
 | `withdraw` | `WithdrawnEvent`                 | state change      |
+| `credited` | `CreditedEvent`                  | state change      |
 | `freerot`  | `FreelancerRotatedEvent`         | state change      |
 | `arbchg`   | `ArbiterReplacedEvent`           | state change      |
 | `rolechg`  | `AdminRoleChangedEvent`          | state change      |
@@ -128,6 +130,18 @@ freelancer when the client acts and the client otherwise:
 | `taxpaid`  | `TaxPaidEvent`                   | state change      |
 | `taxwh`    | `TaxWithholdingDeductionsEvent`  | calculation       |
 | `cxlspref` | `CancelSplitRefundCalculatedEvent` | calculation     |
+
+### `credited`
+
+Emitted by settlement when a payout transfer fails and the amount is added to
+the recipient's persistent owed balance.
+
+**Topics:** `credited`, `recipient`.
+
+**Data (`CreditedEvent`):** `{ amount: i128, total_owed: i128 }`. `amount` is
+the credit from this settlement; `total_owed` is the recipient's cumulative
+withdrawable balance after the credit. Successful direct transfers emit no
+`credited` event.
 
 ## Dispute records
 

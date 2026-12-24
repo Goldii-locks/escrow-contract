@@ -175,6 +175,25 @@ Notes:
   signer-set change (`PendingMultiSigConfig`: signers, threshold and
   `proposal_id`), or `None` when nothing is pending. It returns no errors.
 
+## Treasury recipient updates
+
+The `FeeManager` role holder (the root admin while no delegate is assigned)
+controls the platform-fee recipient. `propose_treasury_update(admin, treasury)`
+validates the address and stores it as pending until
+`TREASURY_UPDATE_DELAY_SECONDS` (seven days) after the proposal timestamp.
+Proposing again replaces the pending address and restarts the delay.
+
+`apply_treasury_update(admin)` applies the pending recipient only once its
+effective timestamp has arrived, clears the pending proposal and emits
+`treasury` (`TreasuryUpdatedEvent { treasury }`). Applying early returns
+`InvalidStatus`; applying with no pending update returns
+`NoPendingTreasuryUpdate`. Both entry points return `NotInitialized` when the
+contract has not been initialized, `MigrationRequired` when storage needs
+migration, and `Unauthorized` when the caller does not hold the `FeeManager`
+role. Proposal additionally returns `InvalidAddress` for an invalid recipient
+and `ArithmeticOverflow` if the effective timestamp cannot be calculated.
+Proposal itself emits no event.
+
 ## Events
 
 See [`EVENTS.md`](EVENTS.md) for the full topic reference. Every topic emitted

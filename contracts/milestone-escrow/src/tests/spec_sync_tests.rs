@@ -28,8 +28,6 @@
 // - get_escrow_state -- composite snapshot getter; no state transition.
 // - get_milestone_due_at -- read-only getter.
 // - get_pending_multisig_config -- read-only getter.
-// - propose_treasury_update, apply_treasury_update -- treasury management
-//   helpers not yet covered by the main spec table.
 
 extern crate std;
 use std::string::ToString;
@@ -50,11 +48,6 @@ const SPEC_EXEMPTIONS: &[&str] = &[
     "get_escrow_state",
     "get_milestone_due_at",
     "get_pending_multisig_config",
-    // treasury management helpers
-    "propose_treasury_update",
-    "apply_treasury_update",
-    "get_treasury",
-    "get_pending_treasury",
 ];
 
 // ---------------------------------------------------------------------------

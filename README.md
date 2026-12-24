@@ -160,6 +160,8 @@ either is set. `emergency_unpause` lets the admin lift both.
 | Function | Caller | Description |
 |---|---|---|
 | `set_platform_fee_allocation` | Admin | Set fee split (client/freelancer/treasury) |
+| `propose_treasury_update` | FeeManager | Propose a treasury recipient change; it becomes effective after seven days. Errors: `NotInitialized`, `MigrationRequired`, `Unauthorized`, `InvalidAddress`, `ArithmeticOverflow`. Emits no event. |
+| `apply_treasury_update` | FeeManager | Apply a pending treasury change after seven days. Errors: `NotInitialized`, `MigrationRequired`, `Unauthorized`, `NoPendingTreasuryUpdate`, `InvalidStatus`. Emits `treasury`. |
 | `lock_platform_fee_allocation` | Admin | Lock fee allocation |
 | `pf_alloc_admin_override` | Admin | Admin override for fee allocation |
 | `get_platform_fee_allocation` | Anyone | View current fee allocation |
@@ -251,6 +253,21 @@ nothing. This covers `escrow_interest_yield`, `split_refund_net_distribution`,
 `simulateTransaction` to preview them. Consequently, any event emitted by an
 escrow contract ID reflects a real state change or an explicit administrative
 action — never a caller-supplied calculation.
+
+Treasury recipient changes are proposed and applied by the `FeeManager` role
+(the root admin while no delegate is assigned). `propose_treasury_update`
+starts a seven-day delay (`TREASURY_UPDATE_DELAY_SECONDS`); applying earlier
+returns `InvalidStatus`. A successful application emits `treasury` with the
+new recipient in its event data. See the full event schema in
+[EVENTS.md](EVENTS.md#credited).
+
+| Event | Topics after the name | Data |
+|---|---|---|
+| `credited` | Recipient address | `{ amount, total_owed }` |
+
+`credited` is emitted once when a payout transfer fails and the amount is
+recorded as a withdrawable credit. A successful direct transfer emits no
+`credited` event.
 
 ## Contract Errors
 

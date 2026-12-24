@@ -1282,6 +1282,13 @@ pub struct WithdrawnEvent {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CreditedEvent {
+    pub amount: i128,
+    pub total_owed: i128,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct JobAcceptedEvent {
     pub party: Address,
     pub acceptance_mask: u32,
@@ -2477,8 +2484,18 @@ impl MilestoneEscrow {
             .ok_or(Error::ArithmeticOverflow)?;
         env.storage().persistent().set(&key, &owed);
         env.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+        env.storage()
             .instance()
             .set(&DataKey::TotalOwed, &total_owed);
+        env.events().publish(
+            (symbol_short!("credited"), to.clone()),
+            CreditedEvent {
+                amount: *amount,
+                total_owed,
+            },
+        );
         Ok(())
     }
 
