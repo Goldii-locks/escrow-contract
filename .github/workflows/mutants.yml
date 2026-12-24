@@ -44,6 +44,8 @@ jobs:
         # Split, rounding and weight-allocation code (issue #1022). Every
         # mutant should be caught; a missed one fails this step and is listed
         # in mutants-math/mutants.out/missed.txt.
+        env:
+          PROPTEST_MAX_SHRINK_ITERS: "64"
         run: >
           cargo mutants --package milestone-escrow
           --file contracts/milestone-escrow/src/math.rs

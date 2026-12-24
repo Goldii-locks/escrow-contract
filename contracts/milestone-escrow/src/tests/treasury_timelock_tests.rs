@@ -118,7 +118,7 @@ fn treasury_apply_clears_the_pending_entry_and_a_second_apply_fails() {
     assert_eq!(pending_treasury(&env, &fx.contract_id), None);
     assert_eq!(
         fx.escrow.try_apply_treasury_update(&fx.admin),
-        Err(Ok(Error::NotInitialized))
+        Err(Ok(Error::NoPendingTreasuryUpdate))
     );
     assert_eq!(stored_treasury(&env, &fx.contract_id), Some(treasury));
 }

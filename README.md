@@ -73,6 +73,8 @@ The contract exposes **94 public functions** grouped by category below.
 | `replace_arbiter` | Client + Freelancer | Appoint a new arbiter when the sitting one is unavailable; refused while a dispute is open |
 | `get_job` | Anyone | View current job state |
 | `get_milestone` | Anyone | View one milestone without loading the whole job |
+| `get_milestone_due_at` | Anyone | Get milestone delivery deadline (`index` parameter; `0` when none). Errors: `NotInitialized`, `InvalidMilestone` |
+| `get_escrow_state` | Anyone | One-call snapshot of job, admin, pause/cancel state, milestone timing, fee allocation, funding mode, acceptance and version (no parameters). Error: `NotInitialized` |
 | `milestone_count` | Anyone | Number of milestones |
 | `version` | Anyone | Get contract version |
 
@@ -80,7 +82,8 @@ The contract exposes **94 public functions** grouped by category below.
 
 | Function | Caller | Description |
 |---|---|---|
-| `mark_delivered` | Freelancer | Mark a milestone as delivered |
+| `mark_delivered` | Freelancer | Mark a milestone as delivered (legacy path; records an all-zero deliverable hash) |
+| `mark_delivered_with_hash` | Freelancer | Mark a milestone as delivered and store a 32-byte `deliverable` hash (`freelancer`, `milestone_index`, `deliverable` parameters); same errors as `mark_delivered` |
 | `request_revision` | Client | Return a delivered milestone to Pending (max 3 revisions) |
 | `get_revision_count` | Anyone | Get revision count for a milestone |
 | `extend_milestone_deadline` | Client | Extend auto-release deadline for a delivered milestone |
@@ -181,6 +184,7 @@ either is set. `emergency_unpause` lets the admin lift both.
 | Function | Caller | Description |
 |---|---|---|
 | `multisig_approval_init` | Admin | Initialize multisig signers & threshold |
+| `get_pending_multisig_config` | Anyone | View the pending signer set, threshold and proposal ID, or none (no parameters, no errors) |
 | `multisig_approve` | Signer | Approve a multisig proposal |
 | `is_multisig_approved` | Anyone | Check if proposal is approved |
 | `multisig_lock` | Admin | Lock multisig (require admin intervention) |
@@ -225,6 +229,7 @@ either is set. `emergency_unpause` lets the admin lift both.
 | `sweep_excess` | Client or Admin | Recover surplus tokens |
 | `get_milestone_spec_hash` | Anyone | Get spec hash for milestone |
 | `get_reputation` | Anyone | Get address reputation |
+| `get_owed` | Anyone | Get amount credited to an address and still withdrawable |
 | `compute_ratio_allocation` | Anyone | Compute ratio allocation (largest remainder) |
 
 Events carry party addresses as extra topics for `getEvents` filtering; see
@@ -304,6 +309,7 @@ action — never a caller-supplied calculation.
 | 55 | `DisputePending` | `replace_arbiter` was called while a milestone is `Disputed` |
 | 56 | `ReviewWindowClosed` | `raise_dispute` or `request_revision` was called on a `Delivered` milestone after its auto-release deadline |
 | 57 | `InvalidDeadline` | `set_milestone_due_dates` got a non-zero due date at or before the current ledger timestamp |
+| 58 | `NoPendingTreasuryUpdate` | `cancel_treasury_update` / `apply_treasury_update` was called with no pending treasury change |
 
 ## Milestone States
 
@@ -320,6 +326,13 @@ The full state machine, including every entry point, its required signers and th
 ## Security
 
 Roles, trust assumptions, admin powers and known risks are described in [`THREAT_MODEL.md`](THREAT_MODEL.md).
+
+## Releases and upgrades
+
+Maintainers should follow [`RELEASING.md`](RELEASING.md) to tag a release and
+publish both TypeScript binding packages. For an on-chain escrow code upgrade,
+storage migration, and rollback limitations, use the
+[upgrade runbook](docs/runbooks/upgrade.md).
 
 ## Prerequisites
 
@@ -402,32 +415,30 @@ history of behavioural changes is in [CHANGELOG.md](CHANGELOG.md).
 `contracts/escrow-factory` deploys one escrow per job (issue #666). It is
 deployed with `--admin <platform-admin> --wasm_hash <escrow-wasm-hash>`
 constructor arguments. Like the escrow, its release wasm is built and hashed by
-`scripts/build-reproducible.sh` (issue #941). The admin allows tokens with
-`allow_token`, removes them again with `disallow_token`, and can point the
-factory at a new escrow build with `set_wasm_hash`. Token allow/deny changes emit `allowed` and
-constructor arguments. The admin allows tokens with `allow_token`, removes
-them again with `disallow_token`, and can point the factory at a new escrow
-build with `set_wasm_hash`. `allow_token` first proves the address is a real
-token contract with a read-only `decimals()` call, so a pasted account address
-or a mistyped contract id fails with `InvalidToken` at the point of the
-mistake (#1084). Token allow/deny changes emit `allowed` and
-`disallowd` events (the token address is the second topic); removing an absent
-token is a no-op. Existing escrows keep their own token and are unaffected.
-The allow-list holds at most `MAX_ALLOWED_TOKENS` (50) tokens, the same cap as
-the escrow's whitelist: allowing a 51st token fails with `TooManyTokens`
-(error 7), while re-allowing a token already on the list still succeeds.
-constructor arguments. `FundingMode` and `EscrowSettings` live in the shared
-`contracts/escrow-types` crate and are re-exported by both contracts, so the
-factory cannot drift from the escrow constructor ABI. The admin allows tokens
-with `allow_token`, removes them again with `disallow_token`, and can point the
-factory at a new escrow
-build with `propose_wasm_hash(admin, hash, wasm)`, which uploads and verifies
-the bytecode and waits `WASM_HASH_DELAY` (7 days) before `create_escrow` uses
-it. `cancel_wasm_hash_proposal` withdraws a pending change and
-`get_pending_wasm_hash` exposes it. Token allow/deny changes emit `tokallow`
+`scripts/build-reproducible.sh` (issue #941). `FundingMode` and `EscrowSettings`
+live in the shared `contracts/escrow-types` crate and are re-exported by both
+contracts, so the factory cannot drift from the escrow constructor ABI.
+
+The admin controls which tokens new escrows may use. `allow_token` first proves
+the address is a real token contract with a read-only `decimals()` call, so a
+pasted account address or a mistyped contract id fails with `InvalidToken` at
+the point of the mistake (#1084). `disallow_token` removes a token again;
+removing an absent token is a no-op. Token allow/deny changes emit `tokallow`
 (the token is in the `TokenAllowedEvent` data, not a topic) and `disallowd`
-(the token is the second topic); removing an absent token is a no-op. Existing
-escrows keep their own token and are unaffected.
+(the token is the second topic). Existing escrows keep their own token and are
+unaffected. The allow-list holds at most `MAX_ALLOWED_TOKENS` (50) tokens, the
+same cap as the escrow's whitelist: allowing a 51st token fails with
+`TooManyTokens` (error 1009), while re-allowing a token already on the list
+still succeeds and emits nothing.
+
+To change the escrow build the factory deploys, the admin calls
+`propose_wasm_hash(admin, hash, wasm)`, which uploads and verifies the bytecode
+and records a pending change. After `WASM_HASH_DELAY` (seven days), the next
+`create_escrow` applies the pending hash and uses it for that deployment.
+`cancel_wasm_hash_proposal` withdraws a pending change before it applies, and
+`get_pending_wasm_hash` exposes it. Factory error codes start at 1001, as
+listed under "Factory error codes" below. See [CHANGELOG.md](CHANGELOG.md) for
+behavioural history.
 
 For incident response, `pause` blocks new `create_escrow` calls with
 `Error::Paused`; `unpause` re-enables them and `is_paused` reports the current
@@ -440,7 +451,7 @@ client's signature. It deploys the escrow with the platform admin as its
 admin and emits `created` (topics: `created`, client, freelancer, arbiter) with the
 new escrow's address, registry index, token, total amount, milestone count,
 auto-release window, settings and the escrow WASM hash. See "Escrow factory
-events" in `EVENTS.md`.
+events" in [EVENTS.md](EVENTS.md#escrow-factory-events).
 The deployment salt is `sha256(client.to_xdr() || salt)`, so the same `salt`
 used by different clients yields different escrow addresses and cannot be
 front-run; frontends should call the read-only `escrow_address(client, salt)`
@@ -493,9 +504,9 @@ Read-only getters for frontends and deploy scripts. None needs a signature.
 
 ### Factory error codes
 
-The factory's error codes start at 1001 (#1082), while the escrow's stay in
-1-43, so a bare `Error(Contract, #)` identifies which contract failed. The
-factory's codes:
+The factory's error codes start at 1001 (#1082), while the escrow's stay
+below 1000, so a bare `Error(Contract, #)` identifies which contract failed.
+The factory's codes:
 
 | Code | Error | Meaning |
 |---|---|---|
@@ -507,6 +518,11 @@ factory's codes:
 | 1006 | `InvalidDisputeTimeout` | `dispute_timeout_seconds` outside 1-180 days |
 | 1007 | `InvalidToken` | `allow_token` address is not a token contract |
 | 1008 | `EscrowNotFound` | `escrow_at` index outside `0..escrow_count()` |
+| 1009 | `TooManyTokens` | `allow_token` would grow the allow-list past `MAX_ALLOWED_TOKENS` (50) |
+| 1010 | `ArithmeticOverflow` | An arithmetic operation overflowed |
+| 1011 | `NoPendingWasmHash` | `cancel_wasm_hash_proposal` or `get_pending_wasm_hash` found no pending proposal |
+| 1012 | `InvalidWasmHash` | `propose_wasm_hash` hash does not match the uploaded bytecode |
+| 1013 | `Paused` | `create_escrow` was called while the factory is paused |
 
 
 ## Deploy (Testnet)
