@@ -154,8 +154,11 @@ Every payout from the contract to the client or freelancer goes through
 `pay_or_credit`: the tokens are pushed to the recipient, and if that transfer
 fails (for example a classic asset whose recipient has no trustline) the amount
 is credited to `DataKey::Owed(recipient)` instead, so the settlement still
-completes. The recipient claims credited amounts with `withdraw`. In the tables
-below `→ freelancer` and `→ client` mean a payout made this way.
+completes. The persistent credit is extended to `TTL_EXTEND_TO` when written
+and emits `credited` with the recipient as an indexed topic and
+`{ amount, total_owed }` as data. Successful direct transfers emit no
+`credited` event. The recipient claims credited amounts with `withdraw`. In
+the tables below `→ freelancer` and `→ client` mean a payout made this way.
 
 ## State-changing entry points
 
@@ -303,6 +306,8 @@ overwritten, so the original approver must opt in again. `cxlappr` carries
 | `execute_multisig_config` | anyone | pending config change; its proposal reached the current multisig threshold | replaces signer set and threshold; clears pending change; resets approvals on a pending admin transfer | `msigcfg` |
 | `cancel_multisig_config_proposal` | admin | pending config change | clears pending change; marks its proposal cancelled | `msigcfgx` |
 | `set_platform_fee_allocation` | admin | allocation not locked; valid shares | stores allocation | `pf_set` |
+| `propose_treasury_update` | `FeeManager` role holder (the admin while unassigned) | valid recipient; timestamp addition does not overflow | stores or replaces a pending recipient effective after `TREASURY_UPDATE_DELAY_SECONDS` (7 days) | none |
+| `apply_treasury_update` | `FeeManager` role holder (the admin while unassigned) | pending update exists; its effective timestamp has arrived | sets the treasury and clears the pending update | `treasury` |
 | `set_tax_recipient` | `FeeManager` role holder (the admin while unassigned) | valid recipient address | stores tax recipient | `taxrcpt` |
 | `lock_platform_fee_allocation` | admin | allocation initialised | locks allocation | `pf_lock` |
 | `pf_alloc_admin_override` | admin | allocation locked; valid shares | stores allocation, unlocked | `pf_ovr` |

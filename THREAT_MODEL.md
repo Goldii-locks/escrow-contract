@@ -38,6 +38,7 @@ The admin is the platform. It is set by `initialize` and can be replaced with
 | Control yield | `set_escrow_interest_yield`, `lock_escrow_interest_yield`, `unlock_escrow_interest_yield`, `admin_set_yield_rate`, `admin_accrue_yield` | The admin can change yield shares without the parties' consent (`set_interest_yield_consent` is the consented alternative). Accrued yield is a recorded number that is never funded or paid. See [#776](https://github.com/Goldii-locks/escrow-contract/issues/776), [#693](https://github.com/Goldii-locks/escrow-contract/issues/693). |
 | Manage the multisig and admin succession | `multisig_approval_init`, `multisig_lock`, `transfer_admin`, `propose_admin_transfer`, `cancel_admin_transfer_proposal` | `transfer_admin` replaces the admin directly without the multisig flow. See [#786](https://github.com/Goldii-locks/escrow-contract/issues/786), [#715](https://github.com/Goldii-locks/escrow-contract/issues/715), [#761](https://github.com/Goldii-locks/escrow-contract/issues/761), [#762](https://github.com/Goldii-locks/escrow-contract/issues/762). |
 | Become admin of a fresh deployment | `initialize` | `initialize` is a separate call after deployment, so whoever calls it first becomes admin. See [#665](https://github.com/Goldii-locks/escrow-contract/issues/665), [#667](https://github.com/Goldii-locks/escrow-contract/issues/667). |
+| Redirect future platform fees | `propose_treasury_update`, `apply_treasury_update`, `cancel_treasury_update` | A `FeeManager` can propose a new fee recipient, effective after a seven-day timelock. The pending change can be cancelled before application; compromise of the role can still redirect future fees if it is not detected and stopped in time. |
 
 ### Arbiter
 
@@ -89,6 +90,10 @@ The admin is the platform. It is set by `initialize` and can be replaced with
    ([#676](https://github.com/Goldii-locks/escrow-contract/issues/676)).
 5. **`initialize` is called by the intended admin immediately after deployment**
    ([#665](https://github.com/Goldii-locks/escrow-contract/issues/665)).
+6. **The `FeeManager` key is trusted.** A compromised `FeeManager` can propose a
+   different recipient for future platform fees. The seven-day delay gives
+   operators time to detect the proposal and revoke or replace the role, but
+   does not eliminate the risk if the compromise goes unnoticed.
 
 ## Factory-created escrow admin pinning
 
