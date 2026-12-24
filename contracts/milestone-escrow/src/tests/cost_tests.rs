@@ -65,6 +65,9 @@ struct Cost {
 /// recording its pause baseline (#972).
 /// The additional flows were measured on 2026-12-21; instruction and write
 /// byte budgets include ~10% headroom, while write-entry budgets remain exact.
+/// `resolve_dispute` raised to 590k instructions once `increment_reputation`
+/// extends each party's `Reputation` TTL (#1187): two `extend_ttl` calls add
+/// about 26k instructions and no ledger write.
 const BUDGETS: [(&str, i64, u32, u32); 12] = [
     ("initialize", 245_000, 7, 1_910),
     ("fund", 362_000, 4, 1_530),
@@ -73,7 +76,7 @@ const BUDGETS: [(&str, i64, u32, u32); 12] = [
     ("claim_auto_release", 517_000, 6, 1_315),
     ("raise_dispute", 354_000, 4, 950),
     ("submit_evidence", 215_000, 2, 600),
-    ("resolve_dispute", 558_000, 7, 1_315),
+    ("resolve_dispute", 590_000, 7, 1_315),
     ("withdraw", 326_620, 5, 1_532),
     ("cancel_escrow", 225_389, 2, 1_180),
     ("add_milestone", 441_907, 6, 2_090),

@@ -12,6 +12,18 @@ See "Verifying the deployed contract" in the README.
 WASM: build with `scripts/build-reproducible.sh <commit>`; CI publishes the
 hash for every commit in the `reproducible-wasm` job summary.
 
+### Added (milestone-escrow)
+
+- `propose_treasury_update` publishes `treas_prp` (`TreasuryProposedEvent`:
+  treasury, effective_at, proposer) on every proposal, including an
+  overwrite that restarts the delay (#1113).
+
+### Fixed (milestone-escrow)
+
+- `increment_reputation` extends the TTL of the `Reputation` entry it writes,
+  so a returning party's score is not archived between jobs; `get_reputation`
+  stays read-only (#1187).
+
 ### Changed (milestone-escrow, wire format)
 
 - **`get_escrow_state` now also returns `treasury`, `pending_treasury` and

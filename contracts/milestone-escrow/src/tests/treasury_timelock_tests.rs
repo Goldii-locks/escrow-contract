@@ -146,3 +146,64 @@ fn treasury_event_is_emitted_once_on_apply_only() {
         std::vec![TreasuryUpdatedEvent { treasury }]
     );
 }
+
+/// `treas_prp` events published by the latest invocation (#1113).
+fn treasury_proposed_events(env: &Env) -> std::vec::Vec<crate::TreasuryProposedEvent> {
+    let topic: Val = symbol_short!("treas_prp").into_val(env);
+    crate::all_event_tuples(env)
+        .iter()
+        .filter(|(_, topics, _)| {
+            topics
+                .get(0)
+                .is_some_and(|t| t.get_payload() == topic.get_payload())
+        })
+        .map(|(_, _, data)| crate::TreasuryProposedEvent::from_val(env, data))
+        .collect()
+}
+
+#[test]
+fn treasury_proposal_and_overwrite_each_emit_treas_prp_with_the_effective_time() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let fx = EscrowFixture::new(&env).milestones(&[1_000]).build();
+    let first = Address::generate(&env);
+    let second = Address::generate(&env);
+    let t0 = env.ledger().timestamp();
+
+    fx.escrow.propose_treasury_update(&fx.admin, &first);
+    assert_eq!(
+        treasury_proposed_events(&env),
+        std::vec![crate::TreasuryProposedEvent {
+            treasury: first,
+            effective_at: t0 + TREASURY_UPDATE_DELAY_SECONDS,
+            proposer: fx.admin.clone(),
+        }]
+    );
+
+    // An overwrite restarts the clock and must be just as visible.
+    let reproposed_at = t0 + 3 * 24 * 60 * 60;
+    set_time(&env, reproposed_at);
+    fx.escrow.propose_treasury_update(&fx.admin, &second);
+    assert_eq!(
+        treasury_proposed_events(&env),
+        std::vec![crate::TreasuryProposedEvent {
+            treasury: second,
+            effective_at: reproposed_at + TREASURY_UPDATE_DELAY_SECONDS,
+            proposer: fx.admin.clone(),
+        }]
+    );
+}
+
+#[test]
+fn treasury_refused_proposal_emits_no_treas_prp() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let fx = EscrowFixture::new(&env).milestones(&[1_000]).build();
+    let stranger = Address::generate(&env);
+
+    assert!(fx
+        .escrow
+        .try_propose_treasury_update(&stranger, &Address::generate(&env))
+        .is_err());
+    assert!(treasury_proposed_events(&env).is_empty());
+}

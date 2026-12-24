@@ -1127,6 +1127,17 @@ pub struct TreasuryUpdatedEvent {
     pub treasury: Address,
 }
 
+/// Published by `propose_treasury_update` on every proposal, including one
+/// that replaces an earlier proposal and restarts the delay (#1113), so
+/// clients and indexers can react during the timelock.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TreasuryProposedEvent {
+    pub treasury: Address,
+    pub effective_at: u64,
+    pub proposer: Address,
+}
+
 /// Emitted (`treascxl`) by `cancel_treasury_update` when a pending treasury
 /// change is withdrawn (issue #1115).
 #[contracttype]
@@ -3254,6 +3265,12 @@ impl MilestoneEscrow {
         let current: u32 = env.storage().persistent().get(&key).unwrap_or(0);
         let new_score = current + 1;
         env.storage().persistent().set(&key, &new_score);
+        // The score is the contract's only long-lived per-address record, so
+        // keep it from being archived between jobs (#1187). `get_reputation`
+        // stays a pure read; only this write path extends the TTL.
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
         env.events().publish(
             (symbol_short!("rep"),),
             ReputationChangedEvent {
@@ -7789,8 +7806,16 @@ impl MilestoneEscrow {
         env.storage().instance().set(
             &DataKey::PendingTreasury,
             &PendingTreasury {
-                address: treasury,
+                address: treasury.clone(),
                 effective_at,
+            },
+        );
+        env.events().publish(
+            (symbol_short!("treas_prp"),),
+            TreasuryProposedEvent {
+                treasury,
+                effective_at,
+                proposer: admin,
             },
         );
         Ok(())
