@@ -59,7 +59,7 @@ fn treasury_apply_fails_one_second_early_and_succeeds_at_the_delay() {
     set_time(&env, proposed_at + TREASURY_UPDATE_DELAY_SECONDS - 1);
     assert_eq!(
         fx.escrow.try_apply_treasury_update(&fx.admin),
-        Err(Ok(Error::InvalidStatus))
+        Err(Ok(Error::TreasuryUpdateNotReady))
     );
     assert_eq!(stored_treasury(&env, &fx.contract_id), None);
 
@@ -93,7 +93,7 @@ fn treasury_second_proposal_replaces_the_first_and_restarts_the_delay() {
     set_time(&env, t0 + TREASURY_UPDATE_DELAY_SECONDS);
     assert_eq!(
         fx.escrow.try_apply_treasury_update(&fx.admin),
-        Err(Ok(Error::InvalidStatus))
+        Err(Ok(Error::TreasuryUpdateNotReady))
     );
 
     set_time(&env, reproposed_at + TREASURY_UPDATE_DELAY_SECONDS);

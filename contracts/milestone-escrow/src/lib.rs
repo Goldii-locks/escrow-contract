@@ -273,6 +273,9 @@ pub enum Error {
     /// `cancel_treasury_update` / `apply_treasury_update` was called with no
     /// pending treasury update.
     NoPendingTreasuryUpdate = 58,
+    /// `apply_treasury_update` was called before the pending proposal's
+    /// `effective_at` (`TREASURY_UPDATE_DELAY_SECONDS` after the proposal).
+    TreasuryUpdateNotReady = 59,
 }
 
 const MAX_REVISIONS: u32 = 3;
@@ -510,6 +513,14 @@ pub struct EscrowState {
     /// Total credited to recipients and not yet withdrawn, in the escrow
     /// token's smallest unit (issue #1190).
     pub owed_total: i128,
+    /// Address receiving the treasury share of platform fees (same as
+    /// `get_treasury`, including the admin fallback).
+    pub treasury: Address,
+    /// Address of the treasury change waiting out its timelock, if any
+    /// (`get_pending_treasury().address`).
+    pub pending_treasury: Option<Address>,
+    /// When that change can be applied (`get_pending_treasury().effective_at`).
+    pub pending_treasury_effective_at: Option<u64>,
 }
 
 #[contracttype]
@@ -7785,6 +7796,18 @@ impl MilestoneEscrow {
         Ok(())
     }
 
+    /// The address that receives the treasury share of platform fees: the
+    /// applied treasury, or the admin when none has been applied yet.
+    /// Read-only; `NotInitialized` before the constructor has run.
+    pub fn get_treasury(env: Env) -> Result<Address, Error> {
+        Self::treasury_address(&env)
+    }
+
+    /// The treasury change waiting out its timelock, if any. Read-only.
+    pub fn get_pending_treasury(env: Env) -> Option<PendingTreasury> {
+        env.storage().instance().get(&DataKey::PendingTreasury)
+    }
+
     /// Withdraw a pending treasury change before it can be applied
     /// (issue #1115).
     ///
@@ -7825,7 +7848,7 @@ impl MilestoneEscrow {
             .get(&DataKey::PendingTreasury)
             .ok_or(Error::NoPendingTreasuryUpdate)?;
         if env.ledger().timestamp() < pending.effective_at {
-            return Err(Error::InvalidStatus);
+            return Err(Error::TreasuryUpdateNotReady);
         }
         env.storage()
             .instance()
@@ -9700,6 +9723,8 @@ impl MilestoneEscrow {
 
         let fee_allocation: Option<PlatformFeeAllocation> =
             Self::cold_get(&env, &DataKey::PlatformFeeAllocation);
+        let pending_treasury: Option<PendingTreasury> =
+            env.storage().instance().get(&DataKey::PendingTreasury);
         Ok(EscrowState {
             job,
             admin,
@@ -9717,6 +9742,9 @@ impl MilestoneEscrow {
             funding_mode: Self::load_funding_mode(&env),
             accepted: Self::load_acceptance(&env) == 3,
             owed_total: Self::load_total_owed(&env),
+            treasury: Self::treasury_address(&env)?,
+            pending_treasury: pending_treasury.clone().map(|p| p.address),
+            pending_treasury_effective_at: pending_treasury.map(|p| p.effective_at),
         })
     }
 

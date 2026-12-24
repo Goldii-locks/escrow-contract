@@ -14,6 +14,15 @@ hash for every commit in the `reproducible-wasm` job summary.
 
 ### Changed (milestone-escrow, wire format)
 
+- **`get_escrow_state` now also returns `treasury`, `pending_treasury` and
+  `pending_treasury_effective_at` (#1114).** New read-only getters
+  `get_treasury` (applied treasury, or the admin fallback) and
+  `get_pending_treasury`. `EscrowState` gained three trailing fields, so
+  generated bindings and the backend decoder must be regenerated.
+- **`apply_treasury_update` returns dedicated errors (#1116):**
+  `NoPendingTreasuryUpdate` (58) instead of `NotInitialized` (2) when nothing
+  is pending, and `TreasuryUpdateNotReady` (59) instead of `InvalidStatus`
+  before the delay ends. Frontend and backend error tables should add 58/59.
 - **`get_escrow_state` now also returns `funding_mode`, `accepted` (both
   parties accepted) and `owed_total` (credits not yet withdrawn) (#1190).**
   `EscrowState` gained three trailing fields, so generated bindings and the

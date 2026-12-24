@@ -158,6 +158,7 @@ mod time_until_auto_release_tests;
 mod treasury_auth_tests;
 mod treasury_cancel_tests;
 mod treasury_fee_tests;
+mod treasury_getters_tests;
 mod treasury_timelock_tests;
 mod trigger_auto_release_tests;
 mod unlock_escrow_interest_yield_event_tests;

@@ -164,6 +164,10 @@ either is set. `emergency_unpause` lets the admin lift both.
 | `pf_alloc_admin_override` | Admin | Admin override for fee allocation |
 | `get_platform_fee_allocation` | Anyone | View current fee allocation |
 | `calculate_platform_fee_split` | Anyone | Calculate fee split for an amount |
+| `propose_treasury_update` | Fee manager | Propose a new fee treasury; applies after a seven-day delay |
+| `apply_treasury_update` | Fee manager | Apply the pending treasury once the delay has passed |
+| `get_treasury` | Anyone | Current fee treasury (the admin until one is applied) |
+| `get_pending_treasury` | Anyone | Pending treasury change and its `effective_at`, if any |
 
 ### Payment Streaming
 
@@ -310,6 +314,7 @@ action — never a caller-supplied calculation.
 | 56 | `ReviewWindowClosed` | `raise_dispute` or `request_revision` was called on a `Delivered` milestone after its auto-release deadline |
 | 57 | `InvalidDeadline` | `set_milestone_due_dates` got a non-zero due date at or before the current ledger timestamp |
 | 58 | `NoPendingTreasuryUpdate` | `cancel_treasury_update` / `apply_treasury_update` was called with no pending treasury change |
+| 59 | `TreasuryUpdateNotReady` | `apply_treasury_update` was called before the proposal's `effective_at` (seven days after `propose_treasury_update`) |
 
 ## Milestone States
 

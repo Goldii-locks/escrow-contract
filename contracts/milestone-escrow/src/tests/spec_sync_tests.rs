@@ -53,6 +53,8 @@ const SPEC_EXEMPTIONS: &[&str] = &[
     // treasury management helpers
     "propose_treasury_update",
     "apply_treasury_update",
+    "get_treasury",
+    "get_pending_treasury",
 ];
 
 // ---------------------------------------------------------------------------

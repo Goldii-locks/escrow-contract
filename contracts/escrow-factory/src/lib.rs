@@ -700,3 +700,6 @@ mod test;
 
 #[cfg(test)]
 mod event_docs_sync;
+
+#[cfg(test)]
+mod error_docs_sync;
